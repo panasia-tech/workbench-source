@@ -310,6 +310,16 @@
         "涉外第三方参考教程持续保留「此内容未经过审查」提示。"
       ],
       guard: "先跑出真单再按卡点补录，严禁无视频就卡死业务上线。"
+    },
+    opening_center_rules: {
+      cat: "多平台开店中心",
+      title: "10 大平台主体限额 · 微信小店前置 · 个体户首选策略",
+      def: "统一纳管淘宝、天猫、京东、拼多多、抖音电商、快手电商、小红书、转转、微信小店、闲鱼 10 大电商平台最新主体准入与单照开店上限。",
+      logic: [
+        "为什么默认优先个体工商户：个体户享受小规模按季 30 万增值税起征点优惠与个体经营所得普惠减半政策；有限公司无此个体户税收优惠，仅在天猫或品牌旗舰官旗等刚需门槛时按需启用；",
+        "近年来全平台已从过去“一证开5~20店”全面收紧（例如拼多多将个体户归入个人体系按身份证合并限2家、淘宝/京东实行初始1~2家阶梯解锁、微信小店需先注册实名活跃微信号且1微信限建1店）。"
+      ],
+      guard: "发起天猫任务若未选有限公司、或发起微信小店/抖店任务误选纯个人无照，后台自动拦截；全部任务沿用「1 家宽 = 1 浏览器窗口」与「一主4副只充主号」。"
     }
   };
 
@@ -378,6 +388,7 @@
   const BOSS_NAV_ITEMS = [
     { key: "platforms", title: "账号矩阵" },
     { key: "store_directory", title: "店铺大全" },
+    { key: "opening_center", title: "开店中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "overview", title: "全景导图" },
     { key: "alipay", title: "资金账户" },
@@ -407,6 +418,7 @@
   const SUP_NAV_ITEMS = [
     { key: "platforms", title: "账号矩阵" },
     { key: "store_directory", title: "店铺大全" },
+    { key: "opening_center", title: "开店中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "ads_device_health", title: "主机监控" },
     { key: "alipay", title: "资金账户" },
@@ -430,6 +442,7 @@
 
   const EMP_NAV_ITEMS = [
     { key: "emp_tasks", title: "今日开店" },
+    { key: "opening_center", title: "开店中心" },
     { key: "emp_adspower", title: "专窗领码" },
     { key: "emp_anomalies", title: "问题报备" },
     { key: "tutorial_ledger", title: "操作视频" },
@@ -442,6 +455,7 @@
     const ic = {
       platforms: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
       store_directory: '<path d="M2.5 5.8L3.6 2.8h8.8l1.1 3v1.1a1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-1.4.8V5.8z"/><path d="M3.5 8.5v4.7h9V8.5"/>',
+      opening_center: '<path d="M8 1.8l5.2 2.8v6.8L8 14.2 2.8 11.4V4.6L8 1.8z"/><path d="M8 5.2v5.6M5.2 8h5.6"/>',
       onboarding_hub: '<path d="M8.5 1.8L3 9.2h4.2L6.5 14.2 13 6.8H8.6l-.1-5z"/>',
       devices: '<rect x="2.5" y="3" width="11" height="8" rx="1.5"/><path d="M6 13.5h4"/>',
       vault: '<rect x="3" y="7" width="10" height="6.8" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 015.6 0v2"/>',
@@ -1200,6 +1214,7 @@
 
     const counts = {
       overview: { val: proxyWarn + simWarn, warn: proxyWarn + simWarn > 0, action: true },
+      opening_center: { val: ((state.boot.opening_center || {}).summary || {}).platform_count || 10, warn: false, action: false },
       onboarding_hub: { val: activeCasesCnt, warn: false, action: activeCasesCnt > 0 },
       network_ads: { val: proxyWarn, warn: proxyWarn > 0, action: proxyWarn > 0 },
       ads_device_health: { val: healthAlertCnt, warn: healthAlertCnt > 0, action: healthAlertCnt > 0 },
@@ -3780,6 +3795,7 @@
     else if (state.view === "alipay") container.innerHTML = renderAlipayView(c);
     else if (state.view === "platforms") container.innerHTML = renderPlatformsView(c);
     else if (state.view === "store_directory") container.innerHTML = renderStoreDirectoryView(c);
+    else if (state.view === "opening_center" && window.LedgerOpeningCenter) container.innerHTML = window.LedgerOpeningCenter.renderOpeningCenterView(c);
     else if (state.view === "network_ads") container.innerHTML = renderNetworkAdsView(c);
     else if (state.view === "devices") container.innerHTML = renderDevicesView(c);
     else if (state.view === "sims") container.innerHTML = renderSimsView(c);
@@ -6638,6 +6654,9 @@
   }
   if (window.LedgerTutorials) {
     window.LedgerTutorials.bindTutorialLedgerEvents();
+  }
+  if (window.LedgerOpeningCenter) {
+    window.LedgerOpeningCenter.bindOpeningCenterEvents();
   }
   reloadData();
 })();

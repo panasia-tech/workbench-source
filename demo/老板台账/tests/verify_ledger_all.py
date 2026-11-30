@@ -1271,7 +1271,59 @@ def main() -> None:
         assert d23_after["sim-06"]["effective_balance_fen"] == 12150 and d23_after["sim-06"]["master_is_low_balance"] is False
         print("[PASS] Case 23: 「一主4副」主副号配对约束 + 禁直充副卡 + 只充主号话费池全组联动验证通过")
 
-        print("\nALL 23 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ==================== Case 24: 开店中心（10大平台限额、微信前置、个体户首选策略与5步任务） ====================
+        code, oc_boot = req_json(base, "/api/bootstrap?role=boss")
+        assert code == 200 and oc_boot.get("ok")
+        oc = oc_boot["data"].get("opening_center", {})
+        guides = {g["platform_key"]: g for g in oc.get("guides", [])}
+        expected_plats = {"taobao", "tmall", "jd", "pinduoduo", "douyin", "kuaishou", "xiaohongshu", "zhuanzhuan", "wechat_shop", "xianyu"}
+        assert set(guides.keys()) == expected_plats, f"Missing platforms: {expected_plats - set(guides.keys())}"
+        for k_p, g_p in guides.items():
+            assert len(g_p.get("sources", [])) >= 3, f"{k_p} missing multi-source reviews"
+            assert len(g_p.get("prereqs", [])) >= 3, f"{k_p} missing prereqs"
+            assert len(g_p.get("fast_steps", [])) == 5, f"{k_p} must be <=5 fast steps"
+        wx = guides["wechat_shop"]
+        assert wx["individual_max_num"] == 5 and any("微信号" in x and "实名" in x for x in wx["prereqs"]), f"wechat_shop prereq check failed: {wx}"
+
+        # 24a. 主体硬门槛拦截：天猫拒绝个体户、微信小店/抖店拒绝个人无照
+        code, tm_blk = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "tmall", "entity_type": "individual", "store_name": "误用个体开天猫测试",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and tm_blk.get("rule_blocked"), f"Tmall individual entity must be blocked: {tm_blk}"
+
+        for no_pers_plat in ("wechat_shop", "douyin"):
+            code, p_blk = req_json(base, "/api/opening-center/tasks", "POST", {
+                "platform_key": no_pers_plat, "entity_type": "personal", "store_name": f"无照个人开{no_pers_plat}",
+            }, extra_headers=boss_hdr)
+            assert code == 400 and p_blk.get("rule_blocked"), f"{no_pers_plat} personal must be blocked: {p_blk}"
+
+        # 24b. 正常以个体工商户发起微信小店 5 步开店任务并推进至全绿完成
+        code, wx_ok = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "wechat_shop", "legal_person_id": "lp-ljg", "business_entity_id": "ent-ljg-01",
+            "entity_type": "individual", "store_name": "青川优选微信小店2店", "assigned_staff": "陈晓雯",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and wx_ok.get("ok"), f"WeChat shop individual launch failed: {wx_ok}"
+        wx_tid = wx_ok["id"]
+
+        for s_idx in range(5):
+            code, tog_ok = req_json(base, "/api/opening-center/tasks/toggle", "POST", {
+                "task_id": wx_tid, "kind": "step", "index": s_idx, "done": True,
+            }, extra_headers=boss_hdr)
+            assert code == 200 and tog_ok.get("ok"), f"Step {s_idx} toggle failed: {tog_ok}"
+        assert tog_ok["status"] == "completed", f"Task should auto-complete after 5 steps: {tog_ok}"
+
+        # 24c. 更新平台最新口径复核并确认总经办(gm_office)物理隔离
+        code, upd_ok = req_json(base, "/api/opening-center/guides/save", "POST", {
+            "platform_key": "pinduoduo",
+            "rule_change_alert": "【复核更新】个人+个体合并按身份证限2家，生鲜类企业限3家内",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and upd_ok.get("ok")
+
+        code, gm_oc = req_json(base, "/api/bootstrap?role=gm_office")
+        assert code == 200 and gm_oc["data"].get("opening_center") == {}, "gm_office must receive empty opening_center"
+        print("[PASS] Case 24: 开店中心(10大平台限额/多口径复核/微信前置/个体户税收首选/主体阻断与5步任务) 全绿通过")
+
+        print("\nALL 24 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)

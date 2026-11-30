@@ -6597,6 +6597,235 @@ html[data-theme="dark"] .gal-sw-btn.on {
   color: #93c5fd;
 }
 
+/* ==================== 开店中心（10大平台限额与多口径复核） ==================== */
+.oc-strategy-bar {
+  margin-bottom: 14px;
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.oc-strategy-bar summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+.oc-strategy-body {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+.oc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.oc-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.oc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.oc-card.is-llc {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.oc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.oc-plat-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.oc-plat-logo-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.oc-card-title {
+  font-size: 15px;
+  color: var(--ink-primary);
+}
+.oc-quota-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.oc-qp {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.oc-qp.is-main {
+  background: rgba(16, 185, 129, 0.09);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.oc-qp span {
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+.oc-qp strong {
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+.oc-card-alert {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.08);
+  padding: 6px 8px;
+  border-radius: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.oc-card-prereq {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oc-card-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.oc-drawer-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  margin-bottom: 14px;
+}
+.oc-quota-3grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.oc-q-box {
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+}
+.oc-q-box.is-pref {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.06);
+}
+.oc-q-lbl {
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+.oc-q-num {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 4px 0;
+}
+.oc-q-desc {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+.oc-num-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.oc-src-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.oc-src-item {
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--bg-subtle);
+}
+.oc-src-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.oc-src-txt {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+.oc-prereq-layout,
+.oc-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.oc-task-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.oc-col-ttl {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--ink-primary);
+}
+.oc-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.oc-check-row:hover {
+  background: var(--bg-subtle);
+}
+.oc-check-row.is-done span {
+  text-decoration: line-through;
+  color: var(--ink-secondary);
+}
+html[data-theme="dark"] .oc-card-alert {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+}
+
 
 
 

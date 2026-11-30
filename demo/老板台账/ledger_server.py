@@ -78,6 +78,11 @@ from dispatch_capacity_seed import (
     list_dispatch_capacity_policies,
     save_dispatch_capacity_policies,
 )
+from shop_opening_center_seed import (
+    build_opening_center_payload,
+    ensure_opening_center_seeded,
+    validate_opening_task_payload,
+)
 from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
 from anomaly_engine import build_classified_anomalies_payload, upsert_anomaly_ticket
 from tutorial_ledger_seed import (
@@ -1786,6 +1791,7 @@ def build_bootstrap_payload(
         },
         "guardrails": guardrails if is_asset_role else [],
         "store_directory": build_store_directory_summary(entities, visible_plats, lp_map),
+        "opening_center": build_opening_center_payload(conn, viewer_role=viewer_role),
         "dispatch_capacity_policies": list_dispatch_capacity_policies(conn) if viewer_role == "boss" else [],
         "vault": get_vault_public_summary(conn, vault_token, viewer_role=viewer_role, viewer_staff=viewer_staff),
     }
@@ -2363,6 +2369,101 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 sync_phone_bindings(conn)
                 conn.commit()
                 self._send_json({"ok": True, "id": rec_id})
+                return
+
+            if path == "/api/opening-center/guides/save":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可更新平台口径复核台账"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_opening_center_seeded(conn)
+                pkey = (body.get("platform_key") or "").strip()
+                if not pkey or not conn.execute("SELECT 1 FROM platform_opening_guides WHERE platform_key = ?", (pkey,)).fetchone():
+                    raise BusinessRuleError("平台不存在或未指定 platform_key")
+                fields = []
+                vals = []
+                for col in (
+                    "personal_quota", "individual_quota", "llc_quota", "rule_change_alert",
+                    "rule_before_vs_now", "entity_strategy_note", "official_portal_url", "last_verified_at",
+                ):
+                    if col in body and body[col] is not None:
+                        fields.append(f"{col} = ?")
+                        vals.append(str(body[col]))
+                for col_int in ("personal_max_num", "individual_max_num", "llc_max_num"):
+                    if col_int in body and body[col_int] is not None:
+                        fields.append(f"{col_int} = ?")
+                        vals.append(int(body[col_int]))
+                for json_col, body_k in (("prereqs_json", "prereqs"), ("fast_steps_json", "fast_steps"), ("sources_json", "sources")):
+                    if body_k in body and isinstance(body[body_k], list):
+                        fields.append(f"{json_col} = ?")
+                        vals.append(json.dumps(body[body_k], ensure_ascii=False))
+                if fields:
+                    fields.append("updated_at = datetime('now','localtime')")
+                    vals.append(pkey)
+                    conn.execute(f"UPDATE platform_opening_guides SET {', '.join(fields)} WHERE platform_key = ?", vals)
+                    conn.commit()
+                self._send_json({"ok": True, "platform_key": pkey})
+                return
+
+            if path == "/api/opening-center/tasks":
+                try:
+                    pkey, etype = validate_opening_task_payload(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                g_row = conn.execute("SELECT prereqs_json, fast_steps_json FROM platform_opening_guides WHERE platform_key = ?", (pkey,)).fetchone()
+                pr_len = len(json.loads(g_row["prereqs_json"] or "[]"))
+                st_len = len(json.loads(g_row["fast_steps_json"] or "[]"))
+                task_id = f"pot-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO platform_opening_tasks (
+                        id, platform_key, legal_person_id, business_entity_id, entity_type,
+                        store_name, assigned_staff, prereq_done_json, steps_done_json, status, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,?,'in_progress',?)""",
+                    (
+                        task_id, pkey,
+                        body.get("legal_person_id") or None,
+                        body.get("business_entity_id") or None,
+                        etype,
+                        (body.get("store_name") or "").strip(),
+                        (body.get("assigned_staff") or "陈晓雯").strip(),
+                        json.dumps([False] * pr_len),
+                        json.dumps([False] * st_len),
+                        (body.get("notes") or "").strip(),
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": task_id, "platform_key": pkey, "entity_type": etype})
+                return
+
+            if path == "/api/opening-center/tasks/toggle":
+                ensure_opening_center_seeded(conn)
+                tid = (body.get("task_id") or "").strip()
+                kind = (body.get("kind") or "").strip()
+                idx = int(body.get("index", -1))
+                row = conn.execute("SELECT * FROM platform_opening_tasks WHERE id = ?", (tid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("开店任务不存在")
+                g_row = conn.execute("SELECT prereqs_json, fast_steps_json FROM platform_opening_guides WHERE platform_key = ?", (row["platform_key"],)).fetchone()
+                pr_len = len(json.loads(g_row["prereqs_json"] or "[]"))
+                st_len = len(json.loads(g_row["fast_steps_json"] or "[]"))
+                pr_done = (json.loads(row["prereq_done_json"] or "[]") + [False] * pr_len)[:pr_len]
+                st_done = (json.loads(row["steps_done_json"] or "[]") + [False] * st_len)[:st_len]
+                if kind == "prereq" and 0 <= idx < pr_len:
+                    pr_done[idx] = bool(body.get("done")) if "done" in body else (not pr_done[idx])
+                elif kind == "step" and 0 <= idx < st_len:
+                    st_done[idx] = bool(body.get("done")) if "done" in body else (not st_done[idx])
+                else:
+                    raise BusinessRuleError("无效的前置项或步骤索引")
+                new_status = "completed" if (st_len > 0 and all(st_done)) else "in_progress"
+                conn.execute(
+                    """UPDATE platform_opening_tasks
+                       SET prereq_done_json = ?, steps_done_json = ?, status = ?, updated_at = datetime('now','localtime')
+                       WHERE id = ?""",
+                    (json.dumps(pr_done), json.dumps(st_done), new_status, tid),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": tid, "status": new_status, "prereq_done": pr_done, "steps_done": st_done})
                 return
 
             if path == "/api/actions/sim-fee":
