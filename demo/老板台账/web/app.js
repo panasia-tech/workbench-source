@@ -322,14 +322,15 @@
       guard: "发起天猫任务若未选有限公司、或发起微信小店/抖店任务误选纯个人无照，后台自动拦截；全部任务沿用「1 家宽 = 1 浏览器窗口」与「一主4副只充主号」。"
     },
     virtual_center_rules: {
-      cat: "虚拟产品与发卡总控",
-      title: "阿奇索 × 91卡券 × 卡盟双轨供货 · 中小卡盟 ≤ ¥500 熔断",
-      def: "全量纳管阿奇索总控、91卡券仓库、开放平台 Open API、亿乐/彩虹卡盟以及国内外 23 家发卡与数字变现渠道。",
+      cat: "国内虚拟生态统筹",
+      title: "无自然曝光靠导流 · 阿奇索/91卡券统管 · 小卡盟 ≤ ¥500",
+      def: "区分于「开店中心」公域开店抓自然流量，国内 12 大虚拟平台（阿奇索/91卡券/卡盟/商业发卡/自建站/爱发电/面包多）自身没有公开曝光流量，全公司只需统筹维护 1~2 套主枢纽或收银站承接外部引流。",
       logic: [
-        "为什么电商端全走阿奇索 + 91卡券：电商全平台交易资金原路进自家店，阿奇索只按月/年付工具费不抽 GMV 流水，91卡券实现多店共享同一份库存防超卖；",
-        "为什么中小卡盟单仓死锁 ¥500：小卡盟站长稳定性差且偶发冻卡风控，单卡盟预存严格卡死 ≤ ¥500 随用随充，同时必配 backup_source 一键热切备用源。"
+        "公域店铺出单全部汇入「1 个阿奇索主号 + 1 个 91 卡券共享仓」，不拆分多号避免超卖与对账割裂；",
+        "私域与自媒体引流单统一导入「1 套 ACG-Faka 独立站」或爱发电/面包多直连自签商户号（0 二清）；",
+        "亿乐/彩虹协议等中小卡盟仅作后台上游补货源，单仓预存硬锁 ≤ ¥500、随用随充防跑路。"
       ],
-      guard: "Sellix / Billgang / Sellpass（2026-08 已被查封）与 Shoppy.gg 永久列入禁区黑名单；小卡盟填超 ¥500 预存余额或上限提交即被后台拦截。"
+      guard: "禁止无意义在商业发卡网/卡盟多开刷号；小卡盟预存超 ¥500 提交即被后台规则拦截。"
     }
   };
 
@@ -1229,7 +1230,7 @@
     const counts = {
       overview: { val: proxyWarn + simWarn, warn: proxyWarn + simWarn > 0, action: true },
       opening_center: { val: ((state.boot.opening_center || {}).summary || {}).platform_count || 10, warn: false, action: false },
-      virtual_center: { val: ((state.boot.virtual_center || {}).summary || {}).platform_count || 23, warn: false, action: false },
+      virtual_center: { val: ((state.boot.virtual_center || {}).summary || {}).platform_count || 12, warn: false, action: false },
       onboarding_hub: { val: activeCasesCnt, warn: false, action: activeCasesCnt > 0 },
       network_ads: { val: proxyWarn, warn: proxyWarn > 0, action: proxyWarn > 0 },
       ads_device_health: { val: healthAlertCnt, warn: healthAlertCnt > 0, action: healthAlertCnt > 0 },

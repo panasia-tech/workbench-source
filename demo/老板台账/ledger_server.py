@@ -2547,13 +2547,14 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 route_id = f"vr-{uuid.uuid4().hex[:8]}"
                 conn.execute(
                     """INSERT INTO virtual_supply_routes (
-                        id, route_name, sku_category, sales_channels,
+                        id, asset_role, route_name, sku_category, sales_channels,
                         delivery_engine_key, warehouse_middleware, upstream_source_key,
                         backup_source_key, active_source, prepaid_balance_yuan,
                         prepaid_cap_yuan, failover_status, assigned_staff, notes
-                    ) VALUES (?,?,?,?,?,?,?,?, 'primary', ?,?, 'ready', ?,?)""",
+                    ) VALUES (?,?,?,?,?,?,?,?,?, 'primary', ?,?, 'ready', ?,?)""",
                     (
                         route_id,
+                        cleaned["asset_role"],
                         cleaned["route_name"],
                         cleaned["sku_category"],
                         cleaned["sales_channels"],
@@ -2568,7 +2569,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     ),
                 )
                 conn.commit()
-                self._send_json({"ok": True, "id": route_id, "route_name": cleaned["route_name"]})
+                self._send_json({"ok": True, "id": route_id, "asset_role": cleaned["asset_role"], "route_name": cleaned["route_name"]})
                 return
 
             if path == "/api/virtual-center/routes/failover":
@@ -2576,7 +2577,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 rid = (body.get("route_id") or "").strip()
                 row = conn.execute("SELECT * FROM virtual_supply_routes WHERE id = ?", (rid,)).fetchone()
                 if not row:
-                    raise BusinessRuleError("供货线路不存在")
+                    raise BusinessRuleError("统筹线路不存在")
                 target = (body.get("active_source") or "").strip()
                 if target not in ("primary", "backup"):
                     target = "backup" if row["active_source"] == "primary" else "primary"
@@ -2593,38 +2594,52 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "id": rid, "active_source": target, "failover_status": new_status})
                 return
 
-            if path == "/api/virtual-center/platforms/rate":
+            if path == "/api/virtual-center/platforms/note":
                 role_hdr = self.headers.get("X-Ledger-Role", "boss")
                 staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
                 if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
-                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可修改平台评分与批注"}, HTTPStatus.FORBIDDEN)
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可更新虚拟平台统筹批注与教程收录"}, HTTPStatus.FORBIDDEN)
                     return
                 ensure_virtual_center_seeded(conn)
                 pkey = (body.get("platform_key") or "").strip()
                 row = conn.execute("SELECT * FROM virtual_platforms WHERE platform_key = ?", (pkey,)).fetchone()
                 if not row:
                     raise BusinessRuleError("平台标识不存在")
-                old_scores = json.loads(row["scores_json"] or "{}")
-                axes = ("settlement_stability", "fee_cost", "compliance_risk", "traffic_convert", "automation_api")
-                raw_scores = body.get("scores") if isinstance(body.get("scores"), dict) else {}
-                new_scores = {}
-                for ax in axes:
-                    v = raw_scores.get(ax, body.get(ax, old_scores.get(ax, 4)))
-                    try:
-                        iv = int(round(float(v)))
-                    except (TypeError, ValueError) as exc:
-                        raise BusinessRuleError("评分维度必须为 1~5 整数") from exc
-                    new_scores[ax] = max(1, min(5, iv))
-                avg_score = round(sum(new_scores.values()) / len(axes), 1)
-                boss_note = (body.get("boss_note") if "boss_note" in body else row["boss_note"]) or ""
+                ops_note = (body.get("ops_note") if "ops_note" in body else row["ops_note"]) or ""
+                videos = json.loads(row["tutorial_videos_json"] or "[]")
+                new_vid_item = None
+                if isinstance(body.get("video"), dict) and (body["video"].get("raw_url") or "").strip():
+                    v_in = body["video"]
+                    raw_url = (v_in.get("raw_url") or "").strip()
+                    title = (v_in.get("title") or "").strip()
+                    channel = (v_in.get("channel") or "bilibili").strip().lower()
+                    if channel not in ("bilibili", "douyin", "official"):
+                        channel = "bilibili"
+                    if not raw_url.startswith("https://") or not title:
+                        raise BusinessRuleError("视频教程必须填写完整标题和 https:// 链接")
+                    embed_url = "" if channel == "official" else parse_video_embed_url(channel, raw_url)
+                    is_off = channel == "official"
+                    new_vid_item = {
+                        "id": f"vid-{uuid.uuid4().hex[:8]}",
+                        "channel": channel,
+                        "title": title,
+                        "author": (v_in.get("author") or ("官方教材" if is_off else channel.upper())).strip(),
+                        "duration": "官方图文" if is_off else "视频",
+                        "raw_url": raw_url,
+                        "embed_url": embed_url,
+                        "scope": (v_in.get("scope") or "国内开户与自动发货实操").strip(),
+                        "review_status": "official" if is_off else "unreviewed",
+                        "verify_record": "官方渠道直链" if is_off else "新收录 · 此内容未经过审查（待业务主管核验）",
+                    }
+                    videos.append(new_vid_item)
                 conn.execute(
                     """UPDATE virtual_platforms
-                       SET scores_json = ?, score_total = ?, boss_note = ?, updated_at = datetime('now','localtime')
+                       SET ops_note = ?, tutorial_videos_json = ?, updated_at = datetime('now','localtime')
                        WHERE platform_key = ?""",
-                    (json.dumps(new_scores, ensure_ascii=False), avg_score, boss_note.strip(), pkey),
+                    (ops_note.strip(), json.dumps(videos, ensure_ascii=False), pkey),
                 )
                 conn.commit()
-                self._send_json({"ok": True, "platform_key": pkey, "score_total": avg_score, "scores": new_scores})
+                self._send_json({"ok": True, "platform_key": pkey, "ops_note": ops_note.strip(), "added_video": new_vid_item})
                 return
 
             if path == "/api/actions/sim-fee":

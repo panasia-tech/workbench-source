@@ -1375,50 +1375,58 @@ def main() -> None:
         assert gm_oc["data"].get("virtual_center") == {}, "gm_office must receive empty virtual_center"
         print("[PASS] Case 24: 开店中心(10大平台限额/B站+YT+抖音视频与官方直链/未审查标注/微信前置/税收首选与5步任务) 全绿通过")
 
-        # ── Case 25: 虚拟产品中心（23平台评分 · 官网实景图 · 阿奇索×91卡券×卡盟<=500熔断 · 一键切备 · 禁用Sellix/Shoppy）──
+        # ── Case 25: 虚拟产品中心（国内12大平台 · 0曝光引流口径 · 7官网实景图 · 5统筹记录 · 小卡盟<=500熔断 · 批注/视频收录）──
         code, vc_boot = req_json(base, "/api/bootstrap?role=boss")
         vc = vc_boot["data"].get("virtual_center") or {}
         vplats = {p["platform_key"]: p for p in (vc.get("platforms") or [])}
-        assert len(vplats) == 23, f"Expected 23 virtual platforms, got {len(vplats)}"
-        assert len(vc.get("routes") or []) == 4, "Expected 4 seeded supply routes"
-        assert len(vc.get("pipeline_stages") or []) == 4, "Expected 4 Agiso/Kameng pipeline stages"
-        assert len(vc.get("persona_matrix") or []) == 7, "Expected 7 persona matrix rows"
-        assert len(vc.get("risk_checklist") or []) == 4, "Expected 4 risk checklist items"
-        for k_v in ("agiso", "kami91", "agiso_open", "kameng_yile", "kameng_rainbow", "dujiaoka", "acg_faka", "whop", "lemonsqueezy", "sellix_blocked", "shoppy_blocked"):
-            assert k_v in vplats, f"Missing virtual platform {k_v}"
-        assert vplats["sellix_blocked"]["risk_grade"] == "blocked" and vplats["shoppy_blocked"]["risk_grade"] == "blocked"
-        assert "BV1mAa6zsEfv" in json.dumps(vplats["agiso"]["tutorial_videos"], ensure_ascii=False)
-        assert vplats["whop"]["tutorial_videos"][0]["review_status"] == "unreviewed"
+        assert len(vplats) == 12, f"Expected 12 domestic virtual platforms, got {len(vplats)}"
+        for ov_k in ("whop", "lemonsqueezy", "paddle", "gumroad", "sellapp", "sellix_blocked", "shoppy_blocked"):
+            assert ov_k not in vplats, f"Overseas/banned platform must not exist: {ov_k}"
+        for dom_k in ("agiso", "kami91", "agiso_open", "kameng_yile", "kameng_rainbow", "faka_16688", "liandong_xiaopu", "shuka_yunmao", "acg_faka", "dujiaoka", "afdian", "mianbaoduo"):
+            assert dom_k in vplats, f"Missing domestic platform {dom_k}"
+            assert vplats[dom_k].get("traffic_reality") and vplats[dom_k].get("account_count_rule"), f"Missing traffic framing on {dom_k}"
+            assert "score_total" not in vplats[dom_k], f"Removed rating field leaked on {dom_k}"
+        assert len(vc.get("routes") or []) == 5, "Expected 5 seeded orchestration records"
+        assert len(vc.get("flow_stages") or []) == 3, "Expected 3 domestic flow stages"
+        assert len(vc.get("ecom_vs_virtual_diff") or []) == 4, "Expected 4 ecom-vs-virtual diff rows"
+        assert len(vc.get("orchestration_rules") or []) == 4, "Expected 4 orchestration rules"
+        assert "BV1zx4y1R7rh" in json.dumps(vplats["agiso"]["tutorial_videos"], ensure_ascii=False)
+        assert vplats["acg_faka"]["tutorial_videos"][0]["review_status"] == "unreviewed"
+
+        web_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
+        for deleted_ov in ("whop.webp", "lemonsqueezy.webp", "gumroad.webp"):
+            assert not os.path.exists(os.path.join(web_dir, "assets", "virtual_portals", deleted_ov)), f"Overseas screenshot still exists: {deleted_ov}"
         shot_cnt = 0
         for p_v in vplats.values():
             if p_v["cover_mode"] == "official_web":
                 rel_img = (p_v.get("cover_image") or "").lstrip("/")
-                abs_img = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", rel_img)
+                abs_img = os.path.join(web_dir, rel_img)
                 assert rel_img.endswith(".webp") and os.path.isfile(abs_img) and os.path.getsize(abs_img) > 5000, f"Invalid shot: {abs_img}"
                 shot_cnt += 1
-        assert shot_cnt == 10, f"Expected 10 official_web screenshots, got {shot_cnt}"
+        assert shot_cnt == 7, f"Expected 7 domestic official_web screenshots, got {shot_cnt}"
 
-        # 25a. 拦截中小卡盟超500元预存 & 拦截Sellix/Shoppy禁区
+        # 25a. 拦截中小卡盟超500元预存 & 拦截非国内12大渠道Key
         code, km_blk = req_json(base, "/api/virtual-center/routes", "POST", {
-            "route_name": "超额卡盟测试", "sku_category": "点卡", "delivery_engine_key": "agiso",
-            "upstream_source_key": "kameng_yile", "prepaid_balance_yuan": 600, "prepaid_cap_yuan": 500,
+            "asset_role": "kameng_pool", "route_name": "超额卡盟测试", "sku_category": "点卡",
+            "delivery_engine_key": "agiso", "upstream_source_key": "kameng_yile",
+            "prepaid_balance_yuan": 600, "prepaid_cap_yuan": 500,
         }, extra_headers=boss_hdr)
         assert code == 400 and km_blk.get("rule_blocked"), f"Small kameng > 500 must be blocked: {km_blk}"
 
-        code, sx_blk = req_json(base, "/api/virtual-center/routes", "POST", {
-            "route_name": "高危禁区测试", "sku_category": "海外码", "delivery_engine_key": "agiso",
-            "upstream_source_key": "sellix_blocked", "prepaid_balance_yuan": 0, "prepaid_cap_yuan": 0,
+        code, ov_blk = req_json(base, "/api/virtual-center/routes", "POST", {
+            "asset_role": "checkout_site", "route_name": "海外平台拦截测试", "sku_category": "模板",
+            "delivery_engine_key": "whop", "upstream_source_key": "whop",
         }, extra_headers=boss_hdr)
-        assert code == 400 and sx_blk.get("rule_blocked"), f"Sellix must be blocked: {sx_blk}"
+        assert code == 400 and ov_blk.get("rule_blocked"), f"Non-domestic key must be blocked: {ov_blk}"
 
-        # 25b. 合规小额卡盟线路创建（<=500）+ 一键切换备选源
+        # 25b. 合规小额卡盟线路登记（<=500）+ 一键切换备选源
         code, r_ok = req_json(base, "/api/virtual-center/routes", "POST", {
-            "route_name": "测试瑞幸券卡盟线", "sku_category": "咖啡代金券", "sales_channels": "拼多多 · 闲鱼",
-            "delivery_engine_key": "agiso", "warehouse_middleware": "91卡券仓库",
+            "asset_role": "kameng_pool", "route_name": "测试瑞幸券卡盟补货线", "sku_category": "咖啡代金券",
+            "sales_channels": "拼多多 · 闲鱼导流", "delivery_engine_key": "agiso", "warehouse_middleware": "91卡券仓库",
             "upstream_source_key": "kameng_yile", "backup_source_key": "kami91",
             "prepaid_balance_yuan": 400, "prepaid_cap_yuan": 500, "assigned_staff": "陈晓雯",
         }, extra_headers=boss_hdr)
-        assert code == 200 and r_ok.get("ok"), f"Valid virtual route failed: {r_ok}"
+        assert code == 200 and r_ok.get("ok") and r_ok.get("asset_role") == "kameng_pool", f"Valid virtual route failed: {r_ok}"
         vr_id = r_ok["id"]
 
         code, fo_bak = req_json(base, "/api/virtual-center/routes/failover", "POST", {
@@ -1431,20 +1439,26 @@ def main() -> None:
         }, extra_headers=boss_hdr)
         assert code == 200 and fo_pri["active_source"] == "primary" and fo_pri["failover_status"] == "ready"
 
-        # 25c. 员工403隔离 + 老板调整5维评分
-        code, vc_emp_blk = req_json(base, "/api/virtual-center/platforms/rate", "POST", {
-            "platform_key": "liandong_xiaopu",
-            "scores": {"settlement_stability": 5, "fee_cost": 5, "compliance_risk": 5, "traffic_convert": 5, "automation_api": 5},
+        # 25c. 员工403隔离 + 老板保存统筹批注与收录B站视频
+        code, vc_emp_blk = req_json(base, "/api/virtual-center/platforms/note", "POST", {
+            "platform_key": "agiso", "ops_note": "越权测试",
         }, extra_headers={"X-Ledger-Role": "employee"})
-        assert code == 403, f"Employee must not change ratings: {code} {vc_emp_blk}"
+        assert code == 403, f"Employee must not edit virtual platform notes: {code} {vc_emp_blk}"
 
-        code, rate_ok = req_json(base, "/api/virtual-center/platforms/rate", "POST", {
-            "platform_key": "liandong_xiaopu",
-            "scores": {"settlement_stability": 5, "fee_cost": 5, "compliance_risk": 5, "traffic_convert": 5, "automation_api": 5},
-            "boss_note": "E2E验证5分更新通过",
+        code, note_ok = req_json(base, "/api/virtual-center/platforms/note", "POST", {
+            "platform_key": "agiso",
+            "ops_note": "统管81家公域店唯一总号 · 严禁拆分散号",
+            "video": {
+                "channel": "bilibili",
+                "title": "闲鱼自动发货手机端-阿奇索",
+                "raw_url": "https://www.bilibili.com/video/BV1wqZtYvEqa/",
+                "scope": "手机端挂机防漏单补发",
+            },
         }, extra_headers=boss_hdr)
-        assert code == 200 and rate_ok["score_total"] == 5.0
-        print("[PASS] Case 25: 虚拟产品中心(23平台/10官网快照/阿奇索×91卡券×卡盟<=500熔断/切备/禁用Sellix/5维评分) 全绿通过")
+        assert code == 200 and note_ok.get("ok"), f"Update note/video failed: {note_ok}"
+        assert "player.bilibili.com/player.html?bvid=BV1wqZtYvEqa" in note_ok["added_video"]["embed_url"]
+        assert note_ok["added_video"]["review_status"] == "unreviewed"
+        print("[PASS] Case 25: 虚拟产品中心(国内12大平台/0曝光引流口径/7实景快照/5统筹项/卡盟<=500熔断/切备/批注与视频) 全绿通过")
 
         print("\nALL 25 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:

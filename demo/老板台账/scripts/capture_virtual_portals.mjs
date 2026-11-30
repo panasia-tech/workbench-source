@@ -12,15 +12,10 @@ const TARGETS = [
   { key: "agiso", url: "https://www.agiso.com/", waitMs: 4500 },
   { key: "agiso_open", url: "https://open.agiso.com/", waitMs: 4500 },
   { key: "kami91", url: "https://mai.91kami.com/", waitMs: 4500 },
-  { key: "faka_16688", url: "https://www.jingfaka.cn/", waitMs: 4500 },
   { key: "dujiaoka", url: "https://github.com/assimon/dujiaoka", waitMs: 4500 },
   { key: "acg_faka", url: "https://github.com/lizhipay/acg-faka", waitMs: 4500 },
   { key: "afdian", url: "https://afdian.com/", waitMs: 4500 },
   { key: "mianbaoduo", url: "https://mbd.pub/", waitMs: 4500 },
-  { key: "whop", url: "https://whop.com/", waitMs: 4500 },
-  { key: "lemonsqueezy", url: "https://www.lemonsqueezy.com/", waitMs: 4500 },
-  { key: "gumroad", url: "https://gumroad.com/", waitMs: 4500 },
-  { key: "sellapp", url: "https://sell.app/", waitMs: 4500 },
 ];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
