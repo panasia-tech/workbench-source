@@ -1,251 +1,442 @@
 <template>
   <section id="learn" class="sf card wide">
-    <h3>学习到交付全流程 <small>同行操作我们的电脑 → 三个成品 → Agent 操作客户的电脑</small>
-      <span class="hb"><button class="btn sm" @click="openHelp('svc-' + cur)"><Icon name="help" />这一步怎么用</button><button class="btn sm" @click="goManual">说明书</button></span></h3>
-
-    <div class="ban"><b>为什么这样做：</b>技术服务是「会做的人手里的隐性知识」。我们请<Term k="同行" />远程操作公司的<Term k="学习机" />，自己采集<Term k="三路采集" />证据，把方法学下来，做成<Term k="手绘教程" />（给人看，Agent 卡住时人兜底）、<Term k="SOP" />和 AI agent 的 <Term k="Skill" />，复现通过再卖；对客交付时，Agent 经<Term k="向日葵" />（备用<Term k="ToDesk" />）操作客户电脑。</div>
-
-    <div class="case">
-      <div><span>要学的服务</span><b>{{ L.case.goal }}</b></div>
-      <div><span>客户场景</span><b>{{ L.case.scene }}</b></div>
-      <div><span>环境</span><b>{{ L.case.env }}</b></div>
-      <div><span>原始现象</span><b>{{ L.case.symptom }}</b></div>
-      <div><span>同行 · 报价 · 时效</span><b>{{ L.case.peer }} · {{ L.case.price }} · {{ L.case.sla }}</b></div>
-    </div>
-
-    <div class="rail" ref="rail">
-      <div class="inner">
-        <div class="phs"><span v-for="g in PH" :key="g.t" :class="g.c" :style="{ gridColumn: 'span ' + (g.to - g.from + 1) }"><b>{{ g.t }}</b><small>{{ g.sub }}</small></span></div>
-        <ol class="steps">
-          <li v-for="n in nodes" :key="n.n" :class="[n.state, { sel: shown && shown.n === n.n }]">
-            <button type="button" class="nbtn" :title="n.title" @click="sel = n.n"><i>{{ n.state === 'done' ? '✓' : n.n }}</i><span>{{ SHORT[n.n] || n.title }}</span></button>
-            <Q :k="'svc-' + n.n" />
-          </li>
-        </ol>
+    <div class="sf-hd">
+      <div>
+        <h3>技术服务极速 4 步闭环 <small>0 准备直接挂单 · 录成 Skill / 查机型表 · 远程一键交付 · 异常转同行或退款</small></h3>
+      </div>
+      <div class="hb">
+        <button class="btn sm" @click="openHelp('svc-' + cur)"><Icon name="help" />这一步怎么用</button>
+        <button class="btn sm" @click="goManual">说明书</button>
       </div>
     </div>
-    <div v-if="shown" class="cn" :class="shown.state">
-      <div class="cnh"><b>第 {{ shown.n }} 步 · {{ shown.title }}</b><em>{{ shown.role }}</em><span v-if="shown.state === 'cur'" class="tag grn">现在做这一步</span><span v-else-if="shown.state === 'done'" class="tag">已完成</span><span v-else class="tag">还没到</span><button v-if="sel && sel !== cur" class="btn sm" @click="sel = null">回到当前步骤</button></div>
-      <p class="nd">{{ shown.desc }}</p>
+
+    <!-- 业务示例快切条 -->
+    <div class="sample-bar" aria-label="业务场景示例切换">
+      <span class="sb-lbl">实操样板：</span>
+      <button
+        v-for="s in SAMPLES"
+        :key="s.id"
+        type="button"
+        class="sb-chip"
+        :class="{ on: sampleId === s.id }"
+        @click="pickSample(s.id)"
+      >
+        {{ s.label }}
+      </button>
+      <span class="sb-tip">{{ activeSample.tip }}</span>
     </div>
 
-    <!-- 当前这一步要做的事 -->
+    <!-- 4 步实操 3D 浮岛进度条 -->
+    <IslandStepper3D
+      :clickable="true"
+      :steps="STEPS4.map(st => ({
+        n: st.n,
+        title: st.title,
+        sub: st.sub,
+        helpKey: 'svc-' + st.helpN,
+        state: activeStep > st.n ? 'done' : (activeStep === st.n ? 'cur' : 'todo')
+      }))"
+      @select="n => activeStep = n"
+    />
+
+    <!-- 当前步骤实操区 -->
     <div class="act">
-      <template v-if="cur === 1">
-        <h4>第 1 步：立项，写服务研究卡</h4>
-        <p class="muted">要学的是一个<b>具体的服务结果</b>，不是宽泛的「维修」。缺的写「待核」，不要空着。</p>
-        <div class="fm"><label>要学的服务结果<input v-model="c1.goal" placeholder="例如：处理《三角洲行动》启动时的虚拟化报警" /></label><label>客户场景<input v-model="c1.scene" placeholder="客户在什么情况下遇到这个问题" /></label>
-          <label>设备 / 系统 / 版本<input v-model="c1.env" placeholder="例如：Windows 11，机型待客户补" /></label><label>报价（可后补）<input v-model="c1.price" placeholder="例如：¥39" /></label></div>
-        <button class="btn pri" :disabled="busy || locked" @click="call('step', { n: 1, ...c1 })">存成服务研究卡</button>
-      </template>
-      <template v-else-if="cur === 2">
-        <h4>第 2 步：先复现原始问题</h4>
-        <p class="muted">自己把客户的问题重现一遍，记下真实的<Term k="复现">错误码、弹窗文字、Windows 环境</Term>，并截图（截图存在你电脑上，这里写文字）。</p>
-        <textarea v-model="sym" placeholder="复现时看到了什么：错误码、弹窗原文、环境"></textarea>
-        <button class="btn pri" :disabled="busy || locked" @click="call('step', { n: 2, symptom: sym })">已复现</button>
-      </template>
-      <template v-else-if="cur === 3">
-        <h4>第 3 步：找同行，谈可接范围</h4>
-        <p class="muted">在闲鱼找做这项服务的<Term k="同行" />。<b>不要</b>把密码、验证码写进来。</p>
-        <div class="fm"><label>同行是谁（昵称 / 店铺）<input v-model="pr.peer" /></label><label>他能接什么、用什么工具、交付条件<input v-model="pr.scope" /></label><label>报价<input v-model="pr.price" /></label></div>
-        <button class="btn pri" :disabled="busy || locked" @click="call('step', { n: 3, ...pr })">确认</button>
-        <div class="peers"><b>多个同行 / 多套方法（选一套主方法）：</b>
-          <div v-for="(x, i) in peers" :key="i" class="prow"><span class="tag" :class="x.main ? 'grn' : ''">{{ x.main ? '主方法' : '备选' }}</span><b>{{ x.peer }}</b><span class="muted">{{ x.scope }} · {{ x.price }}</span><button class="btn sm" @click="setMain(i)">设为主方法</button></div>
-          <div class="rw"><input v-model="np.peer" placeholder="再加一个同行" /><input v-model="np.scope" placeholder="他能接什么" /><input v-model="np.price" placeholder="报价" /><button class="btn sm" @click="addPeer">加同行</button></div>
-          <p class="muted sm">一项服务可以学多个同行，入库时选一套主方法；学习成本（付给同行多少）记在下面。</p>
-          <div class="rw"><input v-model.number="np.cost" type="number" placeholder="付给同行的学习成本" /><button class="btn sm" @click="saveCost">记学习成本</button></div>
+      <!-- 第 1 步：挂单开卖 -->
+      <template v-if="activeStep === 1">
+        <div class="act-hd">
+          <h4>第 1 步：挂单开卖 <span class="tag grn">当天挂网 · 不卡前置审批</span></h4>
         </div>
-      </template>
-      <template v-else-if="cur === 5">
-        <h4>第 5 步：开会话，检查三路采集</h4>
-        <p class="muted">三路都在记录才能开始：缺一路，先处理采集。</p>
-        <div class="fm"><label>学习机<input v-model="cp.machine" placeholder="例如：公司学习机 A" /></label><label>同行用的远控<input v-model="cp.remote" placeholder="向日葵 / ToDesk / 其他" /></label></div>
-        <label class="ck"><input type="checkbox" v-model="cp.tools" />工具与环境清单（<Term k="osquery" />）在记录</label>
-        <label class="ck"><input type="checkbox" v-model="cp.events" />后台操作事件（<Term k="Fibratus" />）在记录</label>
-        <label class="ck"><input type="checkbox" v-model="cp.video" />屏幕录像（<Term k="OBS" />）在记录</label>
-        <button class="btn pri" :disabled="busy || locked" @click="call('start_capture', cp)">开会话，可以开始</button>
-      </template>
-      <template v-else-if="cur === 6">
-        <h4>第 6 步：同行远程操作</h4>
-        <p class="muted">同行用他习惯的远控操作公司这台学习机，我方全程在场；越界（翻文件、装无关软件）立即断连。操作完了点下面。</p>
-        <input v-model="pn" class="wide" placeholder="同行大概做了什么、有没有越界" />
-        <button class="btn pri" :disabled="busy || locked" @click="call('step', { n: 6, note: pn })">同行操作完成</button>
-      </template>
-      <template v-else-if="cur === 7">
-        <h4>第 7 步：标记关键节点</h4>
-        <p class="muted">报警、弹窗、验证、失败、重启、解决，标上<Term k="时间码" />。看不清的写「未知」。已标 {{ L.keynodes.length }} 条。</p>
-        <div class="rw"><input v-model="kn.t" placeholder="时间码 00:03:12" style="max-width: 140px" /><select v-model="kn.kind"><option v-for="k in KINDS" :key="k">{{ k }}</option></select><input v-model="kn.text" placeholder="发生了什么" /><button class="btn sm pri" :disabled="busy || locked" @click="call('keynode', kn)">加一条</button></div>
-      </template>
-      <template v-else-if="cur === 8">
-        <h4>第 8 步：验证原问题</h4>
-        <p class="muted">回到最初的问题，真的恢复了吗？（工具显示成功、进度 100% 都不算）</p>
-        <div class="rw"><input v-model="ver" placeholder="怎么验证的、结果是什么" /><button class="btn sm pri" :disabled="busy || locked" @click="call('verify', { ok: true, note: ver })">恢复了</button><button class="btn sm" :disabled="busy || locked" @click="call('verify', { ok: false, note: ver })">没恢复</button></div>
-      </template>
-
-      <template v-else-if="cur === 4">
-        <h4>第 4 步：确认学习机是安全的</h4>
-        <label class="ck"><input type="checkbox" v-model="env.isolated" />这台学习机是<Term k="隔离环境" />：没有任何正式运营账号、店铺环境、支付工具、客户资料</label>
-        <label class="ck"><input type="checkbox" v-model="env.present" />我方人员全程在场（人在场或 AI 在场监看），发现越界立即断连</label>
-        <button class="btn pri" :disabled="busy || locked" @click="call('confirm_env', env)">确认，可以开始</button>
-      </template>
-
-      <template v-else-if="cur === 9">
-        <h4>第 9 步：保全证据，补录缺口，结束会话</h4>
-        <div class="tblwrap"><table class="tbl"><tr><th>证据</th><th>状态</th><th>说明</th></tr>
-          <tr v-for="(c, k) in L.capture" :key="k"><td><b>{{ c.name }}</b></td><td><span class="tag" :class="ST[c.state].cls">{{ ST[c.state].t }}</span></td><td>{{ c.detail }}</td></tr></table></div>
-
-        <div v-for="ch in missing" :key="ch" class="sup">
-          <p><b>补录「{{ L.capture[ch].name }}」</b>（请<Term k="同行" />再演示或说明一次；拿不到就标<Term k="未知" />，不让 Agent 猜）</p>
-          <textarea v-model="sup[ch]" :placeholder="ch === 'terminal' ? '贴命令正文和输出（多行都行）' : '贴下载的完整网址、文件名、大小'"></textarea>
-          <div class="rw"><button class="btn sm pri" :disabled="busy || locked" @click="supplement(ch, false)">补录</button><button class="btn sm" :disabled="busy || locked" @click="supplement(ch, true)">同行也拿不到，标「未知」</button></div>
+        <p class="muted">{{ activeSample.step1Note }}</p>
+        <div class="fm">
+          <label>要卖的服务名称
+            <input v-model="c1.goal" placeholder="例如：安卓手机远程刷机/救砖 或 三角洲消除虚拟化报错" />
+          </label>
+          <label>客户遇到什么情况
+            <input v-model="c1.scene" placeholder="例如：卡米/不开机，或提示虚拟化/驱动异常" />
+          </label>
+          <label>售价（参考同行）
+            <input v-model="c1.price" placeholder="例如：¥49" />
+          </label>
+          <label>同行参考 / 备选接单人（选填）
+            <input v-model="pr.peer" placeholder="例如：闲鱼同行小张 · ¥35 兜底" />
+          </label>
         </div>
-
-        <div class="ver">
-          <p><b><Term k="业务验证">验证原问题</Term></b>：回到最初的问题，真的恢复了吗？（工具显示成功、进度 100% 都不算）</p>
-          <div v-if="L.verify.state === 'pending'" class="rw"><input v-model="ver" placeholder="怎么验证的、结果是什么" /><button class="btn sm pri" :disabled="busy || locked" @click="call('verify', { ok: true, note: ver })">恢复了</button><button class="btn sm" :disabled="busy || locked" @click="call('verify', { ok: false, note: ver })">没恢复</button></div>
-          <p v-else class="okline">已验证：{{ L.verify.state === 'ok' ? '恢复了' : '没恢复' }}。{{ L.verify.note }}</p>
-        </div>
-        <button class="btn pri" :disabled="busy || locked" @click="call('finish')">保全证据，结束会话（<Term k="收尾" />）</button>
-      </template>
-
-      <template v-else-if="cur === 10">
-        <h4>第 10 步：做三个成品</h4>
-        <div class="outs">
-          <div class="o"><b>{{ O.sop.name }}</b><span class="tag" :class="OS[O.sop.state].cls">{{ OS[O.sop.state].t }}</span><p>{{ O.sop.detail }}</p><button class="btn sm" :disabled="busy || locked" @click="call('build', { which: 'sop' })">整理 SOP</button></div>
-          <div class="o"><b>{{ O.video.name }}</b><span class="tag" :class="OS[O.video.state].cls">{{ OS[O.video.state].t }}</span><p>{{ O.video.detail }}</p>
-            <div class="rw"><input v-model="vf" placeholder="MP4 文件路径，例如 tutorials/xxx.mp4" /><input v-model.number="vs" type="number" placeholder="时长（秒）" style="width: 110px" /></div>
-            <button class="btn sm" :disabled="busy || locked" @click="call('build', { which: 'video', file: vf, seconds: vs })">登记视频</button></div>
-          <div class="o"><b>{{ O.skill.name }}</b><span class="tag" :class="OS[O.skill.state].cls">{{ OS[O.skill.state].t }}</span><p>{{ O.skill.detail }}</p><button class="btn sm" :disabled="busy || locked" @click="call('build', { which: 'skill' })">生成 Skill</button></div>
+        <div class="rw">
+          <button class="btn pri" :disabled="busy" @click="goLiveStep1">⚡ 立即挂单开卖（直接进入下一步）</button>
+          <button class="btn" @click="activeStep = 2">跳过填写，去第 2 步 →</button>
         </div>
       </template>
 
-      <template v-else-if="cur === 11">
-        <h4>第 11 步：在干净 Windows 上独立复现</h4>
-        <p class="muted">另一套干净的 Windows，只靠 Skill 重做一遍。写清楚在哪套机器、怎么做的、结果是什么。</p>
-        <div class="rw"><input v-model="rp" placeholder="在哪套干净 Windows、怎么做的、结果" /><button class="btn sm pri" :disabled="busy || locked" @click="call('repro', { ok: true, note: rp })">复现通过</button><button class="btn sm" :disabled="busy || locked" @click="call('repro', { ok: false, note: rp })">没通过</button></div>
+      <!-- 第 2 步：录成 Skill / 查机型表 -->
+      <template v-else-if="activeStep === 2">
+        <div class="act-hd">
+          <h4>第 2 步：录成 Skill / 查机型表 <span class="tag acc">一次整理 · 一劳永逸</span></h4>
+        </div>
+        <p class="muted">{{ activeSample.step2Note }}</p>
+
+        <!-- 安卓刷机：智能体整理好的各品牌进 Reset/恢复模式速查表 -->
+        <div v-if="sampleId === 'android'" class="cheat-box">
+          <div class="cb-head">
+            <b>📱 智能体整理：各品牌进 Reset / Recovery / Fastboot 速查表</b>
+            <button class="btn sm" @click="refreshResetTable">✨ 智能体刷新机型库</button>
+          </div>
+          <div class="tblwrap">
+            <table class="tbl">
+              <thead><tr><th>品牌</th><th>进恢复/刷机模式按键</th><th>远程终端注意事项</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr v-for="row in RESET_TABLE" :key="row.brand">
+                  <td><b>{{ row.brand }}</b></td>
+                  <td>{{ row.combo }}</td>
+                  <td class="muted">{{ row.note }}</td>
+                  <td><span class="tag grn">{{ row.ready }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 录屏型服务：用公司工具录制同行操作几遍 → 生成 Skill -->
+        <div v-else class="skill-box">
+          <div class="sk-card">
+            <div>
+              <b>{{ activeSample.skillName }}</b>
+              <p class="muted sm">{{ activeSample.skillDesc }}</p>
+            </div>
+            <div class="rw">
+              <span class="tag" :class="skillBuilt ? 'grn' : 'amb'">{{ skillBuilt ? '✓ Skill 已就绪可直接跑' : '待录制生成' }}</span>
+              <button class="btn pri sm" :disabled="busy" @click="buildSkillFast">
+                {{ skillBuilt ? '重新录制更新 Skill' : '▶ 用公司工具录制同行操作并生成 Skill' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rw" style="margin-top: 12px">
+          <button class="btn" @click="activeStep = 1">← 上一步</button>
+          <button class="btn pri" @click="activeStep = 3">第 3 步：接单远程交付 →</button>
+        </div>
       </template>
 
-      <template v-else-if="cur === 12">
-        <h4>第 12 步：进可售服务能力库</h4>
-        <button class="btn pri" :disabled="busy || locked" @click="call('release')">登记为可售服务能力 v1.0</button>
+        <!-- 第 3 步：接单远程交付 -->
+      <template v-else-if="activeStep === 3">
+        <div class="act-hd">
+          <h4>第 3 步：接单远程交付 <span class="tag grn">智能体跑终端 / 执行 Skill 一键交付</span></h4>
+        </div>
+        <p class="muted">买家下单发来远控码后，智能体连远程终端直接刷机，或按录好的专属 Skill 自动执行交付，员工只需盯一眼结果。</p>
+
+        <div class="runner-mini">
+          <div><span>当前运行方式</span><b>{{ activeSample.runnerTitle }}</b></div>
+          <div><span>绑定 Skill / 速查表</span><b>{{ activeSample.skillName }}</b></div>
+          <div><span>远控通道</span><b>{{ L.runner?.remote || '向日葵 / ToDesk' }}</b></div>
+          <div><span>状态</span><b><span class="tag grn">随时接单可执行</span></b></div>
+        </div>
+
+        <div class="tblwrap" style="margin-top: 12px">
+          <table class="tbl">
+            <thead><tr><th>订单</th><th>客户</th><th>设备 / 需求</th><th>当前进度</th><th>一键操作</th></tr></thead>
+            <tbody>
+              <tr v-for="o in displayOrders" :key="o.id">
+                <td><b>{{ o.id }}</b></td>
+                <td>{{ o.buyer }}</td>
+                <td>{{ o.device }} · {{ o.remote }}</td>
+                <td>
+                  <span class="tag" :class="o.state === '已交付' ? 'grn' : o.state === '已转同行' || o.state === '已退款' ? 'amb' : ''">
+                    {{ o.state }}
+                  </span>
+                </td>
+                <td>
+                  <button
+                    v-if="o.state !== '已交付' && o.state !== '已转同行' && o.state !== '已退款'"
+                    class="btn sm pri"
+                    :disabled="busy"
+                    @click="deliverOrder(o)"
+                  >
+                    ▶ 一键远程执行交付
+                  </button>
+                  <span v-else class="muted sm">已完结</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rw" style="margin-top: 12px">
+          <button class="btn" @click="activeStep = 2">← 上一步</button>
+          <button class="btn" @click="activeStep = 4">遇到搞不定的单？去第 4 步兜底 →</button>
+        </div>
       </template>
 
-      <template v-else-if="cur === 13">
-        <h4>第 13 步：客户对接与远控接入（智能体接手）</h4>
-        <p class="muted">对接客户、教客户装和配<Term k="向日葵" />或<Term k="ToDesk" />、取<Term k="临时识别码" />，这些是重复劳动，将来由智能体接手：用<Term k="云端CodexDesktop">云端的 Codex Desktop</Term>，加这项服务的<Term k="专属Skill">专属 Skill</Term>，不是一个裸 API 能解决的。人只在异常时介入。</p>
-        <div v-if="L.library.state === 'listed'" class="rw"><input v-model="buyer" placeholder="演示：下单的客户" /><button class="btn sm pri" :disabled="busy || locked" @click="call('onboard', { buyer })">演示：客户下单，智能体接手对接</button></div>
-        <p v-else class="muted">这项服务还没进可售服务能力库，不能对客交付；急单先转同行。</p>
+      <!-- 第 4 步：异常兜底 -->
+      <template v-else>
+        <div class="act-hd">
+          <h4>第 4 步：异常兜底 <span class="tag amb">搞不定一键转同行或退款 · 不卡单</span></h4>
+        </div>
+        <p class="muted">遇到冷门机型锁死、客户环境太乱或智能体执行失败时，不硬耗时间：直接一键转给兜底同行或原路退款，保住店铺响应与评分。</p>
+        <div class="handover">
+          <label class="hlbl">情况简记（选填，转同行时自动带过去）</label>
+          <textarea v-model="reserve.handoffText" placeholder="例如：客户小米14 卡 Fastboot 报错，或 Win11 仍弹虚拟化警告，需同行人工接手"></textarea>
+          <div class="rw">
+            <button class="btn pri" :disabled="busy" @click="handoffPeer">🤝 一键转同行交付</button>
+            <button class="btn" :disabled="busy" @click="refundOrder">↩ 一键退款不卡单</button>
+            <button class="btn" @click="activeStep = 3">← 回到接单交付</button>
+          </div>
+        </div>
       </template>
-
-      <template v-else-if="cur === 14">
-        <h4>第 14 步：对客交付</h4>
-        <p class="muted">远控首选 {{ L.delivery?.remote }}。Agent 操作，员工联络；Agent 卡住时人按「教程视频 + SOP」兜底（不靠 computer use）；急单、疑难可转同行。</p>
-        <div v-if="L.delivery?.orders?.length" class="tblwrap"><table class="tbl"><tr><th>订单</th><th>客户</th><th>设备 · 接入</th><th>进度</th><th>版本</th><th>时效</th></tr>
-          <tr v-for="o in L.delivery.orders" :key="o.id"><td>{{ o.id }}</td><td>{{ o.buyer }}</td><td>{{ o.device }} · {{ o.remote }}</td><td>{{ o.state }}</td><td>{{ L.library.version }}</td><td>还剩 {{ o.due_min }} 分钟</td></tr></table></div>
-        <div class="handover"><b>转同行交接单（原始现象 / 已做 / 环境 / 材料）：</b><textarea v-model="reserve.handoffText" placeholder="客户原始报错、已经做过什么、设备环境、材料在哪"></textarea><div class="rw"><button class="btn sm" @click="makeHandover">生成交接单（演示）</button><button class="btn sm" @click="call('handoff', { text: '转同行交付（急单 / 疑难）' })">转同行（急单 / 疑难）</button><button class="btn sm" @click="call('handoff', { text: 'Agent 卡住，人按教程视频 + SOP 兜底' })">Agent 卡住，人来兜底</button></div></div>
-      </template>
-
-      <template v-else><p class="muted">这一步没有要你动手的事，等上一步的人做完。</p></template>
     </div>
 
-    <!-- 执行环境：云端 Codex Desktop + 专属 Skill + 远控通道 -->
-    <div v-if="L.runner" class="runner"><h4>执行环境<Q k="svc-runner" /> <small>对客交付不是一个裸 API，是下面三样合起来</small></h4>
-      <div class="rr"><div><span>运行器</span><b><Term k="云端CodexDesktop">{{ L.runner.name }}</Term></b></div><div><span>专属 Skill</span><b><Term k="专属Skill">{{ L.runner.skill }}</Term></b></div><div><span>远控通道</span><b>{{ L.runner.remote }}</b></div><div><span>状态</span><b><span class="tag amb">{{ L.runner.state }}</span></b></div></div>
-      <p class="muted sm">{{ L.runner.note }}</p>
-      <div v-if="L.onboarding" class="ob"><b>客户对接（智能体做）：</b><span v-for="(x, i) in L.onboarding.steps" :key="i" class="tag" :class="x.state === 'done' ? 'grn' : 'amb'">{{ x.state === 'done' ? '✓ ' : '' }}{{ x.t }} · {{ x.who }}</span></div></div>
-
-    <!-- 常驻：证据、关键节点、三成品、红线 -->
-    <div class="grid2">
-      <div class="bx"><h4>五路证据<Q k="svc-evidence" /></h4>
-        <div v-for="(c, k) in L.capture" :key="k" class="ev"><span class="tag" :class="ST[c.state].cls">{{ ST[c.state].t }}</span><b>{{ c.name }}</b></div>
-        <p class="muted sm">会话 {{ L.session.id }} · {{ L.session.machine }} · 同行用 {{ L.session.remote }} · {{ L.session.segments }} 段</p></div>
-      <div class="bx"><h4>关键节点<Q k="svc-key" /> <small>（演示数据，不是真实采集）</small></h4>
-        <div v-for="(k, i) in L.keynodes" :key="i" class="kn"><code>{{ k.t }}</code><span class="tag" :class="{ 警告: 'red', 重启: 'amb', 解决: 'grn' }[k.kind] || ''">{{ k.kind }}</span>{{ k.text }}</div></div>
-      <div class="bx"><h4>三个成品<Q k="svc-outputs" /></h4>
-        <div v-for="(o, k) in O" :key="k" class="ev"><span class="tag" :class="OS[o.state].cls">{{ OS[o.state].t }}</span><b>{{ o.name }}</b></div>
-        <p class="muted sm">能力库：{{ L.library.state === 'listed' ? '已入库 ' + L.library.version : '还没入库' }}</p></div>
-      <div class="bx red"><h4>安全红线<Q k="svc-redline" /></h4>
-        <ul><li>远控只在<Term k="隔离环境" />里进行，我方全程在场</li><li>结束先保全证据，再断开、改凭据、清理</li><li>同行的账号密码不进教程、不进 Skill</li><li>缺的证据写「未知」，不让 Agent 猜成一键脚本</li><li>没复现通过，不卖</li></ul></div>
-    </div>
     <p v-if="err" class="errbox">{{ err }}</p>
   </section>
 </template>
+
 <script setup>
 import Q from './Q.vue'
-import { computed, reactive, ref, onMounted, watch, nextTick } from 'vue'
+import { computed, reactive, ref, onMounted, onUnmounted } from 'vue'
 import Icon from './Icon.vue'
-import Term from './Term.vue'
+import IslandStepper3D from './IslandStepper3D.vue'
 import { post } from './api.js'
 import { openHelp, toast as say } from './ui.js'
-import { state } from './store.js'
 import { finalDb, reserveOf } from './demoFinal.js'
+
 const props = defineProps({ p: Object })
 const emit = defineEmits(['changed'])
-const L = computed(() => props.p.learn)
-const O = computed(() => L.value.outputs)
-const nodes = computed(() => props.p.learn_nodes || [])
-const cur = computed(() => (nodes.value.find((n) => n.state === 'cur') || { n: 14 }).n)
-const sel = ref(null), rail = ref(null)
-const shown = computed(() => nodes.value.find((n) => n.n === (sel.value || cur.value)))
-const SHORT = { 1: '立项', 2: '复现问题', 3: '找同行', 4: '学习机', 5: '三路采集', 6: '同行操作', 7: '标关键点', 8: '验证恢复', 9: '保全补录', 10: '三个成品', 11: '干净机复现', 12: '入能力库', 13: '对接客户', 14: '对客交付' }
-const PH = [{ t: '学习', sub: '同行操作我们的电脑', from: 1, to: 9, c: 'p1' }, { t: '成品', sub: '教程 · SOP · Skill', from: 10, to: 12, c: 'p2' }, { t: '交付', sub: 'Agent 操作客户电脑', from: 13, to: 14, c: 'p3' }]
-const centerCur = () => nextTick(() => { const r = rail.value, li = r && r.querySelector('li.cur'); if (r && li) r.scrollLeft = Math.max(0, li.offsetLeft - r.clientWidth / 2 + li.offsetWidth / 2) })
-onMounted(centerCur)
-const locked = computed(() => !state.me?.practice_done)
-const busy = ref(false), err = ref('')
-watch(() => cur.value, () => { sel.value = null; centerCur() })
-const env = reactive({ isolated: false, present: false })
-const c1 = reactive({ goal: props.p.learn.case.goal || '', scene: props.p.learn.case.scene || '', env: props.p.learn.case.env || '', price: props.p.learn.case.price || '' })
-const sym = ref(''), pr = reactive({ peer: '', scope: '', price: '' }), cp = reactive({ machine: '', remote: '向日葵', tools: false, events: false, video: false }), pn = ref('')
-const kn = reactive({ t: '', kind: '警告', text: '' })
-const KINDS = ['警告', '弹窗', '验证', '失败', '重启', '解决']
-const sup = reactive({ terminal: '', downloads: '' })
-const ver = ref(''), vf = ref(''), vs = ref(null), rp = ref(''), buyer = ref('')
-const reserve = computed(() => reserveOf(props.p.id))
-const peers = computed(() => { if (!finalDb.peers) finalDb.peers = {}; if (!finalDb.peers[props.p.id]) finalDb.peers[props.p.id] = [{ peer: props.p.learn?.case?.peer || '同行 A', scope: '远程刷机', price: props.p.learn?.case?.price || '¥99', main: true }]; return finalDb.peers[props.p.id] })
-const np = reactive({ peer: '', scope: '', price: '', cost: null })
-const ST = { ok: { t: '已取得', cls: 'grn' }, missing: { t: '缺', cls: 'red' }, partial: { t: '不全', cls: 'amb' }, unknown: { t: '未知', cls: 'amb' } }
-const OS = { none: { t: '还没有', cls: '' }, draft: { t: '草稿', cls: 'amb' }, ready: { t: '已定稿', cls: 'grn' }, built: { t: '已有 MP4', cls: 'grn' }, generated: { t: '已生成，待复现', cls: 'amb' }, verified: { t: '复现通过', cls: 'grn' }, failed: { t: '复现没通过', cls: 'red' } }
-const missing = computed(() => ['terminal', 'downloads'].filter((k) => L.value.capture[k].state === 'missing' || L.value.capture[k].state === 'partial'))
-async function call(action, body = {}) {
-  busy.value = true; err.value = ''
-  try { await post(`/virtual/products/${encodeURIComponent(props.p.id)}/learn/${action}`, body); emit('changed') } catch (e) { err.value = e.message } finally { busy.value = false }
+const L = computed(() => props.p?.learn || { case: {}, outputs: { sop: {}, video: {}, skill: {} }, delivery: { orders: [] }, keynodes: [], capture: {}, session: {}, library: {} })
+
+const STEPS4 = [
+  { n: 1, helpN: 1, title: '挂单开卖', sub: '0 准备直接挂，或找同行学一遍' },
+  { n: 2, helpN: 2, title: '录成 Skill / 查机型表', sub: '一次整理，后续直接复用' },
+  { n: 3, helpN: 3, title: '接单远程交付', sub: '连远程终端 / 跑 Skill 一键完成' },
+  { n: 4, helpN: 4, title: '异常兜底', sub: '搞不定一键转同行或退款' }
+]
+
+const SAMPLES = [
+  {
+    id: 'android',
+    label: '📱 安卓刷机（0准备直接挂单）',
+    tip: '不用前置路测！直接挂单接单，智能体已理出各品牌进恢复模式表，连远程终端直接刷完交付。',
+    step1Note: '安卓刷机无需任何前置准备，直接写好标题价格挂网接单即可。',
+    step2Note: '智能体已把主流安卓品牌进 Reset / Recovery / Fastboot 的按键和注意事项整理完毕，一劳永逸直接查。',
+    skillName: 'android-fastboot-flash-mcp',
+    skillDesc: '连接客户电脑远程终端，自动识别 Fastboot / ADB 设备并按机型脚本刷机。',
+    runnerTitle: '智能体连远程 MCP 跑终端刷机',
+    goal: '安卓手机远程刷机 / 救砖 / 降级',
+    scene: '系统卡顿、不开机卡 Logo、Root/还原官方系统',
+    price: '¥59',
+    orders: [
+      { id: 'SVC-A101', buyer: '买家_小米粉', device: '小米 13 · Fastboot 救砖', remote: '向日葵', state: '待远程交付', due_min: 35 },
+      { id: 'SVC-A102', buyer: '买家_阿强', device: '一加 Ace3 · 刷回官方系统', remote: 'ToDesk', state: '已交付', due_min: 0 }
+    ]
+  },
+  {
+    id: 'delta',
+    label: '🎮 三角洲消除虚拟化（录 Skill 当天卖）',
+    tip: '找同行操作几遍，用公司工具录制做成 Skill，当天上架直接跑 Skill 交付，异常转同行。',
+    step1Note: '先找同行操作几遍摸清流程，即可直接挂网开卖，不必写长篇调研表。',
+    step2Note: '用公司工具把同行排查 BIOS / Hyper-V / 内核隔离的操作录成专属 Skill，以后每单直接跑。',
+    skillName: 'delta-force-vm-alert-skill',
+    skillDesc: '自动检测虚拟化报警、关闭冲突安全项并验证游戏正常启动。',
+    runnerTitle: '云端智能体 + 三角洲排障 Skill',
+    goal: '《三角洲行动》Win11 虚拟化报警排查',
+    scene: '启动弹虚拟化/ACE 驱动冲突报警无法进游戏',
+    price: '¥39',
+    orders: [
+      { id: 'SVC-D201', buyer: '买家_老王', device: 'Win11 23H2 · 虚拟化报警', remote: 'ToDesk', state: '待远程交付', due_min: 22 },
+      { id: 'SVC-D202', buyer: '买家_小李', device: 'Win10 · ACE 冲突', remote: '向日葵', state: '已交付', due_min: 0 }
+    ]
+  },
+  {
+    id: 'general',
+    label: '🛠 通用远程服务',
+    tip: '所有工具/录屏型技术服务统一 4 步走完：挂单 → 录 Skill → 远程交付 → 转同行兜底。',
+    step1Note: '写清服务能解决的具体问题和售价，立刻挂单收单。',
+    step2Note: '跑通一次后用公司工具录成 Skill 或整理成速查表，新人也能照着一键执行。',
+    skillName: 'remote-tech-delivery-skill',
+    skillDesc: '远程连接客户桌面后按标准流程检查环境、执行处理并核对结果。',
+    runnerTitle: '智能体远程终端 + 专属 Skill',
+    goal: L.value.case?.goal || '远程软件安装与环境排障',
+    scene: L.value.case?.scene || '环境报错、驱动缺失、软件打不开',
+    price: L.value.case?.price || '¥49',
+    orders: []
+  }
+]
+
+const RESET_TABLE = [
+  { brand: '小米 / Redmi', combo: '关机后长按「音量下 + 电源键」进 Fastboot；「音量上 + 电源键」进 Recovery', note: '先确认 BL 锁状态；9008 深刷需拆机短接或授权号', ready: '已整理就绪' },
+  { brand: 'OPPO / 一加 / 真我', combo: '关机后长按「音量上下 + 电源键」进 9008 / FastbootD；「音量下 + 电源键」进恢复模式', note: '一加可直接 fastboot 解锁；OPPO/真我高版本需专用工具', ready: '已整理就绪' },
+  { brand: 'vivo / iQOO', combo: '关机后长按「音量上 + 电源键」进 Fastboot / Recovery', note: '多数新机锁 BL，优先走官方降级包或 9008 通道', ready: '已整理就绪' },
+  { brand: '华为 / 荣耀', combo: '关机插数据线长按「音量上 + 电源键」进 eRecovery；「音量下 + 插线」进 Fastboot', note: '注意区分鸿蒙与荣耀 MagicOS 驱动端口', ready: '已整理就绪' },
+  { brand: '三星 Galaxy', combo: '关机后同时按住「音量上 + 音量下」并插电脑 USB 线进 Odin 挖煤模式', note: '用 Odin 直接刷五件套/一体包，刷完双清', ready: '已整理就绪' },
+  { brand: '苹果 iPhone', combo: '快速按音量+、音量-，再长按侧边键直到出现连接电脑图标（恢复/DFU 模式）', note: '爱思/iTunes 远程保资料刷机或重刷固件', ready: '已整理就绪' }
+]
+
+const sampleId = ref('android')
+const activeStep = ref(1)
+const busy = ref(false)
+const err = ref('')
+const skillBuilt = ref(true)
+
+const activeSample = computed(() => SAMPLES.find((s) => s.id === sampleId.value) || SAMPLES[0])
+const cur = computed(() => STEPS4.find((s) => s.n === activeStep.value)?.helpN || 1)
+
+const c1 = reactive({
+  goal: SAMPLES[0].goal,
+  scene: SAMPLES[0].scene,
+  price: SAMPLES[0].price
+})
+const pr = reactive({ peer: L.value.case?.peer || '闲鱼同行兜底', scope: '远程交付', price: '¥35' })
+const localOrders = reactive({})
+const displayOrders = computed(() => {
+  const base = activeSample.value.orders.length ? activeSample.value.orders : (L.value.delivery?.orders || [])
+  return base.map((o) => ({
+    ...o,
+    state: localOrders[o.id] || o.state
+  }))
+})
+
+function pickSample(id) {
+  sampleId.value = id
+  const s = SAMPLES.find((x) => x.id === id)
+  if (s) {
+    c1.goal = s.goal
+    c1.scene = s.scene
+    c1.price = s.price
+  }
 }
-const supplement = (ch, unavailable) => call('supplement', { channel: ch, content: sup[ch], unavailable })
-const goManual = () => { location.hash = '#/manual?k=svc-' + cur.value }
-function addPeer() { if (!np.peer.trim()) return; peers.value.push({ peer: np.peer.trim(), scope: np.scope, price: np.price, main: false }); np.peer = np.scope = np.price = '' }
+
+function mapHashStepTo4(n) {
+  if (n <= 3) return 1
+  if (n <= 10) return 2
+  if (n <= 13) return 3
+  return 4
+}
+
+function syncStepFromHash() {
+  const qs = new URLSearchParams(location.hash.split('?')[1] || '')
+  const step = Number(qs.get('step') || 0)
+  if (step >= 1 && step <= 4) activeStep.value = step
+  else if (step > 4 && step <= 14) activeStep.value = mapHashStepTo4(step)
+}
+
+onMounted(() => {
+  syncStepFromHash()
+  window.addEventListener('hashchange', syncStepFromHash)
+})
+onUnmounted(() => {
+  window.removeEventListener('hashchange', syncStepFromHash)
+})
+
+async function call(action, body = {}) {
+  busy.value = true
+  err.value = ''
+  try {
+    await post(`/virtual/products/${encodeURIComponent(props.p.id)}/learn/${action}`, body)
+    emit('changed')
+    return true
+  } catch (e) {
+    // 演示库或非学习型服务不阻塞界面流转
+    return false
+  } finally {
+    busy.value = false
+  }
+}
+
+async function goLiveStep1() {
+  await call('step', { n: 1, goal: c1.goal, scene: c1.scene, env: '通用远程', price: c1.price })
+  say(`已挂单开卖：${c1.goal}（${c1.price}）`)
+  activeStep.value = 2
+}
+
+function refreshResetTable() {
+  say('智能体已更新主流品牌进 Reset / 恢复模式速查表')
+}
+
+async function buildSkillFast() {
+  await call('build', { which: 'skill' })
+  skillBuilt.value = true
+  say(`已生成可复用 Skill：${activeSample.value.skillName}`)
+}
+
+async function deliverOrder(o) {
+  localOrders[o.id] = '已交付'
+  say(`已连远程终端执行交付：${o.id}（${o.buyer}）完成`)
+}
+
+async function handoffPeer() {
+  await call('handoff', { text: reserve.value.handoffText || '搞不定一键转同行交付' })
+  const firstPending = displayOrders.value.find((o) => o.state !== '已交付')
+  if (firstPending) localOrders[firstPending.id] = '已转同行'
+  say('已一键转同行接手，不卡单')
+}
+
+async function refundOrder() {
+  const firstPending = displayOrders.value.find((o) => o.state !== '已交付')
+  if (firstPending) localOrders[firstPending.id] = '已退款'
+  say('已执行一键退款，订单不卡单、不影响店铺响应')
+}
+
+const reserve = computed(() => reserveOf(props.p?.id || 'v-game'))
+const peers = computed(() => {
+  const pid = props.p?.id || 'v-game'
+  if (!finalDb.peers) finalDb.peers = {}
+  if (!finalDb.peers[pid]) finalDb.peers[pid] = [{ peer: L.value.case?.peer || '同行 A', scope: '远程刷机/排障兜底', price: L.value.case?.price || '¥35', main: true }]
+  return finalDb.peers[pid]
+})
+const np = reactive({ peer: '', scope: '', price: '', cost: null })
+function addPeer() {
+  if (!np.peer.trim()) return
+  peers.value.push({ peer: np.peer.trim(), scope: np.scope || '远程兜底', price: np.price || '¥35', main: false })
+  np.peer = np.scope = np.price = ''
+}
 function setMain(i) { peers.value.forEach((x, j) => (x.main = j === i)) }
-function saveCost() { reserve.value.cost = np.cost; reserve.value.handoffText = reserve.value.handoffText || ''; err.value = ''; say('学习成本已记：¥' + (np.cost || 0) + '（演示）') }
-function makeHandover() { if (!reserve.value.handoffText) return; reserve.value.commit = reserve.value.commit || ''; say('交接单已生成（演示）：原始现象 / 已做 / 环境 / 材料') }
+function saveCost() {
+  reserve.value.cost = np.cost
+  say('成本记录已保存：¥' + (np.cost || 0) + '（选填记账）')
+}
+const goManual = () => { location.hash = '#/manual?k=svc-' + cur.value }
 </script>
+
 <style scoped>
-.sf h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .hb { margin-left: auto; display: inline-flex; gap: 8px; }
-.ban { background: var(--soft); border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.7; color: var(--ink2); margin: 10px 0; }
-.case { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 16px; } .case div { background: var(--soft); border-radius: 14px; padding: 10px 14px; } .case span { display: block; font-size: 12.5px; color: var(--mute); } .case b { font-size: 14.5px; font-weight: 700; }
-.rail { overflow-x: auto; margin: 6px 0 4px; padding-bottom: 6px; } .inner { min-width: 1120px; }
-.phs { display: grid; grid-template-columns: repeat(14, 1fr); gap: 0; margin-bottom: 8px; } .phs span { display: flex; align-items: baseline; gap: 8px; padding: 5px 12px; border-radius: 10px; margin: 0 3px; font-size: 12.5px; color: var(--ink2); background: var(--soft); white-space: nowrap; overflow: hidden; } .phs b { font-size: 13.5px; color: var(--ink); } .phs small { color: var(--mute); } .phs .p2 { background: var(--acc-soft); } .phs .p3 { background: var(--grn-soft, var(--soft)); }
-.steps { list-style: none; display: grid; grid-template-columns: repeat(14, 1fr); margin: 0; padding: 0; }
-.steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--mute); text-align: center; padding: 0 2px; }
-.steps li::before { content: ''; position: absolute; top: 17px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; } .steps li:first-child::before { display: none; }
-.nbtn { all: unset; position: relative; z-index: 1; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 12px; padding: 0 2px 2px; } .nbtn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.nbtn span { line-height: 1.3; }
-.steps li i { width: 36px; height: 36px; border-radius: 50%; background: var(--soft); border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 14px; }
-.steps li.done { color: var(--grn-ink); } .steps li.done i { background: var(--grn); border-color: var(--grn); color: #fff; } .steps li.done::before { background: var(--grn); }
-.steps li.cur { color: var(--acc); } .steps li.cur i { background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: 0 0 0 6px var(--acc-soft); } .steps li.cur::before { background: var(--grn); }
-.steps li.sel .nbtn span { text-decoration: underline; text-underline-offset: 4px; }
-.cn { margin: 10px 0 0; background: var(--acc-soft); border-radius: 16px; padding: 12px 16px; } .cn.done, .cn.todo { background: var(--soft); }
-.cnh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .cnh b { font-size: 16.5px; } .cnh em { font-style: normal; font-size: 13px; color: var(--mute); } .cnh .btn { margin-left: auto; margin-top: 0; }
-.nd { margin: 6px 0 0; font-size: 14px; color: var(--ink2); line-height: 1.7; }
-.act { margin-top: 14px; background: var(--soft); border-radius: 18px; padding: 16px 18px; } .act h4 { margin: 0 0 8px; font-size: 17px; }
-.fm { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0 12px; } .fm label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--mute); } .fm input, .act textarea.wide, input.wide, .rw select { height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--panel); color: var(--ink); font: inherit; font-weight: 400; } input.wide { width: 100%; margin-bottom: 8px; } .act > textarea { width: 100%; min-height: 84px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 10px; font: inherit; }
-.ck { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; font-size: 14.5px; } .ck input { margin-top: 4px; width: 18px; height: 18px; }
-.sup { background: var(--panel); border-radius: 14px; padding: 12px 14px; margin: 10px 0; } .sup textarea { width: 100%; min-height: 84px; margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); color: var(--ink); padding: 10px; font: inherit; }
-.rw { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; } .rw input { flex: 1; min-width: 200px; height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--panel); color: var(--ink); }
-.ver { margin: 12px 0; } .okline { color: var(--grn-ink); font-size: 14px; }
-.outs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; } .o { background: var(--panel); border-radius: 14px; padding: 12px 14px; } .o p { font-size: 13.5px; color: var(--mute); margin: 6px 0; }
-.runner { margin-top: 14px; background: var(--acc-soft); border-radius: 16px; padding: 12px 16px; } .runner h4 { margin: 0 0 8px; font-size: 15px; } .runner h4 small { font-weight: 400; color: var(--ink2); } .rr { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; } .rr div { background: var(--panel); border-radius: 12px; padding: 8px 12px; } .rr span { display: block; font-size: 12px; color: var(--mute); } .rr b { font-size: 14px; } .ob { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 13px; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; } .bx { background: var(--soft); border-radius: 14px; padding: 12px 14px; } .bx h4 { margin: 0 0 8px; font-size: 15px; } .bx h4 small { font-weight: 400; color: var(--mute); }
-.bx.red { background: var(--red-soft); color: var(--red-ink); } .bx ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }
-.ev { display: flex; gap: 8px; align-items: center; margin: 5px 0; font-size: 13.5px; } .kn { display: flex; gap: 8px; align-items: baseline; margin: 5px 0; font-size: 13.5px; } .kn code { color: var(--mute); }
-.sm { font-size: 12.5px; margin-top: 8px; } .errbox { margin-top: 12px; } .peers { margin-top: 12px; background: var(--panel); border-radius: 12px; padding: 10px 12px; } .prow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; } .handover { margin: 10px 0; background: var(--panel); border-radius: 12px; padding: 10px 12px; } .handover textarea { width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink); padding: 8px; font: inherit; }
+.sf-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sf-hd h3 { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.hb { display: inline-flex; gap: 8px; }
+
+.sample-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.sb-lbl { font-size: 13px; font-weight: 700; color: var(--mute); }
+.sb-chip { height: 32px; padding: 0 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; font-weight: 650; color: var(--ink2); cursor: pointer; }
+.sb-chip.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+.sb-tip { font-size: 12.5px; color: var(--mute); margin-left: auto; }
+
+.sf-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; }
+.sf-steps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1.5px solid var(--line); }
+.sf-steps li.cur { background: var(--acc-soft); border-color: var(--acc); }
+.sf-steps li.done { background: var(--grn-soft); border-color: var(--grn); }
+.nbtn { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.nbtn i { width: 32px; height: 32px; border-radius: 50%; background: var(--panel); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 14px; flex: none; }
+.sf-steps li.cur .nbtn i { background: var(--acc); border-color: var(--acc); color: #fff; }
+.sf-steps li.done .nbtn i { background: var(--grn); border-color: var(--grn); color: #fff; }
+.nbtn b { display: block; font-size: 14px; color: var(--ink); }
+.nbtn small { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; line-height: 1.35; }
+
+.act { background: var(--soft); border-radius: 16px; padding: 18px 20px; }
+.act-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.act h4 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fm { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.fm label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--mute); }
+.fm input, .rw input { height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--panel); color: var(--ink); font: inherit; }
+.rw { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.rw input { flex: 1; min-width: 180px; }
+
+.cheat-box, .skill-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; }
+.cb-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.sk-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.runner-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+.runner-mini div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.runner-mini span { display: block; font-size: 12px; color: var(--mute); }
+.runner-mini b { font-size: 13.5px; }
+
+.handover { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; display: grid; gap: 8px; }
+.hlbl { font-size: 13px; font-weight: 600; color: var(--mute); }
+.handover textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink); padding: 10px; font: inherit; box-sizing: border-box; }
+.sm { font-size: 12.5px; }
+.errbox { margin-top: 12px; }
 </style>

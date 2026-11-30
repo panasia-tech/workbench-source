@@ -28,15 +28,15 @@ export const cellLvl = (st, fix) => (st === 'REJECTED' || st === 'STALE' || fix 
 export const money = (v) => (v == null || v === '' ? '—' : Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 0 }))
 export const money2 = (v) => Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 
-/* ---------- 虚拟 / 服务：产品卡 ---------- */
-export const STEP_NAME = { 1: '领线索', 2: '看三个榜', 3: '查取得路径', 4: '算账', 5: '小额实测', 6: '他人复现', 7: '二审并直接上架', 8: '周复盘' }
+/* ---------- 虚拟 / 服务：极速 4 步产品卡 ---------- */
+export const STEP_NAME = { 1: '找品定卖价', 2: '配货源/贴卡密', 3: '挂网开卖', 4: '接单交付' }
 export const profit = (p) => +(p.price - p.cost - p.price * p.platform_fee_rate - p.after_sale_reserve).toFixed(2)
 export const pctOfCost = (p) => (p.cost ? Math.round((p.price / p.cost) * 100) : 0)
 
 export function virtIssues(p) {
   const out = []
   const s = p.stock
-  if (p.delivery === 'card' && s && p.step >= 8) {
+  if (p.delivery === 'card' && s && p.step >= 4) {
     if (s.avail <= s.stop_at) out.push({ lvl: 'red', text: '卡券用完，已自动暂停上架', go: 'stock' })
     else if (s.avail <= s.warn_at) out.push({ lvl: 'amb', text: `卡券只剩 ${s.avail} 张，低于提醒线 ${s.warn_at} 张`, go: 'stock' })
   }
@@ -46,36 +46,30 @@ export function virtIssues(p) {
     }
   }
   for (const q of p.capacity?.queue || []) {
-    if (['new', 'accepted'].includes(q.state) && q.due_min <= 10) out.push({ lvl: 'red', text: `「${q.buyer}」一小时时效只剩 ${q.due_min} 分钟，还没交付：疑难急单可以转给同行`, go: 'stock' })
+    if (['new', 'accepted'].includes(q.state) && q.due_min <= 10) out.push({ lvl: 'red', text: `「${q.buyer}」一小时时效只剩 ${q.due_min} 分钟，还没交付：搞不定可直接转给同行`, go: 'stock' })
   }
-  if (p.refund_rate >= 0.08) out.push({ lvl: 'red', text: `退款率 ${(p.refund_rate * 100).toFixed(1)}%，超过 8% 的停止线，要复盘`, go: 'review' })
-  else if (p.refund_rate >= 0.05) out.push({ lvl: 'amb', text: `退款率 ${(p.refund_rate * 100).toFixed(1)}%，接近 8% 的停止线`, go: 'review' })
+  if (p.refund_rate >= 0.08) out.push({ lvl: 'amb', text: `退款率 ${(p.refund_rate * 100).toFixed(1)}% 偏高，建议看下最近退款单或切备选槽`, go: 'review' })
   const pct = pctOfCost(p)
   if (p.cost && p.price) {
     if (pct < p.floor_pct) out.push({ lvl: 'red', text: `售价只有进价的 ${pct}%，低于 ${p.floor_pct}% 底线`, go: 'money' })
     else if (pct > 500) out.push({ lvl: 'amb', text: `售价是进价的 ${pct}%，高于 500%，确认没输错`, go: 'money' })
   }
-  if (p.learn) {
-    // 技术服务：走「学习到交付」13 个节点，不走卡券那套 8 步成熟度
-    const cur = (p.learn_nodes || []).find((n) => n.state === 'cur')
-    const L = p.learn, gaps = ['terminal', 'downloads'].filter((k) => L.capture[k].state !== 'ok')
-    if (cur && cur.n === 9 && gaps.length) out.push({ lvl: 'red', text: `证据有缺口：${gaps.map((k) => (k === 'terminal' ? '终端命令正文和输出' : '下载工具的来源')).join('、')}没取到——请同行补录；没补齐不能生成可执行 Skill`, go: 'learn' })
-    else if (cur && cur.n < (p.learn_nodes || []).length) out.push({ lvl: 'amb', text: `学习流程卡在第 ${cur.n} 步「${cur.title}」（${cur.role}）`, go: 'learn' })
-  } else if (p.step < 7) out.push({ lvl: 'amb', text: `还没上架，卡在第 ${p.step} 步「${STEP_NAME[p.step]}」`, go: 'stages' })
-  else if (p.step === 7) out.push({ lvl: 'amb', text: '材料齐了，可人工二审确认并直接上架', go: 'stages' })
-  if (p.listing_type === 'follow' && !(p.peers || []).length && p.step >= 3) out.push({ lvl: 'amb', text: '没有填有效的同行在售链接：不能走跟卖，要走路测（8 步全走）', go: 'signals' })
-  if (p.compliance?.lawyer === 'risk') out.push({ lvl: 'red', text: '律师意见：有风险，先别卖', go: 'law' })
+  if (!p.learn && p.step < 4) {
+    const label = STEP_NAME[Math.min(4, Math.max(1, p.step))] || '挂网开卖'
+    out.push({ lvl: 'amb', text: `还没正式挂网，当前在第 ${p.step} 步「${label}」，可随时推进上架`, go: 'stages' })
+  }
   if (p.capacity && p.capacity.booked / p.capacity.week_limit >= 0.9) out.push({ lvl: 'amb', text: `本周产能已排 ${p.capacity.booked}/${p.capacity.week_limit}，快满了`, go: 'stock' })
   return out.sort((a, b) => rank(a.lvl) - rank(b.lvl))
 }
 
 function fromVirtual(p) {
   const issues = virtIssues(p)
+  const curNode = p.learn ? (p.learn_nodes || []).find((n) => n.state === 'cur') : null
   return {
     key: p.kind + ':' + p.id, kind: p.kind, id: p.id, code: p.code, name: p.name, img: `/api/demo-img/V-${p.cover}.jpg`, imgKind: '功能封面',
     lvl: worst(issues), issues, group: { type: p.path[0], cat: p.path[1], src: p.source_tag }, sub: p.path.slice(1).join(' › '),
     a: p.stock ? `库存 ${p.stock.avail} 张` : p.capacity ? `本周 ${p.capacity.booked}/${p.capacity.week_limit}` : p.delivery_label,
-    b: p.learn ? (() => { const c = (p.learn_nodes || []).find((n) => n.state === 'cur'); return c ? `学习第 ${c.n}/${(p.learn_nodes || []).length} 步 · ${c.title}` : `本周 ${p.week_sales} 单` })() : p.step >= 8 ? `本周 ${p.week_sales} 单` : `第 ${p.step} 步 · ${STEP_NAME[p.step]}`, chips: [p.listing_type === 'follow' ? '跟卖型' : '路测型'], raw: p
+    b: p.learn ? (curNode ? `第 ${curNode.n}/4 步 · ${curNode.title}` : `本周 ${p.week_sales} 单`) : p.step >= 4 ? `本周 ${p.week_sales} 单` : `第 ${p.step} 步 · ${STEP_NAME[p.step] || '待上架'}`, chips: [p.kind === 'svc' ? '4 步技术服务' : '极速直上'], raw: p
   }
 }
 

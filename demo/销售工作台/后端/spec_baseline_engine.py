@@ -52,13 +52,14 @@ SOURCE_DUAL_CALIBERS: list[dict[str, Any]] = [
     },
     {
         "caliber": "vertical_deep",
-        "title": "口径 B · 垂类精钻具体型号站（管深度：单品类掏空 1 万个型号 + 硬参数）",
-        "summary": "没有全品类，但在各自垂直领域能把上万个具体型号和尺寸/分辨率/超频Hz/芯片/容量一次性抓齐，供闲鱼精准爬虫与同档兜底。",
+        "title": "口径 B · 垂类全量型号大站 + 国产补漏站（管深度：单赛道拉齐上万具体型号 + 硬参数）",
+        "summary": "先扫各赛道海外/全球全量参数大站拿齐万级具体型号，再去中关村 ZOL、太平洋产品库、京东参数库与工信部/3C 备案库补齐海外站漏掉的国产品牌及国行版本，供闲鱼精准爬价与同档兜底。",
         "examples": [
-            {"name": "屏库网 / 中关村ZOL / 太平洋产品库", "scale": "显示器 8,044~10,000+ 具体型号", "role": "抓齐尺寸、分辨率、最高(超频)Hz、面板类型"},
-            {"name": "TechPowerUp / 京东硬件参数库", "scale": "显卡 / CPU / 主板 / 固态上万型号", "role": "抓齐芯片组核心、AIC一二线品牌档、显存容量"},
-            {"name": "GSMArena / EveryMac / 爱回收机型库", "scale": "Apple 全系 / 手机 / 平板 / 笔记本", "role": "抓齐芯片代际、内存、存储容量、国行/外版锁态"},
-            {"name": "DPReview / 佳明库 / RTINGS 外设库", "scale": "相机镜头 / 智能穿戴 / 磁轴键鼠耳机", "role": "抓齐卡口恒定光圈、表盘尺寸、三模/轴体代际"},
+            {"name": "屏库网 Panelook / DisplaySpecifications + 中关村/太平洋补漏", "scale": "10万+ 面板 / 1万+ 整机型号", "role": "主站抓全球面板与整机尺寸/超频Hz，ZOL/太平洋补泰坦军团/KTC/科睿/HKC 等国产款"},
+            {"name": "Garmin 官方全系归档 + 国行官网 / 中关村穿戴 + SRRC", "scale": "600+ 佳明全系 / 3,000+ 穿戴", "role": "直扫 Garmin 官方支持历史款与 Part Number，再用 ZOL/无线电核准补国行版"},
+            {"name": "TechPowerUp / PCPartPicker + 中关村/京东 DIY 库", "scale": "显卡 / CPU / 主板 / 固态 2万+ 型号", "role": "抓芯片核心与 AIC 梯队，中关村/京东补七彩虹/铭瑄/盈通及 D 系列特供版"},
+            {"name": "GSMArena / EveryMac / NotebookCheck + 工信部进网库", "scale": "手机/Apple/笔记本 3万+ 型号", "role": "抓芯片代际、A 编号/EMC、内存容量，进网库补国内机内部代号与国行高配"},
+            {"name": "DPReview / EloShapes / WatchBase + 无忌/腕表之家/得物", "scale": "影像/外设/名表/潮玩 10万+ SKU", "role": "主站抓卡口/模具/Ref 编号，中文专库补国产副厂镜头、卷王外设与中文俗称"},
         ],
     },
 ]
@@ -894,8 +895,10 @@ def evaluate_monitor_pricing(
 
 
 def _load_catalog_stats() -> dict[str, Any]:
-    """扫描本地合成型号快照（catalog-snapshot.json），生成真实的 95%/5%/卓威 覆盖统计与反向校准表。"""
+    """扫描真实 8,044 型号快照（catalog-snapshot.json），生成真实的 95%/5%/卓威 覆盖统计与反向校准表。"""
     candidates = [
+        os.path.join(HERE, "..", "源码", "public", "data", "catalog-snapshot.json"),
+        os.path.join(HERE, "..", "dist", "data", "catalog-snapshot.json"),
         os.path.join(HERE, "..", "前端", "public", "data", "catalog-snapshot.json"),
         os.path.join(HERE, "..", "dist", "data", "catalog-snapshot.json"),
     ]

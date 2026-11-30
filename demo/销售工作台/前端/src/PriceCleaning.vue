@@ -106,7 +106,7 @@
             </div>
 
             <h1>
-              {{ c.spuPolicy?.localization?.displayName || ((c.brand ? c.brand + ' ' : '') + c.model) }}
+              {{ c.spuPolicy?.localization?.displayName || ((c.brand ? c.brand + ' ' : '') + c.model) }} <Q k="pc-main" />
               <small>WMS：{{ c.name }}</small>
             </h1>
 
@@ -734,6 +734,7 @@
 </template>
 
 <script setup>
+import Q from './Q.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { api, post } from './api.js'
 import { loadAll } from './store.js'

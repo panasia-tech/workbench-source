@@ -1,19 +1,43 @@
 // 每个功能的「怎么用」+ 防呆矩阵（#95 DOC-01/02、SAFE-01）。用岗位语言写：何时用、谁来做、怎么填、成功标准、停止条件、交谁。
-// 视频只列真实存在的文件；没有的写「视频待录」，不编造链接（HELP-02）。
-const V21 = (n, t) => ({ src: `/videos/21-0${n}_${t}.mp4`, title: `实物销售业务员 · ${n}. ${t}`, note: '11-09 旧口径版，待按新口径（实物虚拟合一岗）重录' })
-const V31 = (n, t) => ({ src: `/videos/31-0${n}_${t}.mp4`, title: `虚拟产品业务员 · ${n}. ${t}`, note: '11-09 旧口径版，待按新口径重录' })
+// 所有节点均对接 2026-11-24 新渲染 1080p 独立短片（00:00 起播，Serena 女声，待人工复核），已清理 11-09 断链/复用旧入口。
+const NODE_VID = (node_id, title, note = '本版独立节点短片（00:00 起播 · 千问 Serena 女声 · 待人工复核）') => ({
+  node_id,
+  src: `/videos/nodes/${node_id}.mp4`,
+  title: `${node_id}｜${title}`,
+  timecode: '00:00',
+  human_review_status: 'pending',
+  note,
+})
 
 import { HELP_SVC } from './help_svc.js'
 import { HELP_MORE } from './help_more.js'
 
 export const VIDEOS = {
-  phys: [V21(1, '你每天负责什么'), V21(2, '目录、型号和搜索词'), V21(3, '卖家榜单和匹配'), V21(4, '采购价格表'), V21(5, '价图确认和每日上架'), V21(6, '成交、发货和售后'), V21(7, '完成标准和交接'), V21(8, '你的提成怎么算')],
-  virt: [V31(1, '虚拟产品业务，做什么'), V31(2, '先问四个问题'), V31(3, '供给、资格和成本'), V31(4, '测试和复现'), V31(5, '经营方案和决定'), V31(6, '订单和交付'), V31(7, '示例：一张餐饮券'), V31(8, '你的提成怎么算')]
+  phys: [
+    NODE_VID('SALES-TODAY-01', '「今天」红黄绿任务箱、协同与选品日报'),
+    NODE_VID('SALES-SPEC-05', '实物选品与规格兜底基准台'),
+    NODE_VID('SALES-SRC-04', '来源大台账与 BookOff 611 万目录'),
+    NODE_VID('SALES-OPS-QUOTE-17', '采购价格表与询单报价版本'),
+    NODE_VID('SALES-WASH-IMG-07', '第 2 步洗图片：大库三栏选图与各号防雷同直发'),
+    NODE_VID('SALES-ORDER-16', '千牛样式订单页、扫码出库与异常修补'),
+    NODE_VID('SALES-GALLERY-03', '库存商品红黄绿 Gallery 与 28 天库龄'),
+    NODE_VID('SALES-OPS-SETTLE-18', '提成账本、退款扣回与教程台账'),
+  ],
+  virt: [
+    NODE_VID('SALES-SHARED-00', '公司共用开场：实物链+虚拟链与五台交接'),
+    NODE_VID('SALES-VC-L1', '虚拟产品新建建卡与直发上架全览'),
+    NODE_VID('SALES-VI-L1', '虚拟情报中心总览（从外网线索到赛马建卡全貌）'),
+    NODE_VID('SALES-VI-L3-CAD', 'CAD 纸图转 DWG / 改图赛马与双轨核价'),
+    NODE_VID('SALES-SVC-L2-FLOW', '技术服务极速 4 步实操闭环（挂单 → 录 Skill/查表 → 远程交付 → 兜底）'),
+    NODE_VID('SALES-ORDER-16', '订单交付：发货检查、扫码出库与状态同步'),
+    NODE_VID('SALES-OPS-SETTLE-18', '提成确认、退款扣回与收尾对账'),
+    NODE_VID('SALES-SVC-L2-PROGRAM', '服务程序化交付：时段产能、预约码与取消释放'),
+  ],
 }
 export const FULL = {
-  phys: { src: '/videos/21_full.mp4', title: '实物销售业务员 · 完整版', note: '11-09 旧口径版，待重录' },
-  virt: { src: '/videos/31_full.mp4', title: '虚拟产品业务员 · 完整版', note: '11-09 旧口径版，待重录' },
-  new: { src: '/videos/61_full.mp4', title: '销售业务员 · 虚拟产品体系（9 分 36 秒）', note: '11-10 新版，Vivian 配音' }
+  phys: NODE_VID('SALES-GALLERY-03', '实物商品全链路独立短片（00:00 起播）'),
+  virt: NODE_VID('SALES-VC-L1', '虚拟产品建卡与直发独立短片（00:00 起播）'),
+  new: NODE_VID('SALES-SHARED-00', '公司共用开场：实物链 + 虚拟链双链与五台交接（00:00 起播）'),
 }
 
 export const HELP = {
@@ -24,7 +48,7 @@ export const HELP = {
     guards: [
       { pre: '商品没有主图', mistake: '用别人的图顶替', block: '卡片显示「待补图」，不会拿别的图冒充', tip: '图缺了就补拍，不要借图', recover: '补拍后卡片自动变回正常', owner: '仓管', evidence: '卡片左下角的图片来源标记' },
       { pre: '读取失败', mistake: '以为商品都没了', block: '已有内容保留，顶部提示重试，不会清空', tip: '点「重新读取」', recover: '自动重试 4 次', owner: '程序员', evidence: '顶部红条' }
-    ], video: { ...VIDEOS.phys[0] }
+    ], video: NODE_VID('SALES-GALLERY-03', '库存商品红黄绿 Gallery 与 28 天库龄')
   },
   today: {
     title: '「今天」怎么用', when: '上班第一件事：打开就是今天的任务，不用先选功能。', who: '销售业务员；主管看全队',
@@ -33,7 +57,7 @@ export const HELP = {
     guards: [
       { pre: '新同事还没做完练习', mistake: '直接碰真实订单', block: '真实任务是锁住的，先做完 3 个练习', tip: '练习全是假数据，不会发到平台', recover: '随时可以回「学」重做', owner: '主管', evidence: '「学」里的练习进度' },
       { pre: '协同请求超过 60 秒没处理', mistake: '漏回买家', block: '自动转给在岗同事；再 60 秒转主管', tip: '看到弹窗尽快点「我来接」', recover: '接手后继续跟进', owner: '同事 / 主管', evidence: '请求卡片上的倒计时' }
-    ], video: { ...VIDEOS.phys[0] }
+    ], video: NODE_VID('SALES-TODAY-01', '「今天」红黄绿任务箱、协同 60 秒转人与选品日报')
   },
   detail: {
     title: '一件货的详情页怎么看', when: '在「库存商品」里点进一件货之后。这里把仓库、定价、上架、订单的事放在同一页。', who: '销售业务员、销售主管',
@@ -45,16 +69,16 @@ export const HELP = {
       { pre: '两个号用了同一张上架图', mistake: '图片雷同', block: '红字提示「上架图雷同」，平台会判我们铺货', tip: '给其中一个号换成别的图：每个号要有自己的一组', recover: '换图后红字消失', owner: '销售', evidence: '「三种图」里的雷同提示' },
       { pre: '这件货没有自己的实拍图', mistake: '拿库位图、同款图或别的货的图顶替', block: '卡片和详情都写「待补图」或「商品图（非实拍）」，不顶替', tip: '找仓管补拍；系统会自动派给仓管', recover: '补拍后自动出现', owner: '仓管', evidence: '卡片左下角的图类型标签' },
       { pre: '货已被订单锁住', mistake: '继续在别的号上架', block: '提示要联动下架', tip: '先下架再发货', recover: '下架后红灯消失', owner: '销售', evidence: '「货已锁给买家」提示' }
-    ], video: { ...VIDEOS.phys[4] }
+    ], video: NODE_VID('SALES-GALLERY-03', '库存单品详情：三种图核验与 28 天库龄')
   },
   learn: {
     title: '「学」怎么用', when: '第一天上班，或者忘了怎么做的时候。', who: '所有岗位；新同事第一天必做',
-    steps: ['先做完 3 个练习：实物、虚拟、服务。全是假数据，不会发到平台。', '练习里会有「看起来能点、其实不该点」的按钮，点了会告诉你为什么不行。', '想看视频：每一步有 30–60 秒的小视频，每章有完整版。', '忘了随时回来重学；「一键从头再学」只重置学习进度。'],
+    steps: ['先做完 3 个练习：实物、虚拟、服务。全是假数据，不会发到平台。', '练习里会有「看起来能点、其实不该点」的按钮，点了会告诉你为什么不行。', '想看视频：每个节点均配备 00:00 起播独立成片（Serena 女声，待人工复核）。', '忘了随时回来重学；「一键从头再学」只重置学习进度。'],
     success: '3 个练习都显示「做完了」，真实任务自动开放。', stop: '练习里卡住了，点「遇到没见过的情况」报给主管。',
     guards: [
       { pre: '新同事还没做完练习', mistake: '直接碰真实订单', block: '真实任务锁住，按钮灰色并写原因', tip: '练习里点错也没关系，会告诉你为什么', recover: '做完自动开放', owner: '主管', evidence: '顶部黄条「真实任务先锁着」' },
       { pre: '重学', mistake: '以为会清空真实数据', block: '只重置学习进度；真实任务、库存、订单、提成都不动', tip: '放心点', recover: '无需恢复', owner: '程序员', evidence: '重置前的说明' }
-    ], video: { ...FULL.new }
+    ], video: NODE_VID('SALES-LEARN-02', '「学」三关模拟练习与防呆门槛')
   },
   pricing: {
     title: '清洗：图库、自动配图、核对价格', when: '清洗页里（下一步的第 2 步）。', who: '销售业务员',
@@ -67,7 +91,7 @@ export const HELP = {
       { pre: '成本缺失或不合法', mistake: '随手填个价', block: '标「核对异常」，不能发布和改价', tip: '先补成本', recover: '补成本后重新核', owner: '仓管', evidence: '货的「缺成本」红条' },
       { pre: '售价 < 成本 ×130%', mistake: '低价甩货', block: '红字拦住，这次不能发', tip: '价格不够就找主管更正，会记入月度复盘（示意）', recover: '改回正常区间', owner: '主管', evidence: '价格后面的红字和服务端同样的拦截' },
       { pre: '售价 > 成本 ×500%', mistake: '多打一个 0', block: '黄色提醒，可以发', tip: '再看一眼数字', recover: '改回去', owner: '自己', evidence: '价格刻度上的黄点' }
-    ], video: { ...VIDEOS.phys[4] }
+    ], video: NODE_VID('SALES-WASH-IMG-07', '两步清洗第 2 步：大库三栏选图与各号防雷同')
   },
   publish: {
     title: '发布上架怎么用', when: '价、图都批过之后，把货发到各个号。', who: '销售业务员', steps: ['确认每个目标号都是「已通过」。', '点「发布上架」，先看影响预览：发几个号、每个号今天第几票。', '提交后 60 秒内你自己可以撤回。', '平台确认后才算成功；超过 60 秒要改，发起更正找主管。'],
@@ -77,7 +101,7 @@ export const HELP = {
       { pre: '成本或规则变了，批过的内容失效', mistake: '用旧价发布', block: '标「失效」，要重新清洗和审批', tip: '看红条里写的失效原因', recover: '重新走清洗', owner: '销售', evidence: '各号卡片上的「失效」' },
       { pre: '单账号今天已发 10 票', mistake: '继续追加', block: '第 11 票不发，下架删除也照计', tip: '看每个号「今天 n/10 票」', recover: '顺延到明天', owner: '主管', evidence: '每日上架计划' },
       { pre: '货已锁给买家', mistake: '继续上架', block: '不能上架，并提示其它号要下架', tip: '先联动下架', recover: '出库后不再上架', owner: '销售', evidence: '货上的红条' }
-    ], video: { ...VIDEOS.phys[4] }
+    ], video: NODE_VID('SALES-GC-QUEUE-08', '群控账号矩阵、每日 10 票配额与上下架队列')
   },
   ship: {
     title: '发货出库怎么用', when: '买家付款后，货被锁住，在「订单」里发货。', who: '销售业务员', steps: ['打开订单，确认货号对上了。', '扫码核对货号（演示里手输同一个货号）。', '填快递运单号。', '点「确认出库」；30 秒内可以撤回。'],
@@ -87,7 +111,7 @@ export const HELP = {
       { pre: '扫码货号 ≠ 订单货号', mistake: '发错货', block: '拦住，不出库', tip: '重新扫一次', recover: '扫对后继续', owner: '销售', evidence: '拦截提示' },
       { pre: '同一件货被两笔订单占用', mistake: '重复出库', block: '服务端拦住，只能出一次', tip: '先确认是不是重复订单', recover: '另一笔转异常队列', owner: '主管', evidence: '「这件货已经出库」' },
       { pre: '买家已取消 / 改地址', mistake: '照旧发出', block: '暂停出库，先同步状态', tip: '点「按平台状态处理」', recover: '处理后释放或换单', owner: '销售', evidence: '订单上的「状态不同步」' }
-    ], video: { ...VIDEOS.phys[5] }
+    ], video: NODE_VID('SALES-ORDER-16', '千牛样式订单页、扫码出库与状态同步')
   },
   orders: {
     title: '订单缺口怎么用', when: '系统自动抓闲鱼付款订单，抓得不对的会在这里跳红。', who: '销售业务员', steps: ['看四种红灯：漏抓、对不上货、卡住没走、状态不同步。', '点一笔订单，右边写着为什么、该做什么。', '照按钮做：补抓、选货、发货、按平台状态处理、重传。', '做完这笔变绿。'],
@@ -96,7 +120,7 @@ export const HELP = {
       { pre: '平台有、系统没有', mistake: '以为没这单', block: '「漏抓」跳红，一键补抓', tip: '补抓后要选货', recover: '补抓进系统', owner: '销售', evidence: '订单对账' },
       { pre: '同款两件在库', mistake: '凭感觉选一件', block: '必须从候选里选，且不能选已被别单占用的', tip: '看成色、配件', recover: '选定后绑定', owner: '销售', evidence: '候选列表' },
       { pre: '实物 17:00 / 虚拟 1 分钟没发', mistake: '拖着', block: '跳红，进主管清单', tip: '17:00 以后付款的顺延到次日 17:00', recover: '发货后变绿', owner: '销售 / 主管', evidence: '订单上的时限' }
-    ], video: { ...VIDEOS.phys[5] }
+    ], video: NODE_VID('SALES-ORDER-16', '千牛样式订单页、漏抓补抓与异常折叠修补')
   },
   virtstock: {
     title: '卡券库存和发货检查怎么用', when: '虚拟商品卖出后，系统自动发卡密；被拦住的单在这里处理。', who: '销售业务员', steps: ['看库存条：可用、占用、已售、作废。', '低于提醒线先补货；用完系统会自动暂停上架。', '发货检查拦住的单，看原因：退款累计、黑名单、上一单没确认。', '确认没问题，点「人工放行」；或提醒买家先确认上一单。'],
@@ -105,7 +129,7 @@ export const HELP = {
       { pre: '库存 = 0', mistake: '继续卖', block: '自动暂停上架，缺货的单标红', tip: '补货入库后自动恢复并发出等着的单', recover: '补货', owner: '销售', evidence: '库存条' },
       { pre: '退款累计 ≥ 2 次 / 在黑名单 / 上一单没确认', mistake: '照发新卡', block: '暂停自动发货，转人工', tip: '确认没问题再放行', recover: '人工放行', owner: '销售 / 主管', evidence: '订单行的命中原因' },
       { pre: '卡密', mistake: '把卡密发给别人看', block: '默认遮住，点「显示」留痕', tip: '只发给买家', recover: '—', owner: '销售', evidence: '显示记录' }
-    ], video: { ...VIDEOS.virt[5] }
+    ], video: NODE_VID('SALES-RECEPTION-19', '虚拟与服务接待台、卡券库存与发货检查')
   },
   service: {
     title: '服务订单怎么用', when: '安卓刷机这类服务：接单、约时间、交付、买家确认。', who: '销售业务员', steps: ['新单先「接单」。', '和买家约时间，写进「约时间」。', '做完点「交付」，并验证最初的报错有没有解决。', '买家确认后点「确认完成」；一小时时效快到而且是疑难，可以转给同行。'],
@@ -113,15 +137,12 @@ export const HELP = {
     guards: [
       { pre: '上一步没做完', mistake: '跳步', block: '按钮是灰的，写着先做哪一步', tip: '照顺序走', recover: '做完上一步', owner: '销售', evidence: '步骤条' },
       { pre: '一小时时效快到', mistake: '硬扛', block: '变红，提示可转同行', tip: '带上原始现象、已做动作、环境和材料', recover: '转同行接手', owner: '主管', evidence: '倒计时' }
-    ], video: { ...VIDEOS.virt[5] }
+    ], video: NODE_VID('SALES-SVC-L2-PROGRAM', '服务程序化交付：时段产能、预约码与取消释放')
   },
   stages: {
-    title: '产品卡的 8 步怎么走', when: '虚拟商品要上架前，一步一步把产品卡走完。', who: '销售业务员（机器初审 → 人工二审直接上架）', steps: ['领线索、挂节点。', '看闲鱼、淘宝、京东三个榜。', '查取得路径。', '算账（进价、平台费、售后预留）。', '跟卖型免做 5、6 步；路测型要小额实测并让别人复现一次。', '人工二审确认定价与规则后直接上架。', '上架后每周复盘。'],
-    success: '走到第 8 步，在售。', stop: '实测失败、律师有风险、规则禁止转让，就停。',
-    guards: [
-      { pre: '没有同行在售链接', mistake: '硬按跟卖上', block: '强制走路测，8 步全走', tip: '先找同行链接', recover: '补链接或走路测', owner: '主管', evidence: '产品卡「同行在售」' },
-      { pre: '律师意见有风险', mistake: '照卖', block: '红灯，不能上架', tip: '等律师意见', recover: '律师出意见后', owner: '主管', evidence: '律师审核状态' }
-    ], video: { ...VIDEOS.virt[1] }
+    title: '极速 4 步怎么走（当天挂单 · 不卡审批）', when: '虚拟商品或 AI 服务要上架出单时。', who: '销售业务员', steps: ['1. 找品定卖价：抄同行卖价或直接定卖价。', '2. 配货源 / 贴卡密 / 绑 AI 赛马槽：卡密直贴自动去重，CAD/生图绑主备工作流槽位。', '3. 挂网开卖：勾选闲鱼/淘宝店铺一键直接上架，无需路测锁和主管审批。', '4. 接单交付：自动发卡或跑工作流，不满意一键切备选槽。'],
+    success: '走到第 4 步已在售，正常接单交付。', stop: '卡券用完自动暂停，或异常直接转同行/退款。',
+    guards: [], video: NODE_VID('SALES-VC-L2-STAGES', '虚拟品 4 步极速上架总览')
   }
 }
 
@@ -132,12 +153,12 @@ HELP['flow-1'] = { title: '第 1 步 · 补齐信息', when: '一件货缺型号
   steps: ['看红框里缺什么：认不出型号、缺行情价、低于成本、缺图。', '型号匹配、行情价、成本这几项由仓管和系统（爬虫）补。', '销售看到红灯可以催，或点「报给仓管 / 主管」。', '不能自己编一个填上：缺值不默认 0，也不让 AI 猜。'],
   success: '这几项都补齐，红灯消失，进入下一步。', stop: '缺成本、缺型号：先别定价。',
   guards: [{ pre: '型号认不出', mistake: '自己猜个型号', block: '不让填；要仓管在匹配页确认', tip: '报给仓管', recover: '匹配后自动继续', owner: '仓管', evidence: '货的「认不出型号」红条' }],
-  terms: ['SPU', '行情价', '清洗'], wiki: ['listing', 'handoff'], video: { ...VIDEOS.phys[3] } }
+  terms: ['SPU', '行情价', '清洗'], wiki: ['listing', 'handoff'], video: NODE_VID('SALES-SPEC-05', '补齐型号规格与 95% 走量兜底基准') }
 HELP['flow-2'] = HELP.pricing
 HELP['flow-3'] = { title: '第 3 步 · 审批', when: '价和图提交之后。', who: '主管 / 有审批权的人',
   steps: ['看每个号的价和图。', '没问题点「通过」；有问题点「退回」，必须写原因，员工会原样看到。', '演示里去掉了「自己提交的要别人批」，真实规则是别人批（是否保留待定）。'],
   success: '每个号都是「已通过」。', stop: '价低于最低价、图雷同：退回。',
   guards: [{ pre: '退回没写原因', mistake: '只点退回', block: '要写原因才能退回', tip: '写清楚哪里要改', recover: '写了就能退', owner: '主管', evidence: '退回原因弹窗' }],
-  terms: ['上架审批', '上架图', '铺货'], wiki: ['listing', 'role'], video: { ...VIDEOS.phys[4] } }
+  terms: ['上架审批', '上架图', '铺货'], wiki: ['listing', 'role'], video: NODE_VID('SALES-WASH-PRICE-06', '两步清洗第 1 步：待洗 Gallery 与闲鱼快照核价') }
 HELP['flow-4'] = HELP.publish
 HELP['flow-5'] = HELP.ship

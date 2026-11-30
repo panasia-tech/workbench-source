@@ -29,7 +29,6 @@ export const setSkin = (s) => {
 }
 export const toggleSkin = () => {
   setSkin(ui.skin === 'dark' ? 'light' : 'dark')
-  toast(ui.skin === 'dark' ? '已切换：Claude 黑色皮肤' : '已切换：Stitch 浅色皮肤')
 }
 setSkin(initSkin)
 window.addEventListener('erp-skin-set', (e) => { if (e?.detail) setSkin(e.detail) })

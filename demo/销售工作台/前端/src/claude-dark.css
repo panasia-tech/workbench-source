@@ -2,28 +2,40 @@
    还原 2026-11-11~12 Claude 原版星夜黑设计系统，同时兼容 V4-V6 全部桌面端组件与 CS V3。 */
 
 .skin-btn {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid #0f172a;
-  background: #0f172a;
-  color: #f8fafc;
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink2);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
   cursor: pointer;
-  transition: transform .08s, filter .14s, background .14s;
+  transition: transform .08s, background .14s, color .14s, border-color .14s;
 }
-.skin-btn:hover { filter: brightness(1.12); }
-.skin-btn:active { transform: scale(.97); }
+.skin-btn svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+.skin-btn:hover {
+  background: var(--acc-soft);
+  color: var(--acc);
+  border-color: var(--acc);
+}
+.skin-btn:active { transform: scale(.95); }
 
 html[data-skin="dark"] .skin-btn {
-  background: linear-gradient(135deg, rgba(52, 84, 255, .28), rgba(122, 92, 255, .28));
-  border-color: rgba(123, 147, 255, .52);
-  color: #eef1f6;
+  background: var(--soft);
+  border-color: var(--line);
+  color: #ffd27d;
+}
+html[data-skin="dark"] .skin-btn:hover {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+  color: #ffe29a;
 }
 
 html[data-skin="dark"] {

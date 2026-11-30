@@ -27,7 +27,6 @@
       </header>
 
       <div class="wd-body">
-        <!-- 个人直观激励战绩卡（清爽 C 端） -->
         <section class="kpi-hero-grid">
           <div class="kh-card">
             <span>今日接待人数</span>
@@ -56,7 +55,6 @@
           </div>
         </section>
 
-        <!-- 折叠或主管默认展开：全团 14 项指标横向对比表 + 反作弊雷达 -->
         <FoldBox
           title="📋 全团坐席 14 项硬核指标对比表（含人工真回 vs 50s机器人兜底拆分）"
           chip="主管结算台账"
@@ -120,7 +118,6 @@
           </div>
         </FoldBox>
 
-        <!-- 折叠：反作弊预警雷达 + 5大平台汇总 + 分时段会话负荷 -->
         <FoldBox
           title="🛡️ 反作弊预警雷达 · 五大平台达标率 · 分时段负荷"
           chip="五防考核落地"
@@ -381,7 +378,7 @@
     </div>
   </div>
 
-  <!-- ==================== 抽屉 4：新人 3 关练兵 · 外包边界红线 · SQLite 审计流水 ==================== -->
+  <!-- ==================== 抽屉 4：三段式客服操作说明书 ==================== -->
   <div
     v-if="store.ui.manualDrawerOpen"
     class="drawer-backdrop"
@@ -389,14 +386,14 @@
     aria-modal="true"
     @click.self="store.ui.manualDrawerOpen = false"
   >
-    <div class="wide-drawer" style="max-width: 940px">
+    <div class="wide-drawer" style="max-width: 960px">
       <header class="wd-head">
         <div>
           <div style="display: flex; align-items: center; gap: 8px">
-            <span class="tag amb">零培训上岗 · 防呆防泄密</span>
-            <Q k="learn" label="练兵说明" />
+            <span class="tag acc">客服工作台 · 操作说明书</span>
+            <Q k="learn" label="本页说明" />
           </div>
-          <h2>📖 新人 3 关演练沙盒 · 职责红线 · 审计日志</h2>
+          <h2>📖 客服岗位操作说明书</h2>
         </div>
         <button type="button" class="btn sm" @click="store.ui.manualDrawerOpen = false">
           <Icon name="close" size="15" /> 收起
@@ -404,74 +401,134 @@
       </header>
 
       <div class="wd-body">
-        <!-- 1. 新人上岗 3 关防踩坑情景练习 -->
-        <section class="sub-box">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px">
-            <h4>🎓 首日新人 3 关防踩坑沙盒（当前角色已通关 {{ practiceStatus.passedCount }} / 3 关）</h4>
-            <button type="button" class="btn sm" @click="resetPracticeForCurrentActor">重置练习进度</button>
-          </div>
-          <div class="prac-cards">
-            <div v-for="p in PRACTICES" :key="p.key" class="pc-item">
-              <div style="display: flex; justify-content: space-between; align-items: center">
-                <span class="tag" :class="practiceStatus.map[p.key] ? 'grn' : 'amb'">
-                  {{ practiceStatus.map[p.key] ? '✓ 已通关' : `第 ${p.stepNo} 关待练` }}
-                </span>
-              </div>
-              <b>{{ p.title }}</b>
-              <button type="button" class="btn sm soft full" @click="openPracticeKey(p.key)">
-                {{ practiceStatus.map[p.key] ? '重温本关情景 ›' : '▶ 开始 60 秒情景通关 ›' }}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 2. 外包极窄职责边界：三做 / 六不做 / 四盲区脱敏 -->
-        <div class="boundary-grid">
-          <div class="bd-card ok">
-            <h4>✅ 外包客服只做这 3 件事</h4>
-            <ul>
-              <li>30 秒极速礼貌响应买家售前尺码/参数/顺丰发货时效咨询；</li>
-              <li>从右侧仓库挑绿灯真机，100% 发出本机实拍照片+视频+保修激活卡；</li>
-              <li>退款第一时间引导买家按手机 UI 图选「不想要了/协商一致」秒退。</li>
-            </ul>
-          </div>
-          <div class="bd-card bad">
-            <h4>🚫 绝对严禁的 6 条高压红线</h4>
-            <ul>
-              <li>严禁发送微信号/手机号/外部网盘链接（外发守卫实时硬拦截）；</li>
-              <li>严禁主动点「关闭买家订单」（防闲鱼鱼力值暴跌至 165 限流）；</li>
-              <li>严禁拿网图或别台图顶替本机一件一拍；严禁超权限乱答应降价赠品。</li>
-            </ul>
-          </div>
-          <div class="bd-card pri">
-            <h4>🛡️ 系统物理屏蔽的 4 大盲区</h4>
-            <ul>
-              <li>采购进价 <code>costPrice</code> 与上游卖家昵称服务端 RBAC 物理剥离；</li>
-              <li>仓管货架库位照与收货议价单自动过滤不进客服端；</li>
-              <li>未过售前四关（缺通电视频）的在库机器自动灰置锁死禁选。</li>
-            </ul>
-          </div>
+        <div class="m-tabs" role="tablist">
+          <button type="button" class="m-tab" :class="{ on: manTab === 'guide' }" @click="manTab = 'guide'">
+            1. 模块操作指南
+          </button>
+          <button type="button" class="m-tab" :class="{ on: manTab === 'terms' }" @click="manTab = 'terms'">
+            2. 业务词典（{{ termEntries.length }}）
+          </button>
+          <button type="button" class="m-tab" :class="{ on: manTab === 'wiki' }" @click="manTab = 'wiki'">
+            3. 岗位红线与制度目录
+          </button>
         </div>
 
-        <!-- 3. 折叠：SQLite 不可篡改审计流水 -->
-        <FoldBox title="📜 实时操作与风控拦截审计流水（SQLite WAL 落盘留痕）" :chip="`共 ${store.auditLogs.length} 条`" :default-open="true">
-          <div class="audit-list">
-            <div v-for="lg in store.auditLogs.slice(0, 18)" :key="lg.seq" class="al-row">
-              <code>#{{ lg.seq }}</code>
-              <span class="al-time">{{ lg.createdAt }}</span>
-              <span class="tag">{{ lg.actor }}</span>
-              <b>{{ lg.action }}</b>
-              <span class="al-sum">{{ lg.summary }}</span>
+        <template v-if="manTab === 'guide'">
+          <div class="man-cards">
+            <details
+              v-for="item in helpGuideList"
+              :key="item.k"
+              class="man-card"
+              :open="item.k === 'chat'"
+            >
+              <summary class="man-card-hd">
+                <div class="mc-left">
+                  <span class="mc-tag">{{ item.nodeId || 'CS' }}</span>
+                  <b>{{ item.title }}</b>
+                </div>
+                <div class="mc-right" @click.stop>
+                  <button type="button" class="btn sm pri" @click="playNodeGuide(item.k)">
+                    ▶ 看视频
+                  </button>
+                </div>
+              </summary>
+              <div class="man-card-body">
+                <p class="mc-when"><b>什么时候用：</b>{{ item.when }}　·　<b>操作岗位：</b>{{ item.who }}</p>
+                <ol class="mc-steps">
+                  <li v-for="(s, idx) in item.steps" :key="idx">{{ s }}</li>
+                </ol>
+              </div>
+            </details>
+          </div>
+
+          <FoldBox
+            title="🎓 选修情景练兵（随时可练 · 不锁正式接单）"
+            :chip="`已练 ${practiceStatus.passedCount} / 3`"
+            :default-open="false"
+          >
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
+              <button type="button" class="btn sm" @click="resetPracticeForCurrentActor">重置练习进度</button>
+            </div>
+            <div class="prac-cards">
+              <div v-for="p in PRACTICES" :key="p.key" class="pc-item">
+                <span class="tag" :class="practiceStatus.map[p.key] ? 'grn' : 'amb'">
+                  {{ practiceStatus.map[p.key] ? '✓ 已练完' : `情景 ${p.stepNo}` }}
+                </span>
+                <b>{{ p.title }}</b>
+                <button type="button" class="btn sm soft full" @click="openPracticeKey(p.key)">
+                  {{ practiceStatus.map[p.key] ? '重温本情景 ›' : '▶ 开始 60 秒体验 ›' }}
+                </button>
+              </div>
+            </div>
+          </FoldBox>
+        </template>
+
+        <template v-else-if="manTab === 'terms'">
+          <div class="term-grid">
+            <div v-for="[k, desc] in termEntries" :key="k" class="term-card">
+              <b>{{ k }}</b>
+              <p>{{ desc }}</p>
             </div>
           </div>
-        </FoldBox>
+        </template>
+
+        <template v-else>
+          <div class="boundary-grid">
+            <div class="bd-card ok">
+              <h4>✅ 客服日常只做这 3 件事</h4>
+              <ul>
+                <li>30 秒极速礼貌响应买家售前尺码/参数/顺丰发货时效咨询；</li>
+                <li>从右侧仓库挑绿灯真机，100% 发出本机实拍照片+视频+保修激活卡；</li>
+                <li>退款第一时间引导买家按手机指引图选「不想要了/协商一致」秒退。</li>
+              </ul>
+            </div>
+            <div class="bd-card bad">
+              <h4>🚫 严禁踩这几条高压红线</h4>
+              <ul>
+                <li>严禁发送微信号/手机号/外部网盘链接（系统会自动拦住）；</li>
+                <li>严禁主动点「关闭买家订单」（防闲鱼鱼力值暴跌至 165 限流）；</li>
+                <li>严禁拿网图或别台图顶替本机一件一拍；严禁超权限乱答应降价赠品。</li>
+              </ul>
+            </div>
+            <div class="bd-card pri">
+              <h4>🛡️ 隐私与权限自动隔离</h4>
+              <ul>
+                <li>采购进价、合作底价与上游卖家资料仅限内部专员查看，外包坐席端自动隐藏；</li>
+                <li>仓管货架库位照与收货议价单不会发给买家或外包界面；</li>
+                <li>未通过售前四关（缺通电视频）的在库机器自动灰置禁选。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="wiki-dir">
+            <div v-for="(w, wk) in WIKI_LINKS" :key="wk" class="wiki-row">
+              <div>
+                <b>{{ w.t }}</b>
+                <small>{{ w.ver }}</small>
+              </div>
+              <a :href="w.u" target="_blank" rel="noopener" class="btn sm">打开 Wiki ↗</a>
+            </div>
+          </div>
+
+          <FoldBox title="📜 岗位操作与风控留痕记录（按需展开）" :chip="`共 ${store.auditLogs.length} 条`" :default-open="false">
+            <div class="audit-list">
+              <div v-for="lg in store.auditLogs.slice(0, 18)" :key="lg.seq" class="al-row">
+                <code>#{{ lg.seq }}</code>
+                <span class="al-time">{{ lg.createdAt }}</span>
+                <span class="tag">{{ lg.actor }}</span>
+                <b>{{ lg.action }}</b>
+                <span class="al-sum">{{ lg.summary }}</span>
+              </div>
+            </div>
+          </FoldBox>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   store,
   activeAgentKpi as myKpi,
@@ -489,10 +546,19 @@ import {
   showToast,
 } from '../store.js';
 import { makeSignRemindCardSvg } from '../data/autoCardsSvg.js';
-import { PRACTICES } from '../data/helpAndRules.js';
+import { HELP, PRACTICES, TERMS, WIKI_LINKS } from '../data/helpAndRules.js';
 import FoldBox from './FoldBox.vue';
 import Icon from './Icon.vue';
 import Q from './Q.vue';
+
+const manTab = ref('guide');
+const helpGuideList = computed(() => Object.entries(HELP).map(([k, v]) => ({ k, ...v })));
+const termEntries = Object.entries(TERMS);
+
+function playNodeGuide(key) {
+  store.ui.manualDrawerOpen = false;
+  store.ui.helpKey = key;
+}
 
 const newSceneName = ref('');
 const newTriggerDesc = ref('');
@@ -1000,5 +1066,128 @@ function openPracticeKey(key) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.m-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.m-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.m-tab.on {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.man-cards {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.man-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.man-card-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.man-card-hd::-webkit-details-marker {
+  display: none;
+}
+.mc-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mc-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+.man-card-body {
+  padding: 10px 14px 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.mc-when {
+  margin: 0 0 8px;
+}
+.mc-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.term-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.term-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.term-card b {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.term-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.wiki-dir {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.wiki-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.wiki-row b {
+  display: block;
+  font-size: 13px;
+}
+.wiki-row small {
+  color: var(--mute);
+  font-size: 11.5px;
 }
 </style>

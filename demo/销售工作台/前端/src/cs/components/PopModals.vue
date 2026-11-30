@@ -249,7 +249,9 @@ function exportCsv() {
   padding: 20px;
 }
 .modal-card {
-  background: #fff;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
   overflow: hidden;
@@ -291,7 +293,7 @@ function exportCsv() {
   padding: 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #fafbfc;
+  background: var(--panel-alt);
 }
 .rule-thumb {
   width: 140px;
@@ -300,7 +302,7 @@ function exportCsv() {
   border-radius: 8px;
   border: 1px solid var(--line);
   cursor: zoom-in;
-  background: #fff;
+  background: var(--panel);
 }
 .rule-info {
   display: grid;
@@ -324,7 +326,8 @@ function exportCsv() {
   padding: 0 9px;
   border-radius: 7px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--panel);
+  color: var(--ink);
   font-size: 12px;
 }
 .rule-ops {
@@ -358,7 +361,8 @@ function exportCsv() {
   padding: 0 9px;
   border-radius: 7px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--panel);
+  color: var(--ink);
   font-size: 12px;
 }
 
@@ -374,12 +378,12 @@ function exportCsv() {
   text-align: left;
 }
 .simple-tbl th {
-  background: #f7f8fa;
+  background: var(--panel-alt);
   color: var(--ink2);
   font-weight: 700;
 }
 .simple-tbl tr.warn {
-  background: #fff3f0;
+  background: var(--red-soft);
 }
 .st-pill {
   padding: 2px 8px;

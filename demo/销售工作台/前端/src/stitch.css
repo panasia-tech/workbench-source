@@ -51,6 +51,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .di:hover, .account:hover, .topsearch:hover { background: var(--soft); color: var(--ink); }
 .di.on { background: var(--acc-soft); color: var(--acc); border-left-color: var(--acc); font-weight: 650; }
 .di .n { margin-left: auto; background: var(--red-soft); color: var(--red-ink); min-width: 20px; text-align: center; padding: 1px 5px; border-radius: 5px; font-size: 11px; font-style: normal; font-weight: 650; }
+.nav-fold { margin: 8px 8px 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.nav-fold summary { list-style: none; cursor: pointer; padding: 7px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 650; color: var(--mute); display: flex; align-items: center; justify-content: space-between; }
+.nav-fold summary::-webkit-details-marker { display: none; }
+.nav-fold summary::after { content: '▸'; font-size: 11px; }
+.nav-fold[open] summary::after { content: '▾'; }
+.nav-fold summary:hover { background: var(--soft); color: var(--ink); }
+.nav-fold .navgroup { margin: 6px 0 0; }
 .workspace { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .topbar { height: 57px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 25px; position: relative; z-index: 20; }
 .trail, .toptools, .topsearch, .account { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -167,11 +174,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .gal .sum { gap: 9px; }
 .gal .sum .big { border: 1px solid var(--line); background: var(--panel); padding: 5px 9px; border-radius: 7px; font-size: 13px; }
 .gal .sum .big b { font-size: 20px; }
-.cs { padding-left: 24px; padding-right: 24px; }
-.cs .g3 { gap: 12px; }
+.cs { padding: 14px 20px !important; }
+.cs .g3 { gap: 14px; }
 .cs :is(.cs-q, .th, .rp) { min-width: 0; }
-@media (min-width: 1270px) {
-  .cs .g3 { grid-template-columns: minmax(230px, .85fr) minmax(340px, 1.65fr) minmax(230px, .9fr); }
+@media (min-width: 1200px) {
+  .cs .g3 { grid-template-columns: 276px minmax(0, 1fr) 296px; }
   .cs .g3 > .rp { grid-column: auto; }
 }
 

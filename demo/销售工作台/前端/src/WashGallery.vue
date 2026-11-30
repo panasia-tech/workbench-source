@@ -2,7 +2,7 @@
   <div class="wg-page">
     <header class="wg-head">
       <div>
-        <h1>全量历史库存清洗 Gallery</h1>
+        <h1>全量历史库存清洗 Gallery <Q k="wash" /></h1>
         <p class="wg-sub">在库 {{ counts.all }} 件商品（{{ counts.spu_total || spuGroups.length }} 个 SPU），点选商品步入洗价与三栏选图直发。</p>
       </div>
       <div class="wg-tools">
@@ -268,6 +268,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import Q from './Q.vue'
 import Icon from './Icon.vue'
 import { api } from './api.js'
 import { money } from './store.js'

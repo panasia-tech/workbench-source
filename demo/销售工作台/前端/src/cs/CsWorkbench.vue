@@ -47,8 +47,11 @@
         </button>
       </div>
 
-      <!-- 右侧折叠功能入口（不堆满屏幕，点开即得） -->
+      <!-- 右侧完整 ERP 折叠功能入口 -->
       <div class="header-actions">
+        <button type="button" class="btn sm soft" @click="csNewbieOpen = true" title="点击打开客服新手教程">
+          🎓 新手教程
+        </button>
         <button type="button" class="btn sm soft" @click="store.ui.tutorialDrawerOpen = true">
           📚 教程台账
         </button>
@@ -81,7 +84,7 @@
 
           <div v-if="store.ui.moreMenuOpen" class="more-dropdown">
             <div class="md-sec-title">
-              {{ lockedOutsource ? '外包坐席账号状态（已隔离内部销售数据）' : '切换角色视角（验证 RBAC 脱敏与协同闭环）' }}
+              {{ lockedOutsource ? '外包坐席账号状态（已隔离内部销售数据）' : '切换角色视角（按岗位脱敏与协同闭环）' }}
             </div>
             <button
               v-for="r in visibleRoles"
@@ -124,7 +127,7 @@
                 📚 客服独立教程与视频台账
               </button>
               <button type="button" class="md-btn" @click="openManualDrawer">
-                📖 职责红线与审计日志
+                📖 客服操作说明书与红线
               </button>
               <button type="button" class="md-btn" @click="store.ui.largeFont = !store.ui.largeFont">
                 🔤 {{ store.ui.largeFont ? '切回标准字号' : '开启大字模式' }}
@@ -451,6 +454,7 @@
     <HelpDrawer />
     <VideoPlayerModal />
     <OnboardingOverlays />
+    <NewbieGuideModal :open="csNewbieOpen" role="cs" @close="csNewbieOpen = false" />
 
     <div v-if="store.toast" class="toast">{{ store.toast }}</div>
   </div>
@@ -460,6 +464,9 @@
 <script setup>
 import './styles/cs-scoped.css';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import NewbieGuideModal from '../NewbieGuideModal.vue';
+
+const csNewbieOpen = ref(false);
 
 const props = defineProps({
   embedded: { type: Boolean, default: false },

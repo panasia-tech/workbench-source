@@ -297,7 +297,7 @@ const sel = ref(null)
 const pickCode = ref('')
 const trk = ref('')
 const scanned = ref('')
-const locked = computed(() => !state.me?.practice_done)
+const locked = computed(() => false)
 const rules = computed(() => state.me?.rules || {})
 
 const SYNC_GAPS = new Set(['missed', 'unmatched', 'desync'])

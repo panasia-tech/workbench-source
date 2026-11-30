@@ -1,178 +1,160 @@
 <template>
   <div class="gc-page">
-    <!-- 群控 4 大独立专页顶部切换导航 -->
-    <nav class="gc-nav card">
-      <div class="gn-tabs">
-        <button class="gn-tab" @click="go('gc-matrix')"><i>1</i><span>群控环境与账号矩阵</span><em v-if="badges['gc-matrix']" class="nb">{{ badges['gc-matrix'] }}</em></button>
-        <button class="gn-tab on"><i>2</i><span>上下架与联动队列</span></button>
-        <button class="gn-tab" @click="go('gc-reprice')"><i>3</i><span>在售智能调价复核</span><em v-if="badges['gc-reprice']" class="nb amb">{{ badges['gc-reprice'] }}</em></button>
-        <button class="gn-tab" @click="go('gc-metrics')"><i>4</i><span>15:30 小铺数据看板</span><em v-if="badges['gc-metrics']" class="nb">{{ badges['gc-metrics'] }}</em></button>
-      </div>
-      <div class="gn-acts">
-        <button class="btn sm" @click="load">↻ 刷新队列</button>
-        <button class="btn sm pri" @click="go('wash')">+ 去洗图直发新商品</button>
-      </div>
-    </nav>
-
-    <header class="card hero-bar">
+    <!-- 统一群控单层头部 + 细线专页导航 -->
+    <header class="gc-head">
       <div>
-        <div class="hero-top">
-          <h1>AdsPower 上下架排期队列 &amp; 锁单全号联动下架台</h1>
-          <button class="btn sm ghost" @click="showRule = !showRule">📖 上下架与联动规则 {{ showRule ? '▴' : '▾' }}</button>
-        </div>
-        <p v-if="showRule" class="sub">{{ data.stagger_rule }}</p>
+        <h1>上下架队列 <Q k="gc-queue" /></h1>
+        <p class="gc-sub">新商品按每店 25 分钟间隔自动排队上架；孤品卖出后自动从其余店铺同步下架</p>
       </div>
-      <div v-if="showRule" class="rule-compare">
-        <div class="rc-pill red">
-          <b>孤品实物（一机一码）</b>
-          <span>任一闲鱼号拍下锁单 → 其余挂同款的号必须全号联动下架防超卖</span>
-        </div>
-        <div class="rc-pill grn">
-          <b>多件标品 / 虚拟卡券</b>
-          <span>总库存 &gt; 0 时成交号自动原链重新上架保权重；仅库存归零才全号下架</span>
-        </div>
+      <div class="gc-acts">
+        <button class="btn sm" @click="load">↻ 刷新</button>
+        <button class="btn sm pri" @click="go('wash')">+ 去洗图上架</button>
       </div>
     </header>
 
-    <!-- 区块 1：孤品已锁单但其余号未下架红灯拦截区（彻底闭环禅道 #111） -->
-    <section class="card conflict-sec" :class="{ clean: !data.linked_conflicts?.length }">
-      <div class="sec-head">
-        <div>
-          <h2>🔴 孤品锁单 / 售出待联动下架冲突（{{ data.linked_conflicts?.length || 0 }} 件）</h2>
-          <p class="muted">买家已拍下锁单，但其他 AdsPower 浏览器窗口仍有在售链接挂着——一键扇出 <code>goods_delist</code> 并回读状态。</p>
-        </div>
-      </div>
-
-      <div v-if="data.linked_conflicts?.length" class="cf-list">
-        <div v-for="cf in data.linked_conflicts" :key="cf.sku_code" class="cf-card">
-          <div class="cf-main">
-            <div class="cf-tags">
-              <span class="tag red">超卖风险 · 需立即联动下架</span>
-              <span class="tag">{{ cf.kind_rule }}</span>
-              <span class="tag acc">货号 {{ cf.sku_code }}</span>
-            </div>
-            <h3>{{ cf.name }}</h3>
-            <p>{{ cf.sold_info }}；以下闲鱼号仍在架未撤：</p>
-            <div class="lingering">
-              <span v-for="s in cf.lingering_shops" :key="s.item_id" class="lg-chip">
-                AdsPower #{{ s.env_id }} · <b>{{ s.shop_nick }}</b>（item_id: {{ s.item_id }} · ¥{{ s.price }}）
-              </span>
-            </div>
-          </div>
-          <button class="btn pri red-btn" :disabled="busy" @click="doLinkedDelist(cf.sku_code)">
-            ⚡ 一键全号联动下架并回读
-          </button>
-        </div>
-      </div>
-      <div v-else class="ok-empty">✓ 当前所有已锁单孤品均已完成全号联动下架，无超卖风险。</div>
-    </section>
-
-    <!-- 区块 2：AdsPower 异步任务队列（含 25分钟错峰排期 + 失败现场截图查看） -->
-    <section class="card queue-sec">
-      <div class="sec-head">
-        <div>
-          <h2>🚀 AdsPower 异步任务执行队列（共 {{ data.tasks?.length || 0 }} 条）</h2>
-          <p class="muted">涵盖第 2 步洗图直发的 25 分钟错峰上架单、联动下架单、在售改价单与异常拦截现场截图。</p>
-        </div>
-        <div class="seg">
-          <button :class="{ on: tflt === 'all' }" @click="tflt = 'all'">全部 ({{ data.tasks?.length || 0 }})</button>
-          <button :class="{ on: tflt === 'err' }" @click="tflt = 'err'"><i class="dot red"></i>异常附截图 ({{ data.counts?.failed || 0 }})</button>
-          <button :class="{ on: tflt === 'sched' }" @click="tflt = 'sched'"><i class="dot amb"></i>25m错峰排期 ({{ data.counts?.scheduled || 0 }})</button>
-          <button :class="{ on: tflt === 'ok' }" @click="tflt = 'ok'"><i class="dot grn"></i>已完成 ({{ data.counts?.success || 0 }})</button>
-        </div>
-      </div>
-
-      <div class="tblwrap">
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th>任务单 / 时间</th>
-              <th>动作类型</th>
-              <th>AdsPower 窗口 / 店铺</th>
-              <th>商品与价格</th>
-              <th>当前状态</th>
-              <th>执行详情 / 失败步骤与回读</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="t in shownTasks" :key="t.id" :class="{ errrow: ['FAILED', 'BLOCKED'].includes(t.status) }">
-              <td><b>{{ t.id }}</b><br /><span class="muted">{{ t.created_at }} 创建</span></td>
-              <td><span class="tag">{{ t.type_label }}</span></td>
-              <td><code>#{{ t.env_id }}</code><br /><b>{{ t.shop_nick }}</b></td>
-              <td>
-                <b>{{ t.title }}</b>
-                <br /><span class="muted">SKU: {{ t.sku_code }}<template v-if="t.price"> · ¥{{ t.price }}</template></span>
-              </td>
-              <td>
-                <span class="tag" :class="stBadge(t.status).cls">{{ stBadge(t.status).text }}</span>
-                <br v-if="t.status === 'SCHEDULED'" />
-                <small v-if="t.status === 'SCHEDULED'" class="muted">排期 {{ t.scheduled_at }}</small>
-              </td>
-              <td class="detail-cell">
-                <p>{{ t.step_detail }}</p>
-                <span v-if="t.item_id" class="tag grn">真实回读 item_id: {{ t.item_id }}</span>
-              </td>
-              <td>
-                <div class="row-acts">
-                  <button v-if="t.screenshot" class="btn sm" @click="shotTask = t">🖼 看现场截图</button>
-                  <button v-if="t.status === 'SCHEDULED'" class="btn sm pri" :disabled="busy" @click="execNow(t)">
-                    立即提前执行
-                  </button>
-                  <button v-if="['FAILED', 'BLOCKED'].includes(t.status)" class="btn sm pri" :disabled="busy" @click="retryTask(t)">
-                    {{ t.error_code === 'wuyoumai_intercept' ? '切闲管家 API 下架' : '恢复并重试' }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 区块 3：链接老化激活重发池（≥15 天老链接重新上架刷权重） -->
-    <section class="card aged-sec">
-      <div class="sec-head">
-        <div>
-          <h2>⏰ 链接老化待重发池（挂牌 ≥ 15 天共 {{ data.aged_listings?.length || 0 }} 条）</h2>
-          <p class="muted">闲鱼老链接挂久后自然搜索权重衰减，定期从仓库执行 <code>goods_relist</code> 重新上架可刷新流量池。</p>
-        </div>
-        <button v-if="data.aged_listings?.length" class="btn pri sm" :disabled="busy" @click="relistAllAged">
-          ↻ 一键全部重新上架激活权重
+    <nav class="gc-tabs" aria-label="群控功能">
+      <div class="tabs-left">
+        <button class="tab" @click="go('gc-matrix')">
+          账号矩阵 <em v-if="badges['gc-matrix']" class="nb">{{ badges['gc-matrix'] }}</em>
+        </button>
+        <button class="tab on">上下架队列</button>
+        <button class="tab" @click="go('gc-reprice')">
+          在售调价 <em v-if="badges['gc-reprice']" class="nb amb">{{ badges['gc-reprice'] }}</em>
+        </button>
+        <button class="tab" @click="go('gc-metrics')">
+          小铺数据 <em v-if="badges['gc-metrics']" class="nb">{{ badges['gc-metrics'] }}</em>
         </button>
       </div>
 
-      <div v-if="data.aged_listings?.length" class="aged-grid">
-        <div v-for="ag in data.aged_listings" :key="ag.item_id" class="ag-card">
-          <img :src="ag.img" alt="" />
-          <div>
-            <span class="tag amb">已挂 {{ ag.aged_days }} 天</span>
-            <span class="tag">{{ ag.shop_nick }} (#{{ ag.env_id }})</span>
-            <h4>{{ ag.title }}</h4>
-            <p class="muted sm">¥{{ ag.price }} · 浏览 {{ ag.views }} · 想要 {{ ag.wants }} · item_id {{ ag.item_id }}</p>
-          </div>
-          <button class="btn sm" :disabled="busy" @click="relistOne(ag)">重新上架</button>
-        </div>
+      <div class="tabs-right">
+        <button :class="{ on: tflt === 'all' }" @click="tflt = 'all'">全部 ({{ totalCount }})</button>
+        <button :class="{ on: tflt === 'err' }" @click="tflt = 'err'">
+          需处理 <b v-if="attentionCount" class="cnt-red">({{ attentionCount }})</b>
+        </button>
+        <button :class="{ on: tflt === 'sched' }" @click="tflt = 'sched'">排队中 ({{ data.counts?.scheduled || 0 }})</button>
+        <button :class="{ on: tflt === 'ok' }" @click="tflt = 'ok'">已完成 ({{ data.counts?.success || 0 }})</button>
+        <button :class="{ on: tflt === 'aged' }" @click="tflt = 'aged'">老品重发 ({{ data.aged_listings?.length || 0 }})</button>
       </div>
-      <p v-else class="muted">当前所有在售链接均为 15 天内新鲜链接，无需老化重发。</p>
-    </section>
+    </nav>
 
-    <!-- Playwright 异常现场截图查看弹窗 -->
+    <!-- 已售孤品防重卖：精简 1 行置顶提醒条（不霸占首屏） -->
+    <div v-if="data.linked_conflicts?.length && tflt !== 'aged'" class="conflict-bar">
+      <span>
+        ⚠ 有 <b>{{ data.linked_conflicts.length }}</b> 件孤品已拍下，但仍在其他闲鱼店铺在售，请同步下架防止一货多卖
+      </span>
+      <div class="gc-acts">
+        <button class="btn sm red-btn" :disabled="busy" @click="delistAllConflicts">一键全部下架</button>
+        <button v-if="tflt !== 'err'" class="btn sm" @click="tflt = 'err'">只看需处理</button>
+      </div>
+    </div>
+
+    <!-- 主视图 A：老品重发列表 -->
+    <div v-if="tflt === 'aged'" class="tbl-card">
+      <div class="aged-bar">
+        <span>以下商品已连续挂牌满 15 天，重新上架可刷新闲鱼搜索流量</span>
+        <button v-if="data.aged_listings?.length" class="btn sm pri" :disabled="busy" @click="relistAllAged">
+          ↻ 一键全部重新上架
+        </button>
+      </div>
+      <table v-if="data.aged_listings?.length" class="tbl">
+        <thead>
+          <tr>
+            <th>商品</th>
+            <th>所在店铺</th>
+            <th>价格与表现</th>
+            <th>已挂天数</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="ag in data.aged_listings" :key="ag.item_id">
+            <td>
+              <div class="prod-cell">
+                <img :src="ag.img" alt="" class="mini-img" />
+                <div>
+                  <b>{{ ag.title }}</b>
+                  <small class="muted">编号 {{ ag.item_id }}</small>
+                </div>
+              </div>
+            </td>
+            <td><b>{{ ag.shop_nick }}</b></td>
+            <td class="num">¥{{ ag.price }} · 浏览 {{ ag.views }} · 想要 {{ ag.wants }}</td>
+            <td><span class="st-dot amb"><i />已挂 {{ ag.aged_days }} 天</span></td>
+            <td>
+              <button class="btn sm pri" :disabled="busy" @click="relistOne(ag)">重新上架</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="empty-msg">暂无挂牌满 15 天的老商品。</p>
+    </div>
+
+    <!-- 主视图 B：统一上下架任务列表（售出同步下架 + 排队上架 + 异常任务一目了然） -->
+    <div v-else class="tbl-card">
+      <table v-if="shownRows.length" class="tbl">
+        <thead>
+          <tr>
+            <th>商品信息</th>
+            <th>目标店铺</th>
+            <th>操作类型</th>
+            <th>当前进度与说明</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in shownRows" :key="row.key" :class="{ rowErr: row.lvl === 'red' }">
+            <td>
+              <b>{{ row.title }}</b>
+              <small class="muted">{{ row.sub }}</small>
+            </td>
+            <td>
+              <b>{{ row.shopText }}</b>
+              <small v-if="row.timeText" class="muted">{{ row.timeText }}</small>
+            </td>
+            <td class="muted">{{ row.typeText }}</td>
+            <td>
+              <span class="st-dot" :class="row.dotCls"><i />{{ row.statusText }}</span>
+              <p class="detail-p">{{ row.detailText }}</p>
+              <p v-if="!row.isConflict && row.task.description" class="desc-preview" :title="row.task.description">📝 描述：{{ row.task.description }}</p>
+            </td>
+            <td class="ops-cell">
+              <template v-if="row.isConflict">
+                <button class="btn sm red-btn" :disabled="busy" @click="doLinkedDelist(row.sku_code)">
+                  同步下架
+                </button>
+              </template>
+              <template v-else>
+                <button v-if="row.task.status === 'SCHEDULED'" class="btn sm pri" :disabled="busy" @click="execNow(row.task)">
+                  立即发布
+                </button>
+                <button v-if="['FAILED', 'BLOCKED'].includes(row.task.status)" class="btn sm pri" :disabled="busy" @click="retryTask(row.task)">
+                  {{ row.task.error_code === 'wuyoumai_intercept' ? '接口下架' : '重试' }}
+                </button>
+                <button v-if="row.task.screenshot" class="btn sm" @click="shotTask = row.task">看截图</button>
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="empty-msg">当前筛选下没有上下架任务。</p>
+    </div>
+
+    <!-- 失败现场截图弹窗 -->
     <div v-if="shotTask" class="mask" @click.self="shotTask = null">
       <div class="shot-modal card">
         <div class="sm-head">
           <div>
-            <span class="tag red">{{ shotTask.id }} · Playwright 网页现场抓拍取证</span>
-            <h3>{{ shotTask.shop_nick }} (#{{ shotTask.env_id }}) — {{ shotTask.title }}</h3>
+            <p class="eyebrow">{{ shotTask.shop_nick }} · {{ shotTask.id }}</p>
+            <h3>{{ humanTitle(shotTask.title) }}</h3>
           </div>
           <button class="btn sm" @click="shotTask = null">关闭</button>
         </div>
-        <img :src="shotTask.screenshot" :alt="shotTask.step_detail" class="shot-img" />
-        <p class="muted">{{ shotTask.step_detail }}</p>
+        <img :src="shotTask.screenshot" :alt="humanDetail(shotTask)" class="shot-img" />
+        <p class="muted">{{ humanDetail(shotTask) }}</p>
         <div class="sm-foot">
-          <button class="btn" @click="go('gc-matrix')">去矩阵台唤起专窗</button>
-          <button class="btn pri" :disabled="busy" @click="retryTask(shotTask); shotTask = null">
-            {{ shotTask.error_code === 'wuyoumai_intercept' ? '切换闲管家 API 协同下架' : '一键恢复环境并重试此任务' }}
+          <button class="btn sm" @click="go('gc-matrix')">去账号矩阵</button>
+          <button class="btn sm pri" :disabled="busy" @click="retryTask(shotTask); shotTask = null">
+            {{ shotTask.error_code === 'wuyoumai_intercept' ? '改用接口下架' : '恢复并重试' }}
           </button>
         </div>
       </div>
@@ -181,6 +163,7 @@
 </template>
 
 <script setup>
+import Q from './Q.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, post } from './api.js'
 import { loadAll } from './store.js'
@@ -190,27 +173,113 @@ const data = reactive({ stagger_rule: '', linked_conflicts: [], aged_listings: [
 const badges = reactive({})
 const tflt = ref('all')
 const busy = ref(false)
-const showRule = ref(false)
 const shotTask = ref(null)
 
 const go = (k) => { location.hash = '#/' + k }
 
-const stBadge = (st) => {
-  if (st === 'SUCCESS') return { text: '✓ 已完成', cls: 'grn' }
-  if (st === 'SCHEDULED') return { text: '⏳ 错峰排期中', cls: 'amb' }
-  if (st === 'BLOCKED') return { text: '⛔ 终态拦截', cls: 'red' }
-  if (st === 'FAILED') return { text: '✕ 异常暂停', cls: 'red' }
-  return { text: st, cls: '' }
+function humanTitle(title) {
+  if (!title) return '店铺自动操作'
+  let s = String(title)
+    .replace(/\s*[（(][^）)]*input\[[^\]]*\][^）)]*[）)]/gi, '')
+    .replace(/\s*input\[[^\]]*\]/gi, '')
+    .replace(/常驻\s*\/im\s*会话未读扫描/g, '店铺买家消息自动巡检')
+    .replace(/\/im\s*会话/g, '买家会话')
+    .trim()
+  return s || '店铺自动操作'
 }
 
-const shownTasks = computed(() =>
-  (data.tasks || []).filter((t) => {
-    if (tflt.value === 'err') return ['FAILED', 'BLOCKED'].includes(t.status)
-    if (tflt.value === 'sched') return t.status === 'SCHEDULED'
-    if (tflt.value === 'ok') return t.status === 'SUCCESS'
-    return true
-  })
+function humanType(label) {
+  if (!label) return '平台操作'
+  if (label.includes('上架')) return '新上架'
+  if (label.includes('下架')) return '同步下架'
+  if (label.includes('改价')) return '价格同步'
+  if (label.includes('巡检') || label.includes('self_check')) return '在线巡检'
+  return label
+}
+
+function humanDetail(t) {
+  if (t.error_code === 'wuyoumai_intercept') {
+    return '该商品已开启闲鱼「无忧卖」，网页端不允许直接下架，请点右侧「接口下架」处理。'
+  }
+  if (t.status === 'SCHEDULED') {
+    return `预计 ${t.scheduled_at || '稍后'} 自动发布（同店错峰间隔 25 分钟，防止铺货限流）。`
+  }
+  const raw = String(t.step_detail || '')
+  if (raw.includes('punish') || raw.includes('滑块')) {
+    return '触发闲鱼安全滑块验证，已自动冷却 18 分钟防封（绝不硬闯）。'
+  }
+  if (/cookie/i.test(raw) || raw.includes('登录态') || raw.includes('失效')) {
+    return '店铺登录状态已失效，已暂停自动派单，请去「账号矩阵」恢复登录。'
+  }
+  if (raw.includes('input[type=file]') || raw.includes('item_id=')) {
+    const m = raw.match(/item_id=([A-Za-z0-9_-]+)/)
+    return m
+      ? `已自动上传实拍主图并上架成功（商品编号 ${m[1]}）`
+      : '已自动上传实拍主图并上架成功'
+  }
+  if (raw.includes('self_check') || raw.includes('/im')) {
+    return '已完成店铺在线巡检与买家未读消息扫描'
+  }
+  if (raw.includes('publish_flow_web') || raw.includes('step_submit')) {
+    return '已完成商品信息校验并提交上架'
+  }
+  return raw
+}
+
+const conflictRows = computed(() =>
+  (data.linked_conflicts || []).map((cf) => ({
+    key: 'cf-' + cf.sku_code,
+    isConflict: true,
+    sku_code: cf.sku_code,
+    lvl: 'red',
+    title: cf.name,
+    sub: `货号 ${cf.sku_code} · ${cf.sold_info}`,
+    shopText: (cf.lingering_shops || []).map((s) => s.shop_nick).join('、') || '其他店铺',
+    timeText: `${(cf.lingering_shops || []).length} 个店未下架`,
+    typeText: '售出同步下架',
+    dotCls: 'red',
+    statusText: '已售出 · 需立即下架防重卖',
+    detailText: (cf.lingering_shops || []).map((s) => `${s.shop_nick}（¥${s.price}）`).join('；'),
+  })),
 )
+
+const taskRows = computed(() =>
+  (data.tasks || []).map((t) => {
+    const isErr = ['FAILED', 'BLOCKED'].includes(t.status)
+    return {
+      key: 't-' + t.id,
+      isConflict: false,
+      task: t,
+      lvl: isErr ? 'red' : t.status === 'SCHEDULED' ? 'amb' : 'grn',
+      title: humanTitle(t.title),
+      sub: `${t.sku_code && t.sku_code !== 'SYSTEM' ? '货号 ' + t.sku_code : '系统巡检'}${t.price ? ` · ¥${t.price}` : ''}`,
+      shopText: t.shop_nick,
+      timeText: t.created_at ? `${t.created_at} 创建` : '',
+      typeText: humanType(t.type_label),
+      dotCls: isErr ? 'red' : t.status === 'SCHEDULED' ? 'amb' : 'grn',
+      statusText: isErr ? '需人工处理' : t.status === 'SCHEDULED' ? `排队中（${t.scheduled_at}）` : '已完成',
+      detailText: humanDetail(t),
+    }
+  }),
+)
+
+const totalCount = computed(() => conflictRows.value.length + taskRows.value.length)
+const attentionCount = computed(
+  () => conflictRows.value.length + taskRows.value.filter((r) => r.lvl === 'red').length,
+)
+
+const shownRows = computed(() => {
+  if (tflt.value === 'err') {
+    return [...conflictRows.value, ...taskRows.value.filter((r) => r.lvl === 'red')]
+  }
+  if (tflt.value === 'sched') {
+    return taskRows.value.filter((r) => r.task.status === 'SCHEDULED')
+  }
+  if (tflt.value === 'ok') {
+    return taskRows.value.filter((r) => r.task.status === 'SUCCESS')
+  }
+  return [...conflictRows.value, ...taskRows.value]
+})
 
 async function load() {
   try {
@@ -218,7 +287,7 @@ async function load() {
     Object.assign(data, q)
     Object.assign(badges, b)
   } catch (e) {
-    toast('读取队列失败：' + e.message)
+    toast('读取上下架队列失败：' + e.message)
   }
 }
 
@@ -227,6 +296,21 @@ async function doLinkedDelist(skuCode) {
   try {
     const r = await post(`/gc-hub/queue/linked-delist/${encodeURIComponent(skuCode)}`, {})
     toast(r.msg)
+    await Promise.all([load(), loadAll(true)])
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function delistAllConflicts() {
+  busy.value = true
+  try {
+    for (const cf of [...(data.linked_conflicts || [])]) {
+      await post(`/gc-hub/queue/linked-delist/${encodeURIComponent(cf.sku_code)}`, {})
+    }
+    toast('已全部同步下架其余店铺链接')
     await Promise.all([load(), loadAll(true)])
   } catch (e) {
     toast(e.message)
@@ -291,63 +375,147 @@ onMounted(load)
 </script>
 
 <style scoped>
-.gc-page { padding: 18px 32px 64px; max-width: 1720px; display: grid; gap: 12px; }
-.gc-nav { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 16px; flex-wrap: wrap; }
-.gn-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-.gn-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--soft); color: var(--ink2); font-weight: 700; font-size: 14px; }
-.gn-tab i { width: 22px; height: 22px; border-radius: 50%; background: var(--panel); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; }
-.gn-tab.on { background: var(--acc); color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,.25); }
-.gn-tab.on i { background: rgba(255,255,255,.22); color: #fff; }
-.gn-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.nb { font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11.5px; font-weight: 800; }
+.gc-page { padding: 14px 26px 64px; max-width: 1560px; }
+
+.gc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.gc-head h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.gc-sub { margin: 3px 0 0; font-size: 13px; color: var(--mute); }
+.gc-acts { display: flex; gap: 8px; align-items: center; }
+
+.gc-tabs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tabs-left { display: flex; gap: 4px; }
+.tab {
+  position: relative;
+  padding: 8px 12px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--mute);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tab:hover { color: var(--ink); }
+.tab.on { color: var(--acc); }
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: var(--acc);
+  border-radius: 2px;
+}
+.nb {
+  font-style: normal;
+  padding: 0 6px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
 .nb.amb { background: var(--amb); color: #2c1d00; }
 
-.hero-bar { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.hero-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.eyebrow { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .05em; color: var(--acc); }
-.hero-bar h1 { margin: 0; font-size: 24px; }
-.hero-bar .sub { margin: 6px 0 0; color: var(--mute); font-size: 13px; max-width: 780px; }
-.rule-compare { display: grid; gap: 8px; max-width: 520px; }
-.rc-pill { padding: 9px 14px; border-radius: 12px; font-size: 12.5px; display: grid; gap: 2px; }
-.rc-pill.red { background: var(--red-soft); color: var(--red-ink); }
-.rc-pill.grn { background: var(--grn-soft); color: var(--grn-ink); }
+.tabs-right { display: flex; gap: 4px; padding-bottom: 4px; flex-wrap: wrap; }
+.tabs-right button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.tabs-right button:hover { background: var(--soft); color: var(--ink); }
+.tabs-right button.on { background: var(--acc-soft); color: var(--acc); }
+.cnt-red { color: var(--red); }
 
-.conflict-sec, .queue-sec, .aged-sec { padding: 22px 26px; display: grid; gap: 16px; }
-.conflict-sec { border: 2px solid var(--red); }
-.conflict-sec.clean { border-color: #86efac; }
-.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
-.sec-head h2 { margin: 0 0 4px; font-size: 20px; }
-.sec-head p { margin: 0; font-size: 13px; }
-
-.cf-list { display: grid; gap: 12px; }
-.cf-card { padding: 16px 20px; border-radius: 16px; background: var(--red-soft); color: var(--red-ink); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.cf-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-.cf-card h3 { margin: 0 0 4px; font-size: 18px; }
-.cf-card p { margin: 0 0 8px; font-size: 13.5px; }
-.lingering { display: flex; gap: 8px; flex-wrap: wrap; }
-.lg-chip { padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,.85); font-size: 13px; color: var(--ink); }
+.conflict-bar {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red-ink);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .red-btn { background: var(--red) !important; color: #fff !important; }
-.ok-empty { padding: 14px 18px; border-radius: 12px; background: var(--grn-soft); color: var(--grn-ink); font-weight: 700; }
 
-.seg { display: inline-flex; gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; flex-wrap: wrap; }
-.seg button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; font-weight: 700; font-size: 13px; color: var(--ink2); }
-.seg button.on { background: var(--ink); color: var(--bg); }
+.tbl-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.aged-bar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink2);
+}
 
-.errrow td { background: rgba(254, 226, 226, .35); }
-.detail-cell { max-width: 420px; }
-.detail-cell p { margin: 0 0 4px; font-size: 13px; line-height: 1.45; }
-.row-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--mute);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tbl td { padding: 13px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+.tbl td small { display: block; margin-top: 2px; font-size: 12px; }
+.tbl tr.rowErr td { background: rgba(220, 38, 38, .04); }
 
-.aged-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
-.ag-card { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--soft); }
-.ag-card img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
-.ag-card > div { flex: 1; min-width: 0; }
-.ag-card h4 { margin: 5px 0 3px; font-size: 14.5px; }
+.prod-cell { display: flex; gap: 10px; align-items: center; }
+.mini-img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; flex: none; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.st-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; }
+.st-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); display: inline-block; }
+.st-dot.red { color: var(--red-ink); }
+.st-dot.red i { background: #dc2626; }
+.st-dot.amb { color: var(--amb-ink); }
+.st-dot.amb i { background: #d97706; }
+.st-dot.grn { color: var(--grn-ink); }
+.st-dot.grn i { background: #16a34a; }
+.detail-p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink2); line-height: 1.45; max-width: 440px; }
+.desc-preview { margin: 2px 0 0; font-size: 11.5px; color: var(--mute); max-width: 440px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ops-cell { white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+.empty-msg { padding: 40px; text-align: center; color: var(--mute); margin: 0; }
 
 .mask { position: fixed; inset: 0; z-index: 85; background: rgba(8,12,22,.6); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.shot-modal { max-width: 900px; width: 100%; padding: 22px 26px; display: grid; gap: 14px; }
+.shot-modal { max-width: 860px; width: 100%; padding: 20px 24px; display: grid; gap: 12px; }
 .sm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.sm-head h3 { margin: 6px 0 0; font-size: 19px; }
-.shot-img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.eyebrow { margin: 0; font-size: 12px; color: var(--mute); }
+.sm-head h3 { margin: 4px 0 0; font-size: 18px; }
+.shot-img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
 .sm-foot { display: flex; justify-content: flex-end; gap: 10px; }
 </style>

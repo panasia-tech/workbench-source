@@ -13,7 +13,7 @@ from typing import Any
 
 STATE_DB_PATH = os.environ.get(
     "STITCH_STATE_DB",
-    os.path.join(os.environ["SALES_RUNTIME_DIR"], "pilot-demo.sqlite"),
+    os.path.expanduser("~/Library/Caches/panasia-gallery-stitch-20261113/stitch_state.sqlite"),
 )
 
 # 6 大品类全局默认搜索策略（对齐 xianyu-seller-pilot v0.2.0 category-search.js）

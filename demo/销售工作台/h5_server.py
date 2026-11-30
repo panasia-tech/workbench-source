@@ -9,6 +9,7 @@ if HERE not in sys.path:
 import cs_api
 import tutorial_ledger_api
 import virt_intel_api
+import xianyu_desc_api
 ROOT = os.path.join(HERE, 'dist')
 CS_TUTORIAL_MP4_DIR = os.path.abspath(
     os.environ.get(
@@ -231,6 +232,50 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(raw)
         return True
 
+    def _handle_xianyu_desc(self):
+        parsed_path = urllib.parse.unquote(urlparse(self.path).path)
+        if not parsed_path.startswith('/api/xianyu-desc/'):
+            return False
+        n = int(self.headers.get('Content-Length') or 0)
+        body = self.rfile.read(n) if n > 0 else b''
+        res = xianyu_desc_api.handle_xianyu_desc_request(self.command, self.path, self.headers, body)
+        if res is None:
+            return False
+        code, ctype, raw = res
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(raw)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(raw)
+        return True
+
+    def _serve_node_pdf(self, head_only=False):
+        parsed_path = urllib.parse.unquote(urlparse(self.path).path)
+        if not parsed_path.startswith('/pdfs/nodes/'):
+            return False
+        name = parsed_path[len('/pdfs/nodes/'):].strip('/')
+        if not name or '/' in name or '\\' in name or '..' in name or not name.endswith('.pdf'):
+            self.send_error(404)
+            return True
+        for base_dir in (os.path.join(ROOT, 'pdfs', 'nodes'), os.path.join(HERE, '前端', 'public', 'pdfs', 'nodes')):
+            fpath = os.path.abspath(os.path.join(base_dir, name))
+            if fpath.startswith(os.path.abspath(base_dir) + os.sep) and os.path.isfile(fpath):
+                raw = b'' if head_only else open(fpath, 'rb').read()
+                size = os.path.getsize(fpath)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/pdf')
+                self.send_header('Content-Disposition', f'inline; filename="{name}"')
+                self.send_header('Content-Length', str(size))
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                if not head_only:
+                    self.wfile.write(raw)
+                return True
+        self.send_error(404)
+        return True
+
     def _serve_cs_tutorial_mp4(self, head_only=False):
         parsed_path = urllib.parse.unquote(urlparse(self.path).path)
         if not parsed_path.startswith('/cs-tutorials/'):
@@ -289,7 +334,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self._serve_node_pdf(head_only=False):
+            return
         if self._serve_cs_tutorial_mp4(head_only=False):
+            return
+        if self._handle_xianyu_desc():
+            return
+        if self._handle_xianyu_desc():
             return
         if self._handle_virt_intel():
             return
@@ -317,6 +368,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_HEAD(self):
+        if self._serve_node_pdf(head_only=True):
+            return
         if self._serve_cs_tutorial_mp4(head_only=True):
             return
         if self.path.startswith('/api/bookoff/'):
@@ -326,6 +379,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_HEAD()
 
     def do_POST(self):
+        if self._handle_xianyu_desc():
+            return
         if self._handle_virt_intel():
             return
         if self._handle_tutorials():
@@ -337,11 +392,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(405)
 
     def do_PUT(self):
+        if self._handle_xianyu_desc():
+            return
         if self.path.startswith('/api/'):
             return self.proxy()
         self.send_error(405)
 
     def do_PATCH(self):
+        if self._handle_xianyu_desc():
+            return
         if self._handle_virt_intel():
             return
         if self._handle_tutorials():

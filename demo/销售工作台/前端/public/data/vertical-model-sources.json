@@ -1,0 +1,2129 @@
+{
+  "version": "2026.11.27-r2",
+  "updatedAt": "2026-11-27",
+  "tracks": [
+    {
+      "id": "screen_monitor",
+      "name": "屏幕 / 显示器与液晶面板",
+      "scale": "10万+ 面板 / 1万+ 整机",
+      "defaultTargetCount": 10000,
+      "summary": "宏观二手站只能抓几百个热门名字；要抓十几万块液晶/OLED 面板料号与上万台显示器全系型号，先扫屏库网与 DisplaySpecifications，再用中关村/太平洋/3C 备案库补齐国产电竞屏。",
+      "missingCnBrands": "泰坦军团、KTC、科睿、盛色、联合创新、HKC、蚂蚁电竞、创维、小米/Redmi 电竞屏及国内首发双模款",
+      "primarySites": [
+        {
+          "id": "panelook",
+          "name": "屏库网 Panelook",
+          "url": "https://www.panelook.com/",
+          "dim": "global_db",
+          "roleLabel": "全球面板大站",
+          "scope": "10万+ LCD / OLED 原厂面板料号与液晶屏参数",
+          "fields": [
+            "面板型号",
+            "尺寸",
+            "分辨率",
+            "最高刷新率",
+            "面板类型(IPS/VA/TN/OLED)",
+            "背光/接口"
+          ],
+          "crawlMode": "按品牌与尺寸分页批量采集",
+          "status": "已接通",
+          "tip": "修屏/查总成面板与溯源代工原厂屏的第一源站"
+        },
+        {
+          "id": "displayspecifications",
+          "name": "DisplaySpecifications",
+          "url": "https://www.displayspecifications.com/",
+          "dim": "global_db",
+          "roleLabel": "全球整机大站",
+          "scope": "1万+ 全球显示器与电视整机全系",
+          "fields": [
+            "整机型号",
+            "尺寸",
+            "分辨率",
+            "超频最高Hz",
+            "色域/HDR",
+            "上市年份"
+          ],
+          "crawlMode": "按品牌列表全页批量抓取",
+          "status": "可直爬",
+          "tip": "覆盖海外一二线全历史型号与详细端口/超频规格"
+        },
+        {
+          "id": "rtings_monitor",
+          "name": "RTINGS 显示器库",
+          "url": "https://www.rtings.com/monitor/tools/table",
+          "dim": "bench_alias",
+          "roleLabel": "实测参数库",
+          "scope": "600+ 主流电竞与高端 OLED 实测表",
+          "fields": [
+            "整机型号",
+            "实测面板类型",
+            "VRR/延迟",
+            "真假HDR区分"
+          ],
+          "crawlMode": "全量参数表导出",
+          "status": "可直爬",
+          "tip": "用来校验真 OLED 与普通 MiniLED 防止错归档"
+        },
+        {
+          "id": "prad_de",
+          "name": "PRAD.de",
+          "url": "https://www.prad.de/",
+          "dim": "global_db",
+          "roleLabel": "欧洲专业屏库",
+          "scope": "4,000+ 办公、设计及专业广色域显示器",
+          "fields": [
+            "品牌型号",
+            "面板规格",
+            "接口",
+            "发售年月"
+          ],
+          "crawlMode": "按品牌目录分页采集",
+          "status": "可直爬",
+          "tip": "补全 EIZO、NEC、Dell UltraSharp 等欧洲/办公冷门老款"
+        },
+        {
+          "id": "tftcentral",
+          "name": "TFTCentral 面板对照库",
+          "url": "https://tftcentral.co.uk/",
+          "dim": "bench_alias",
+          "roleLabel": "面板拆机对照",
+          "scope": "1,800+ 电竞屏与原厂面板型号映射表",
+          "fields": [
+            "整机型号",
+            "对应原厂面板料号",
+            "涂层(镜面/磨砂)",
+            "刷新率"
+          ],
+          "crawlMode": "采集面板数据库索引表",
+          "status": "可直爬",
+          "tip": "直接查出某台电竞显示器里面装的是哪块 LG/友达/三星原厂面板"
+        },
+        {
+          "id": "displayninja",
+          "name": "DisplayNinja 面板与整机库",
+          "url": "https://www.displayninja.com/",
+          "dim": "global_db",
+          "roleLabel": "全球刷新率专题库",
+          "scope": "2,000+ 高刷、OLED、MiniLED 显示器分类表",
+          "fields": [
+            "品牌型号",
+            "面板代际",
+            "双模/高刷档位",
+            "上市年"
+          ],
+          "crawlMode": "按尺寸/高刷汇总列表批量拉取",
+          "status": "可直爬",
+          "tip": "按 240Hz/360Hz/480Hz/OLED 专项归类非常清晰"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_lcd",
+          "name": "中关村在线 ZOL 显示器库",
+          "url": "https://detail.zol.com.cn/lcd/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产型号主补",
+          "scope": "8,000+ 国内在售与历史停产显示器全库",
+          "fields": [
+            "国产品牌型号",
+            "尺寸",
+            "分辨率",
+            "超频Hz",
+            "面板",
+            "国行参考价"
+          ],
+          "crawlMode": "按品牌+高刷筛选项分页遍历",
+          "status": "已接通",
+          "tip": "补齐泰坦军团、KTC、科睿、HKC、盛色等海外站没有的国产品牌"
+        },
+        {
+          "id": "pconline_lcd",
+          "name": "太平洋产品库 PConline",
+          "url": "https://product.pconline.com.cn/lcd/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内交叉校验",
+          "scope": "6,500+ 国内显示器参数页",
+          "fields": [
+            "型号别名",
+            "接口配置",
+            "发售时间",
+            "上市价"
+          ],
+          "crawlMode": "按品牌目录翻页补全",
+          "status": "已接通",
+          "tip": "校验中关村缺失型号与国行双模刷新率参数"
+        },
+        {
+          "id": "jd_lcd_specs",
+          "name": "京东自营显示器参数库",
+          "url": "https://list.jd.com/list.html?cat=670,677,688",
+          "dim": "cn_fallback",
+          "roleLabel": "国内新款首发",
+          "scope": "3,000+ 国内电商在售新款与衍生后缀",
+          "fields": [
+            "新品型号",
+            "国行后缀(如S/SE/Plus)",
+            "面板卖点",
+            "首发定价"
+          ],
+          "crawlMode": "按自营品牌逐页采集",
+          "status": "需适配",
+          "tip": "抓当天刚上架的国内卷王高刷新品，ZOL 收录慢时优先补"
+        },
+        {
+          "id": "cnca_3c",
+          "name": "国家 3C 认证备案库",
+          "url": "https://cx.cnca.cn/",
+          "dim": "gov_registry",
+          "roleLabel": "官方认证底库",
+          "scope": "全量国内上市显示器核准证书与代工厂",
+          "fields": [
+            "备案完整型号",
+            "申请人/品牌",
+            "实际代工厂",
+            "发证日期"
+          ],
+          "crawlMode": "按品牌名称检索备案清单",
+          "status": "需适配",
+          "tip": "防漏同模具贴牌款，也能识别小牌子实际谁代工"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/screen_monitor.jpg"
+    },
+    {
+      "id": "garmin_wearable",
+      "name": "佳明 Garmin 与智能穿戴 / 运动表",
+      "scale": "600+ 佳明全系 / 3,000+ 穿戴",
+      "defaultTargetCount": 2000,
+      "summary": "二手大站只有热卖款；抓佳明 Fenix/Forerunner/Instinct/Descent/Edge 全系历史型号与料号必须直扫 Garmin 官方支持档案，再用中关村与无线电核准库补齐国产表。",
+      "missingCnBrands": "华为 Watch GT/Ultimate、小米/红米手表、高驰 COROS 国行、荣耀/OPPO/vivo/小天才及国行中文专属版",
+      "primarySites": [
+        {
+          "id": "garmin_support",
+          "name": "Garmin 佳明官方支持全系归档",
+          "url": "https://support.garmin.com/",
+          "dim": "brand_archive",
+          "roleLabel": "官方全系归档",
+          "scope": "600+ 佳明手表/码表/潜水表/导航全历史型号（含停产老款）",
+          "fields": [
+            "系列代际",
+            "完整型号名",
+            "表盘尺寸(42/47/51mm)",
+            "蓝宝石/太阳能版本",
+            "官方料号"
+          ],
+          "crawlMode": "按手表/骑行/潜水类目索引全抓",
+          "status": "可直爬",
+          "tip": "一键拿齐佳明历代 Fenix/Epix/Forerunner/Instinct 所有细分子型号"
+        },
+        {
+          "id": "garmin_cn",
+          "name": "Garmin 佳明中国官网产品库",
+          "url": "https://www.garmin.com.cn/",
+          "dim": "brand_archive",
+          "roleLabel": "国行编码对照",
+          "scope": "300+ 佳明国行中文版全系与官方定价",
+          "fields": [
+            "中文型号名",
+            "国行料号(010-xxxx)",
+            "国行定价",
+            "NFC/血氧/微信支付支持"
+          ],
+          "crawlMode": "按在售与历史系列目录爬取",
+          "status": "可直爬",
+          "tip": "把国行中文版与海外英文水货版（亚太/美版地图差异）严格区分"
+        },
+        {
+          "id": "dcrainmaker",
+          "name": "DC Rainmaker 穿戴对比库",
+          "url": "https://www.dcrainmaker.com/product-comparison-calculator",
+          "dim": "bench_alias",
+          "roleLabel": "运动表实测库",
+          "scope": "400+ 佳明/高驰/颂拓/博能/苹果对比数据库",
+          "fields": [
+            "型号",
+            "发售年份",
+            "双频GPS/心率代际",
+            "首发海外价"
+          ],
+          "crawlMode": "对比工具数据源批量拉取",
+          "status": "可直爬",
+          "tip": "梳理各品牌运动手表同档竞品关系，方便同档兜底"
+        },
+        {
+          "id": "smartwatchchart",
+          "name": "SmartwatchChart",
+          "url": "https://www.smartwatchchart.com/",
+          "dim": "global_db",
+          "roleLabel": "全品牌穿戴表库",
+          "scope": "1,500+ 全球智能手表与手环全量表",
+          "fields": [
+            "品牌型号",
+            "屏幕尺寸材质",
+            "传感器",
+            "防水等级",
+            "重量"
+          ],
+          "crawlMode": "全表分页筛选抓取",
+          "status": "可直爬",
+          "tip": "补齐三星、Fitbit、Google Pixel Watch、Amazfit 海外型号"
+        },
+        {
+          "id": "coros_suunto_archive",
+          "name": "COROS / Suunto 官方型号归档",
+          "url": "https://www.suunto.com/Support/",
+          "dim": "brand_archive",
+          "roleLabel": "运动品牌官档",
+          "scope": "高驰 Pace/Apex/Vertix 与颂拓全历史型号库",
+          "fields": [
+            "品牌系列",
+            "具体代际",
+            "材质版本(钛/蓝宝石)"
+          ],
+          "crawlMode": "按官网支持设备树直采",
+          "status": "可直爬",
+          "tip": "除佳明外闲鱼保值率最高的户外运动手表全历史清单"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_watch",
+          "name": "中关村在线 ZOL 智能穿戴库",
+          "url": "https://detail.zol.com.cn/smartwatch/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产穿戴主补",
+          "scope": "2,000+ 国内华为/小米/荣耀/OPPO/小天才/佳明国行",
+          "fields": [
+            "国行型号",
+            "蓝牙/eSIM版本",
+            "材质表带",
+            "国内发售价"
+          ],
+          "crawlMode": "按品牌分页批量抓齐",
+          "status": "已接通",
+          "tip": "补齐华为 Watch、小米、vivo、小天才及高驰国行版全后缀"
+        },
+        {
+          "id": "pconline_watch",
+          "name": "太平洋产品库穿戴目录",
+          "url": "https://product.pconline.com.cn/smartwatch/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内型号补充",
+          "scope": "1,500+ 国产手表手环与运动表",
+          "fields": [
+            "型号俗称",
+            "版本区分",
+            "发售时间"
+          ],
+          "crawlMode": "按品牌目录翻页补漏",
+          "status": "可直爬",
+          "tip": "补充国行联名款、钛合金/陶瓷等特殊材质后缀"
+        },
+        {
+          "id": "srrc_watch",
+          "name": "工信部无线电核准库 (SRRC)",
+          "url": "https://www.srrc.org.cn/",
+          "dim": "gov_registry",
+          "roleLabel": "内部代号底库",
+          "scope": "全量国行手表入网真实代号（如 M2311W1）",
+          "fields": [
+            "入网内部代号",
+            "申请厂商",
+            "市场商品名",
+            "核准日期"
+          ],
+          "crawlMode": "按厂商或内部代号检索",
+          "status": "需适配",
+          "tip": "解决卖家标题只写表背内部代号、不写营销名导致漏匹配的难题"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/garmin_wearable.jpg"
+    },
+    {
+      "id": "mobile_apple_laptop",
+      "name": "手机 / 平板 / 笔记本 / Apple 全系",
+      "scale": "1.5万+ 手机平板 / 2万+ 笔记本",
+      "defaultTargetCount": 10000,
+      "summary": "先去 GSMArena、EveryMac、NotebookCheck 拉全球大盘及所有 A 编号/EMC 编码，再去中关村、工信部进网许可与酷安补齐国产机、运营商版与二线游戏本。",
+      "missingCnBrands": "机械革命、神舟、雷神、七彩虹隐星、华为/荣耀/iQOO/真我国行高配及运营商定制版",
+      "primarySites": [
+        {
+          "id": "gsmarena",
+          "name": "GSMArena",
+          "url": "https://www.gsmarena.com/",
+          "dim": "global_db",
+          "roleLabel": "全球手机/平板大站",
+          "scope": "12,000+ 全球历代手机与平板全量参数",
+          "fields": [
+            "品牌型号",
+            "处理器芯片",
+            "内存/容量版本",
+            "内部代号",
+            "发布日期"
+          ],
+          "crawlMode": "按品牌归档全页抓取",
+          "status": "已接通",
+          "tip": "全网最全手机/平板参数大库，全球机型一次性拉齐"
+        },
+        {
+          "id": "everymac",
+          "name": "EveryMac",
+          "url": "https://everymac.com/",
+          "dim": "brand_archive",
+          "roleLabel": "Apple 全历史大站",
+          "scope": "全系 MacBook / iMac / iPad / iPhone（含 A 编号/EMC）",
+          "fields": [
+            "A 编号/Model ID",
+            "EMC 编号",
+            "M1~M4 芯片",
+            "内存/硬盘全配置",
+            "年代区分"
+          ],
+          "crawlMode": "按 Mac / iPad / iPhone 产品线全抓",
+          "status": "可直爬",
+          "tip": "严防把 2020 M1 与 2024 M3、或 8G 与 16G 混成同一价格"
+        },
+        {
+          "id": "notebookcheck",
+          "name": "NotebookCheck 笔记本大库",
+          "url": "https://www.notebookcheck.net/",
+          "dim": "global_db",
+          "roleLabel": "全球笔记本库",
+          "scope": "20,000+ 全球轻薄本/游戏本/工作站型号与模具库",
+          "fields": [
+            "完整子型号",
+            "CPU/显卡功耗",
+            "屏幕分辨率/Hz",
+            "内存可否扩展"
+          ],
+          "crawlMode": "按系列搜索目录批量拉取",
+          "status": "可直爬",
+          "tip": "解决同一台笔记本配 4060 满血与残血、高分屏与普屏差价巨大的问题"
+        },
+        {
+          "id": "kimovil",
+          "name": "Kimovil",
+          "url": "https://www.kimovil.com/",
+          "dim": "global_db",
+          "roleLabel": "安卓版本对照库",
+          "scope": "6,000+ 智能手机全球版/国行/印版对照",
+          "fields": [
+            "具体版本代码",
+            "国行/国际版差异",
+            "RAM/ROM组合"
+          ],
+          "crawlMode": "按品牌列表分页抓取",
+          "status": "可直爬",
+          "tip": "快速对照海外版与国行机型对应名"
+        },
+        {
+          "id": "nanoreview",
+          "name": "NanoReview 芯片与机型库",
+          "url": "https://nanoreview.net/",
+          "dim": "bench_alias",
+          "roleLabel": "芯片梯度排行库",
+          "scope": "手机/笔记本处理器梯度与历代主流机型参数对照",
+          "fields": [
+            "机型名",
+            "SoC/CPU 芯片",
+            "同代性能梯度"
+          ],
+          "crawlMode": "批量抓手机与笔记本排行清单",
+          "status": "可直爬",
+          "tip": "方便按处理器世代做同档走量兜底分桶"
+        },
+        {
+          "id": "apple_support_specs",
+          "name": "Apple 官方技术规格归档",
+          "url": "https://support.apple.com/zh-cn/specs",
+          "dim": "brand_archive",
+          "roleLabel": "苹果国行官档",
+          "scope": "苹果全历史官方中文型号名、芯片与接口规格",
+          "fields": [
+            "国行标准中文名",
+            "发布年",
+            "官方标准配置"
+          ],
+          "crawlMode": "采集 Apple 官方 Specs 列表",
+          "status": "可直爬",
+          "tip": "核对国行官方标准命名，避免翻新与官换版混淆"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_phone_nb",
+          "name": "中关村在线 ZOL 手机/笔记本库",
+          "url": "https://detail.zol.com.cn/cell_phone/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产型号主补",
+          "scope": "15,000+ 国产手机、机械革命/神舟/雷神笔记本全系",
+          "fields": [
+            "国行具体子型号",
+            "内存容量组合",
+            "首发价",
+            "屏幕规格"
+          ],
+          "crawlMode": "分别遍历手机与笔记本类目页",
+          "status": "已接通",
+          "tip": "补齐机械革命旷世/极光、神舟战神、华为/荣耀国内专属机型"
+        },
+        {
+          "id": "tenaa_miit",
+          "name": "工信部电信设备进网许可库 (TENAA)",
+          "url": "https://jwxk.miit.gov.cn/",
+          "dim": "gov_registry",
+          "roleLabel": "国内进网底库",
+          "scope": "全量国行正规进网手机/平板内部代号与证件照",
+          "fields": [
+            "进网代号(如 24117RK2CC)",
+            "品牌",
+            "核准内存规格",
+            "证件图"
+          ],
+          "crawlMode": "按品牌/年份检索核准列表",
+          "status": "需适配",
+          "tip": "准确核对二手卖家只拍关于本机里的硬件编码对应哪款手机"
+        },
+        {
+          "id": "coolapk_db",
+          "name": "酷安数码产品库",
+          "url": "https://www.coolapk.com/",
+          "dim": "bench_alias",
+          "roleLabel": "国产极客俗称库",
+          "scope": "3,000+ 国产手机/平板别名、热门配置后缀",
+          "fields": [
+            "机型正名",
+            "玩家俗称",
+            "常见故障通病"
+          ],
+          "crawlMode": "按数码库排行榜分页抓取",
+          "status": "需适配",
+          "tip": "把玩家嘴里的俗称与正规进网型号关联起来，减少闲鱼搜漏"
+        },
+        {
+          "id": "pconline_nb",
+          "name": "太平洋笔记本参数库",
+          "url": "https://product.pconline.com.cn/notebook/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产笔记本补充",
+          "scope": "9,000+ 国内笔记本细分配置后缀（酷睿版/锐龙版/独显版）",
+          "fields": [
+            "模具序列号",
+            "CPU/显卡组合",
+            "国内参考价"
+          ],
+          "crawlMode": "按品牌笔记本目录分页拉取",
+          "status": "已接通",
+          "tip": "解决同一款 ThinkBook 或拯救者下面十几个配置编号区分难题"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/mobile_apple_laptop.jpg"
+    },
+    {
+      "id": "pc_diy",
+      "name": "电脑 DIY 硬件（显卡 / CPU / 主板 / 固态 / 电源）",
+      "scale": "2万+ 板卡芯片型号",
+      "defaultTargetCount": 10000,
+      "summary": "所有芯片/显卡非公版全库看 TechPowerUp、PCPartPicker 与 Intel/AMD 官档；国内特有的七彩虹、铭瑄、盈通、致态及 D 系列特供卡去中关村与京东自营补齐。",
+      "missingCnBrands": "七彩虹 iGame/战斧、铭瑄、盈通、影驰、耕升、致态、光威、金百达及 RTX 4090D/5090D 中国特供卡",
+      "primarySites": [
+        {
+          "id": "techpowerup",
+          "name": "TechPowerUp GPU/CPU/SSD DB",
+          "url": "https://www.techpowerup.com/gpu-specs/",
+          "dim": "global_db",
+          "roleLabel": "全球硬件权威大站",
+          "scope": "15,000+ 显卡芯片与全球各厂非公版完整库",
+          "fields": [
+            "核心芯片(如 RTX 4060)",
+            "AIC品牌与系列名",
+            "显存位宽",
+            "接口/功耗",
+            "发布价"
+          ],
+          "crawlMode": "按芯片组+厂商分页全抓",
+          "status": "可直爬",
+          "tip": "一网打尽全系 GPU/CPU/SSD 芯片基准与一二线 AIC 系列分层"
+        },
+        {
+          "id": "pcpartpicker",
+          "name": "PCPartPicker 全量硬件库",
+          "url": "https://pcpartpicker.com/products/",
+          "dim": "global_db",
+          "roleLabel": "全品类装机库",
+          "scope": "10,000+ CPU/主板/内存/固态/电源/机箱",
+          "fields": [
+            "型号",
+            "芯片组/接口(AM5/DDR5/PCIe4)",
+            "容量频率",
+            "散热尺寸"
+          ],
+          "crawlMode": "按8大硬件分栏批量拉取",
+          "status": "需适配",
+          "tip": "装机大盘标准化命名与版本区分的海外全集"
+        },
+        {
+          "id": "cpu_world",
+          "name": "CPU-World",
+          "url": "https://www.cpu-world.com/",
+          "dim": "gov_registry",
+          "roleLabel": "处理器编码全库",
+          "scope": "5,000+ Intel / AMD 盒装/散片/ES/QS 步进编码",
+          "fields": [
+            "S-Spec / OPN 编码",
+            "主频核心",
+            "步进区分"
+          ],
+          "crawlMode": "按代际树批量采集",
+          "status": "可直爬",
+          "tip": "严防把测试版 ES/QS 散片处理器混成正式版高价收"
+        },
+        {
+          "id": "cybenetics_psu",
+          "name": "Cybenetics 电源认证库",
+          "url": "https://www.cybenetics.com/",
+          "dim": "bench_alias",
+          "roleLabel": "电源认证权威库",
+          "scope": "2,500+ 全球 ATX 3.0 / SFX 电源认证与噪声全库",
+          "fields": [
+            "电源品牌型号",
+            "额定瓦数",
+            "ATX版本与模组线",
+            "效率认证"
+          ],
+          "crawlMode": "拉取认证电源清单页",
+          "status": "可直爬",
+          "tip": "防止把老款非 ATX 3.0 电源与新款直连 12V-2x6 电源混淆"
+        },
+        {
+          "id": "passmark_hw",
+          "name": "PassMark 硬件天梯全库",
+          "url": "https://www.cpubenchmark.net/",
+          "dim": "bench_alias",
+          "roleLabel": "跑分天梯全集",
+          "scope": "4,500+ 桌面与工作站 CPU/GPU 全部冷门型号索引",
+          "fields": [
+            "硬件全称",
+            "基准跑分",
+            "TDP功耗",
+            "接口插槽"
+          ],
+          "crawlMode": "直接采集全量跑分总表",
+          "status": "可直爬",
+          "tip": "覆盖极多拆机 OEM/至强 E5/工作站冷门型号"
+        },
+        {
+          "id": "intel_amd_ark",
+          "name": "Intel ARK / AMD 官方规格库",
+          "url": "https://www.intel.cn/content/www/cn/zh/ark.html",
+          "dim": "brand_archive",
+          "roleLabel": "芯片原厂官档",
+          "scope": "Intel / AMD 全代际官方处理器、核显与主板芯片组规范",
+          "fields": [
+            "官方型号",
+            "订购代号",
+            "发布季度",
+            "官方建议价"
+          ],
+          "crawlMode": "按处理器家族目录抓取",
+          "status": "可直爬",
+          "tip": "区分带核显与 F 版无核显、带 K 与不带 K 的官方基础参数"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_diy",
+          "name": "中关村在线 ZOL 硬件库",
+          "url": "https://detail.zol.com.cn/vga/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产板卡主补",
+          "scope": "8,000+ 国产显卡/主板/内存/国产固态型号",
+          "fields": [
+            "七彩虹/铭瑄/盈通等型号",
+            "显存/容量",
+            "国内媒体价"
+          ],
+          "crawlMode": "按显卡/主板/内存/SSD类目分抓",
+          "status": "已接通",
+          "tip": "补全海外库抓不到的国产主板显卡与长江存储颗粒固态型号"
+        },
+        {
+          "id": "pconline_diy",
+          "name": "太平洋产品库 DIY 目录",
+          "url": "https://product.pconline.com.cn/vga/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内交叉补漏",
+          "scope": "6,000+ 国内装机硬件型号",
+          "fields": [
+            "非公系列前缀(如 Ultra/ADOC/金属大师)",
+            "发售年份"
+          ],
+          "crawlMode": "按品牌目录翻页采集",
+          "status": "可直爬",
+          "tip": "区分同芯片组下旗舰非公与二线丐版，套不同倍率"
+        },
+        {
+          "id": "jd_diy",
+          "name": "京东自营板卡与存储目录",
+          "url": "https://list.jd.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "中国特供款首发",
+          "scope": "3,000+ 国内特供卡(D系列)/国产内存固态条",
+          "fields": [
+            "新品型号",
+            "官方定位档位",
+            "日常自营新机价"
+          ],
+          "crawlMode": "按自营分类抓型号与标价",
+          "status": "需适配",
+          "tip": "补抓 RTX 4090D/5090D 等中国特供型号及最新款国产 DDR5 内存条"
+        },
+        {
+          "id": "expreview_diy",
+          "name": "超能网天梯与硬件库",
+          "url": "https://www.expreview.com/",
+          "dim": "bench_alias",
+          "roleLabel": "国内发烧硬件库",
+          "scope": "国内电源/显卡/散热器天梯榜与国内渠道专供系列",
+          "fields": [
+            "国内硬件名",
+            "用料/供电方案",
+            "实测天梯档位"
+          ],
+          "crawlMode": "采集天梯榜与硬件评测目录",
+          "status": "可直爬",
+          "tip": "补充国内装机圈高频谈论的电源瓦数/电容方案与散热器型号"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/pc_diy.jpg"
+    },
+    {
+      "id": "camera_audio",
+      "name": "相机 / 镜头 / 无人机与 Hi-Fi 音频",
+      "scale": "5,000+ 影像 / 3,000+ 耳机",
+      "defaultTargetCount": 5000,
+      "summary": "相机机身/原厂镜头从 DPReview、LensDB 与 DJI 官档全量提取；国产品牌自动对焦镜头（唯卓仕/铭匠）、无人机套机与国砖耳机靠中关村、无忌与耳机大家坛补全。",
+      "missingCnBrands": "唯卓仕、铭匠、老蛙、永诺、七工匠、大疆 DJI、影石 Insta360、水月雨、飞傲",
+      "primarySites": [
+        {
+          "id": "dpreview",
+          "name": "DPReview 器材全库",
+          "url": "https://www.dpreview.com/products",
+          "dim": "global_db",
+          "roleLabel": "全球相机大站",
+          "scope": "3,500+ 历代数码相机/微单/单反与镜头",
+          "fields": [
+            "品牌机身型号",
+            "画幅",
+            "卡口",
+            "上市年份与代际"
+          ],
+          "crawlMode": "按品牌相机与镜头分栏抓取",
+          "status": "可直爬",
+          "tip": "理清索尼/佳能/富士/尼康历代机身（如 A7M2/M3/M4）不混价"
+        },
+        {
+          "id": "lensdb",
+          "name": "LensDB 镜头全库",
+          "url": "https://lens-db.com/",
+          "dim": "global_db",
+          "roleLabel": "全卡口镜头库",
+          "scope": "4,500+ 各卡口原厂与适马/腾龙/蔡司副厂镜头",
+          "fields": [
+            "焦段与恒定光圈",
+            "一代/二代后缀",
+            "支持卡口(E/RF/Z/XF)"
+          ],
+          "crawlMode": "按品牌与卡口分页爬取",
+          "status": "可直爬",
+          "tip": "区分同焦段一代与二代、防抖版与无防抖版"
+        },
+        {
+          "id": "cameradecision",
+          "name": "Camera Decision 参数对比库",
+          "url": "https://cameradecision.com/",
+          "dim": "bench_alias",
+          "roleLabel": "机型代际对照",
+          "scope": "1,200+ 微单/卡片机/单反同档换代比较表",
+          "fields": [
+            "机身型号",
+            "传感器代数",
+            "对焦能力/连拍",
+            "同级替代款"
+          ],
+          "crawlMode": "按品牌机型列表抓取参数",
+          "status": "可直爬",
+          "tip": "帮助确认停产老微单的同规格兜底参考档"
+        },
+        {
+          "id": "squiglink_hifi",
+          "name": "Squiglink / Hangout 音频库",
+          "url": "https://graph.hangout.audio/",
+          "dim": "global_db",
+          "roleLabel": "Hi-Fi 耳机全库",
+          "scope": "3,000+ 头戴/入耳式 Hi-Fi 耳机与耳放型号",
+          "fields": [
+            "品牌型号",
+            "单元类型(动圈/平板/静电)",
+            "频响版本"
+          ],
+          "crawlMode": "直接拉取站点公开型号索引文件",
+          "status": "可直爬",
+          "tip": "国内外 Hi-Fi 发烧耳机覆盖极高，连小众工作室型号都有"
+        },
+        {
+          "id": "dji_archive",
+          "name": "DJI 大疆官方支持全系归档",
+          "url": "https://www.dji.com/cn/support/product",
+          "dim": "brand_archive",
+          "roleLabel": "无人机官档",
+          "scope": "大疆 Mavic/Air/Mini/Osmo/RS 稳定器全历史型号与遥控器对应",
+          "fields": [
+            "产品全名",
+            "标准版/畅飞套装",
+            "适配遥控器型号(RC/RC-N1)"
+          ],
+          "crawlMode": "拉取官方支持产品页目录",
+          "status": "可直爬",
+          "tip": "彻底区分带屏遥控畅飞套装与普通单机，价差上千元"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_camera",
+          "name": "中关村在线 ZOL 影像与音频库",
+          "url": "https://detail.zol.com.cn/digital_camera/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产镜头/无人机补漏",
+          "scope": "3,500+ 大疆/影石/国产副厂镜头/国砖型号",
+          "fields": [
+            "国行套装区分(单机/套机/畅飞)",
+            "镜头卡口",
+            "首发价"
+          ],
+          "crawlMode": "按微单/镜头/无人机/耳机分别翻页",
+          "status": "已接通",
+          "tip": "补齐唯卓仕、铭匠、老蛙国产镜头与影石 Insta360 套装后缀"
+        },
+        {
+          "id": "xitek_camera",
+          "name": "色影无忌器材库",
+          "url": "https://product.xitek.com/",
+          "dim": "bench_alias",
+          "roleLabel": "影像俗称库",
+          "scope": "4,000+ 国内摄影圈常见镜头、闪光灯与中文俗称",
+          "fields": [
+            "器材正名",
+            "圈内俗称(如 小白兔/痰盂)",
+            "版本差异"
+          ],
+          "crawlMode": "按品牌镜头目录批量抓",
+          "status": "可直爬",
+          "tip": "把玩家圈内的中文俗称映射到标准型号，闲鱼搜价不漏单"
+        },
+        {
+          "id": "pconline_camera",
+          "name": "太平洋摄影器材库",
+          "url": "https://product.pconline.com.cn/dc/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内老相机补充",
+          "scope": "5,000+ 国内 CCD 卡片机、老便携长焦机全历史型号",
+          "fields": [
+            "CCD 老型号",
+            "上市年份",
+            "像素与镜头倍变"
+          ],
+          "crawlMode": "按历史停产年份翻页采集",
+          "status": "已接通",
+          "tip": "针对闲鱼爆火的复古 CCD 相机抓齐索尼/佳能/富士老卡片机型号"
+        },
+        {
+          "id": "erji_hifi_wiki",
+          "name": "耳机大家坛 / 国砖型号百科",
+          "url": "https://www.erji.net/",
+          "dim": "bench_alias",
+          "roleLabel": "国砖音频俗称库",
+          "scope": "飞傲/山灵/海贝/凯音/水月雨国砖播放器与塞子型号",
+          "fields": [
+            "国砖/耳塞型号",
+            "DAC 芯片",
+            "版本后缀(Ti/铜版/限量)"
+          ],
+          "crawlMode": "按品牌讨论区索引归档型号表",
+          "status": "需适配",
+          "tip": "识别同型号钛合金版、纯音版与标准版的巨大二手价差"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/camera_audio.jpg"
+    },
+    {
+      "id": "peripherals",
+      "name": "电竞外设（鼠标 / 磁轴键盘 / 游戏耳机 / 手柄）",
+      "scale": "4,000+ 外设型号",
+      "defaultTargetCount": 3000,
+      "summary": "国外 Wooting/罗技/雷蛇模具、键盘和手柄延迟看 EloShapes、Keeb-Finder 和 Gamepadla；国内 VGN/ATK/迈从/狼蛛磁轴键鼠去中关村、值得买与外设天下补齐。",
+      "missingCnBrands": "VGN、ATK、迈从 MCHOSE、黑爵、狼蛛、达尔优、雷柏、漫步者、飞智及国产磁轴/3950模具款",
+      "primarySites": [
+        {
+          "id": "eloshapes",
+          "name": "EloShapes 鼠标模具库",
+          "url": "https://www.eloshapes.com/",
+          "dim": "global_db",
+          "roleLabel": "全量鼠标库",
+          "scope": "1,200+ 全球主流与国产品牌游戏鼠标型号",
+          "fields": [
+            "鼠标型号",
+            "传感器(3395/3950)",
+            "连接方式/回报率",
+            "重量与尺寸"
+          ],
+          "crawlMode": "直接采集全部鼠标对比数据",
+          "status": "可直爬",
+          "tip": "目前已收录大量国内大厂卷王鼠标，一键区分 Pro/Max/Ultra 版"
+        },
+        {
+          "id": "rtings_periph",
+          "name": "RTINGS 外设参数表",
+          "url": "https://www.rtings.com/",
+          "dim": "bench_alias",
+          "roleLabel": "外设实测库",
+          "scope": "1,000+ 游戏键盘、鼠标与游戏耳机实测数据",
+          "fields": [
+            "产品型号",
+            "是否磁轴/热插拔",
+            "无线延迟/8K支持",
+            "版本区分"
+          ],
+          "crawlMode": "分别拉取鼠标/键盘/耳机工具表",
+          "status": "可直爬",
+          "tip": "区分罗技 GPW 一代/二代/三代及雷蛇炼狱蝰蛇细分子款"
+        },
+        {
+          "id": "prosettings",
+          "name": "ProSettings 职业外设榜",
+          "url": "https://prosettings.net/",
+          "dim": "bench_alias",
+          "roleLabel": "高周转刚需榜",
+          "scope": "职业哥正在用的高保值外设清单（外设硬通货雷达）",
+          "fields": [
+            "热门硬通货型号",
+            "选手使用率",
+            "对应版本"
+          ],
+          "crawlMode": "抓鼠标/键盘/耳机排行榜全表",
+          "status": "可直爬",
+          "tip": "直接锁定闲鱼最容易卖爆、周转最快的几百款高需求外设"
+        },
+        {
+          "id": "keeb_finder",
+          "name": "Keeb-Finder 机械/磁轴键盘库",
+          "url": "https://keeb-finder.com/keyboards",
+          "dim": "global_db",
+          "roleLabel": "全球客制化键盘库",
+          "scope": "2,000+ 全球量产及客制化机械/Hall Effect 磁轴键盘",
+          "fields": [
+            "键盘型号",
+            "配列(60%/75%/98%)",
+            "轴体类型",
+            "三模连接"
+          ],
+          "crawlMode": "按筛选列表分页抓取全部键盘",
+          "status": "可直爬",
+          "tip": "补齐 Wooting、Keychron、NuPhy、Rainy75 等海外与海淘热点款"
+        },
+        {
+          "id": "gamepadla",
+          "name": "Gamepadla 手柄延迟与型号库",
+          "url": "https://gamepadla.com/",
+          "dim": "bench_alias",
+          "roleLabel": "游戏手柄大库",
+          "scope": "500+ 微软/索尼/八位堂/飞智/盖世小鸡游戏手柄库",
+          "fields": [
+            "手柄型号",
+            "霍尔摇杆/微动版",
+            "无线延迟实测",
+            "兼容平台"
+          ],
+          "crawlMode": "提取全部实测手柄列表",
+          "status": "可直爬",
+          "tip": "针对国产游戏手柄快速区分机械按键版与普通导电胶版"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_mice_kb",
+          "name": "中关村在线 ZOL 键鼠外设库",
+          "url": "https://detail.zol.com.cn/mice/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产键鼠主补",
+          "scope": "3,000+ 国内热销机械键盘、磁轴、国产无线鼠标",
+          "fields": [
+            "型号",
+            "轴体/传感器版本",
+            "三模/单模区分",
+            "国内上市价"
+          ],
+          "crawlMode": "按鼠标/键盘/耳机目录抓取",
+          "status": "已接通",
+          "tip": "补齐狼蛛 F75/F99、迈从、黑爵、雷柏等高频国产走量外设"
+        },
+        {
+          "id": "smzdm_wiki",
+          "name": "什么值得买商品百科",
+          "url": "https://www.smzdm.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产新款百科",
+          "scope": "国内高性价比键鼠与小众外设最新细分版",
+          "fields": [
+            "具体配置版本(如 8K接收器版)",
+            "电池容量",
+            "常见到手新机价"
+          ],
+          "crawlMode": "按外设分类抓百科词条与好价底价",
+          "status": "需适配",
+          "tip": "防呆用：顺便拿到新机大促好价，防止二手收货价高于全新大促价"
+        },
+        {
+          "id": "inwaishe_cn",
+          "name": "外设天下评测与型号库",
+          "url": "https://www.inwaishe.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内垂类评测库",
+          "scope": "VGN/ATK/魔咖/腹灵/维咖等国产外设细分版全记录",
+          "fields": [
+            "具体型号后缀",
+            "主控/传感器",
+            "轴体名称"
+          ],
+          "crawlMode": "按品牌新品专题页面提取型号树",
+          "status": "可直爬",
+          "tip": "补全电商页面上标题简称对应的具体出厂版本"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/peripherals.jpg"
+    },
+    {
+      "id": "gaming_console",
+      "name": "游戏主机 / 掌机 / VR 与复古电玩全库",
+      "scale": "5万+ 游戏卡带与主机 SKU",
+      "defaultTargetCount": 5000,
+      "summary": "Switch/PS5/Xbox/Steam Deck 与卡带盘抓 PriceCharting 与 ConsoleVariations 全限定版本，VR 头显看 VR-Compare；国行过审版本、掌机中文别名靠 ZOL 与版号目录补齐。",
+      "missingCnBrands": "腾讯国行 Switch 续航/OLED 版、PS5 国行光驱/Pro 版、PICO 4 Ultra、雷鸟/XREAL AR 眼镜及中文盒装卡带区别",
+      "primarySites": [
+        {
+          "id": "pricecharting",
+          "name": "PriceCharting 主机与卡带全库",
+          "url": "https://www.pricecharting.com/",
+          "dim": "global_db",
+          "roleLabel": "全球主机卡带库",
+          "scope": "50,000+ PS/Switch/Xbox/复古主机、手柄与实体游戏盘",
+          "fields": [
+            "平台",
+            "标准型号/游戏名",
+            "裸卡/盒说全/全新",
+            "海外成交基准"
+          ],
+          "crawlMode": "按主机世代分列表全量下载",
+          "status": "可直爬",
+          "tip": "一秒拉齐历代游戏主机、Joy-Con 配色以及所有实体卡带版本"
+        },
+        {
+          "id": "consolevariations",
+          "name": "ConsoleVariations 全部限定机型号库",
+          "url": "https://consolevariations.com/",
+          "dim": "brand_archive",
+          "roleLabel": "限定版档案库",
+          "scope": "10,000+ 全球游戏主机限定配色、联动同捆机编码",
+          "fields": [
+            "主型号",
+            "限定同捆名称(如 王国之泪/塞尔达)",
+            "发售地区"
+          ],
+          "crawlMode": "按任天堂/索尼/微软/世嘉条目抓取",
+          "status": "可直爬",
+          "tip": "限定版掌机溢价极高，必须跟普通红蓝续航版拆开核价"
+        },
+        {
+          "id": "mobygames",
+          "name": "MobyGames 全平台游戏目录",
+          "url": "https://www.mobygames.com/",
+          "dim": "global_db",
+          "roleLabel": "全球电玩目录",
+          "scope": "200,000+ 全历史主机/PC/掌机游戏与年度版/终极版目录",
+          "fields": [
+            "游戏正名",
+            "对应主机平台",
+            "中文版/日版/美版发售年"
+          ],
+          "crawlMode": "按热门主机平台分页导出清单",
+          "status": "可直爬",
+          "tip": "核对实体卡带全收集清单，不漏经典老作品"
+        },
+        {
+          "id": "vr_compare",
+          "name": "VR-Compare 全球 VR/AR 头显全库",
+          "url": "https://vr-compare.com/",
+          "dim": "global_db",
+          "roleLabel": "全球 VR/AR 库",
+          "scope": "200+ Quest / PS VR2 / PICO / Valve Index / AR 眼镜全部型号",
+          "fields": [
+            "头显型号",
+            "单眼分辨率/光学(Pancake)",
+            "容量(128G/512G)"
+          ],
+          "crawlMode": "抓取站点全量头显参数对比表",
+          "status": "可直爬",
+          "tip": "严格区分配有菲涅尔透镜的老款（Quest 2）和 Pancake 新款（Quest 3/3S）"
+        },
+        {
+          "id": "ifixit_ids",
+          "name": "iFixit 拆机硬件型号编号库",
+          "url": "https://www.ifixit.com/Device/Game_Console",
+          "dim": "gov_registry",
+          "roleLabel": "官方外壳编号库",
+          "scope": "主机/掌机背面印刷编号与主板修订代际对照",
+          "fields": [
+            "背壳型号编码(如 HAC-001/HEG-001/CFI-2000)",
+            "版本号区分"
+          ],
+          "crawlMode": "拉取游戏主机设备编号页",
+          "status": "可直爬",
+          "tip": "闲鱼卖家拍主机背面铭牌即可准确识别初版硬破、续航版或轻薄版"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_console_vr",
+          "name": "中关村在线掌机 / VR / AR 库",
+          "url": "https://detail.zol.com.cn/game_machine/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内头显掌机主补",
+          "scope": "PICO / XREAL / 雷鸟 / Rokid / 国产开源掌机全系",
+          "fields": [
+            "国产品牌型号",
+            "容量/套装版本",
+            "国内首发价"
+          ],
+          "crawlMode": "按游戏机与 VR 设备目录分页抓",
+          "status": "已接通",
+          "tip": "补齐国行 PICO、XREAL Air 系列和周哥/奥丁等国产开源掌机"
+        },
+        {
+          "id": "cn_game_approval",
+          "name": "国行版号与游戏机过审目录",
+          "url": "https://www.nppa.gov.cn/",
+          "dim": "gov_registry",
+          "roleLabel": "国行过审底库",
+          "scope": "全部国行版 Switch / PS5 过审实体游戏与国行硬件清单",
+          "fields": [
+            "过审正名",
+            "国行版本标注",
+            "版号日期"
+          ],
+          "crawlMode": "按进口/国产游戏审批名单提取主机类目",
+          "status": "需适配",
+          "tip": "明确区分国行锁定卡带与港版/日版通用卡带（防退货纠纷）"
+        },
+        {
+          "id": "jump_switch_cn",
+          "name": "Jump / 电玩卡带中文俗称库",
+          "url": "https://switch520.com/",
+          "dim": "bench_alias",
+          "roleLabel": "中文俗称与区服对照",
+          "scope": "全量 Switch / PS5 游戏中文俗称、全区中文语言对照表",
+          "fields": [
+            "英文原名",
+            "国内俗称(如 野炊/大乱斗)",
+            "日版/港版含不含中文"
+          ],
+          "crawlMode": "整理中文游戏译名与卡带区服映射表",
+          "status": "可直爬",
+          "tip": "防止买家拍日版卡带发现没中文导致售后扯皮"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/gaming_console.jpg"
+    },
+    {
+      "id": "network_nas_office",
+      "name": "路由网络 / NAS 存储 / 投影仪与办公设备",
+      "scale": "1.2万+ 网络与办公设备",
+      "defaultTargetCount": 5000,
+      "summary": "路由器看 TechInfoDepot 与 OpenWrt 硬件全库掌握芯片方案，投影仪去 ProjectorCentral，群晖威联通直扫官网；小米/中兴/极米/坚果国行型号由中关村、太平洋与恩山补全。",
+      "missingCnBrands": "小米/红米路由、中兴巡天/晴天、极米、坚果、当贝、极空间、绿联 NAS 及运营商定制光猫",
+      "primarySites": [
+        {
+          "id": "techinfodepot",
+          "name": "TechInfoDepot 路由器硬件全库",
+          "url": "https://techinfodepot.shoutwiki.com/",
+          "dim": "global_db",
+          "roleLabel": "全球网络硬件库",
+          "scope": "8,000+ 路由器、AP 与交换机全部硬件型号及无线芯片",
+          "fields": [
+            "型号/硬件版本(V1/V2)",
+            "Wi-Fi代际(5/6/7)",
+            "FCC ID",
+            "SoC 芯片方案"
+          ],
+          "crawlMode": "按 Wiki 厂商索引批量拉取型号表格",
+          "status": "可直爬",
+          "tip": "严防同型号 V1 高通芯片与 V2 缩水芯片混成同一个收货价"
+        },
+        {
+          "id": "openwrt_toh",
+          "name": "OpenWrt Table of Hardware 路由芯片库",
+          "url": "https://openwrt.org/toh/views/toh_available_16128",
+          "dim": "gov_registry",
+          "roleLabel": "路由硬件映射表",
+          "scope": "2,500+ 可刷机热门硬路由型号、闪存/内存大小清单",
+          "fields": [
+            "精确版本号",
+            "CPU/RAM/Flash",
+            "网口速率(千兆/2.5G)"
+          ],
+          "crawlMode": "直接导出全表结构化数据",
+          "status": "可直爬",
+          "tip": "闲鱼极客玩家最爱买的可折腾硬路由（华硕/网件/红米等）一目了然"
+        },
+        {
+          "id": "projectorcentral",
+          "name": "ProjectorCentral 投影仪全量参数库",
+          "url": "https://www.projectorcentral.com/projectors.cfm",
+          "dim": "global_db",
+          "roleLabel": "全球投影大站",
+          "scope": "10,000+ 爱普生/明基/索尼家用及商用投影仪全历史型号",
+          "fields": [
+            "投影型号",
+            "光源(灯泡/LED/三色激光)",
+            "真实流明/DMD芯片尺寸"
+          ],
+          "crawlMode": "按品牌+光源分页批量采集",
+          "status": "可直爬",
+          "tip": "防止把 0.23 寸抖 1080P 和 0.47 寸真芯片、单色和三色激光混定价"
+        },
+        {
+          "id": "synology_qnap_archive",
+          "name": "Synology / QNAP 群晖威联通官档",
+          "url": "https://www.synology.com/zh-cn/support/download",
+          "dim": "brand_archive",
+          "roleLabel": "NAS 全系归档",
+          "scope": "群晖 DS/RS 与威联通 TS 全历代盘位/型号规格库",
+          "fields": [
+            "盘位(2盘/4盘)",
+            "型号后缀(+/Play/Value)",
+            "x86或ARM架构"
+          ],
+          "crawlMode": "拉取官方支持中心机型列表",
+          "status": "可直爬",
+          "tip": "区分带 + 号（可玩 Docker/虚拟机）与普通 J 系列入门款"
+        },
+        {
+          "id": "printershowcase",
+          "name": "PrinterShowcase 打印机参数库",
+          "url": "https://www.printershowcase.com/",
+          "dim": "global_db",
+          "roleLabel": "全球办公设备库",
+          "scope": "2,000+ 惠普/佳能/爱普生/兄弟激光/喷墨连供一体机型号",
+          "fields": [
+            "型号",
+            "黑彩/双面/无线功能",
+            "对应耗材/硒鼓编码"
+          ],
+          "crawlMode": "按打印类型和品牌采集型号",
+          "status": "可直爬",
+          "tip": "识别办公废旧打印机是否支持无线打单与对应原装硒鼓型号"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_network_proj",
+          "name": "中关村在线网络与投影产品库",
+          "url": "https://detail.zol.com.cn/wireless_router/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内网络投影主补",
+          "scope": "4,500+ 极米/坚果/当贝投影、极空间/绿联 NAS、中兴小米路由",
+          "fields": [
+            "国行型号",
+            "CVIA 亮度与内存",
+            "盘位与首发价"
+          ],
+          "crawlMode": "按路由器/NAS/投影仪分别翻页",
+          "status": "已接通",
+          "tip": "补齐国内大热的极空间 Z4Pro、绿联 DXP、当贝/极米全历史型号"
+        },
+        {
+          "id": "pconline_office",
+          "name": "太平洋办公与投影产品库",
+          "url": "https://product.pconline.com.cn/projector/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内办公交叉补充",
+          "scope": "3,000+ 国内投影仪、打印机与扫描仪在售及停产型号",
+          "fields": [
+            "精确型号后缀(如 New/Pro/Play)",
+            "上市时间"
+          ],
+          "crawlMode": "按分类分页补齐年份和后缀",
+          "status": "可直爬",
+          "tip": "区分极米 Z6X 第一代至第五代完全相同的外形和不同的配置"
+        },
+        {
+          "id": "right_cn_router",
+          "name": "恩山无线论坛国产路由方案库",
+          "url": "https://www.right.com.cn/forum/",
+          "dim": "bench_alias",
+          "roleLabel": "国产硬件配置俗称库",
+          "scope": "小米/红米/中兴/京东云/运营商光猫热门硬路由型号与刷机对照",
+          "fields": [
+            "路由型号",
+            "CPU/内存方案",
+            "能否带机/免拆刷机"
+          ],
+          "crawlMode": "整理各专区固定索引机型汇总表",
+          "status": "需适配",
+          "tip": "直接锁定高溢价的热门路由器批次版本（例如某批次高通版）"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/network_nas_office.jpg"
+    },
+    {
+      "id": "appliances",
+      "name": "家电 / 扫地机 / 咖啡机 / 个护小家电",
+      "scale": "4,000+ 标品型号",
+      "defaultTargetCount": 3000,
+      "summary": "国外型号与戴森/咖啡机看官方归档、価格.com 和 Vacuum Wars；国内石头、科沃斯、云鲸、追觅的水箱版/上下水版后缀去中关村家电与国家能效备案库抓全。",
+      "missingCnBrands": "科沃斯、云鲸、追觅、石头、米家、徕芬、柏翠、格米莱及国内专属上下水/基站后缀",
+      "primarySites": [
+        {
+          "id": "dyson_roborock_archive",
+          "name": "品牌官方全系支持归档",
+          "url": "https://www.dyson.com/support",
+          "dim": "brand_archive",
+          "roleLabel": "官方全系归档",
+          "scope": "戴森/石头/iRobot 历代主机型号与配件对应表",
+          "fields": [
+            "完整型号(如 V8/V12/HT01/HD15)",
+            "海外/国行版本",
+            "标准配件清单"
+          ],
+          "crawlMode": "采集官方支持页面的机器型号树",
+          "status": "可直爬",
+          "tip": "严防把老款 V8 Slim 和新款 V12、或吹风机老款和新款混在一起定价"
+        },
+        {
+          "id": "kakaku_appliances",
+          "name": "価格.com 家电目录",
+          "url": "https://kakaku.com/kaden/",
+          "dim": "global_db",
+          "roleLabel": "日亚/国际家电库",
+          "scope": "日本及国际市场常见电吹风、咖啡机、净化器全系型号",
+          "fields": [
+            "日版型号",
+            "发布日期",
+            "电压版本"
+          ],
+          "crawlMode": "按小家电大类分页抓",
+          "status": "已接通",
+          "tip": "避免买进日本 100V 电压版本混成国内 220V 价格算"
+        },
+        {
+          "id": "vacuumwars",
+          "name": "Vacuum Wars 扫地机与吸尘器实测表",
+          "url": "https://vacuumwars.com/",
+          "dim": "bench_alias",
+          "roleLabel": "清洁家电实测库",
+          "scope": "500+ 石头/追觅/科沃斯/戴森全球版扫地机吸尘器对照",
+          "fields": [
+            "英文营销名",
+            "吸力Pa/拖布抬升特性",
+            "是否自集尘/热烘"
+          ],
+          "crawlMode": "采集实测榜单和设备参数页",
+          "status": "可直爬",
+          "tip": "对应海外版 S8 Pro Ultra 与国内版型号名称的映射关系"
+        },
+        {
+          "id": "espressocoffeeguide",
+          "name": "EspressoCoffeeGuide 咖啡机型号库",
+          "url": "https://www.espressocoffeeguide.com/",
+          "dim": "global_db",
+          "roleLabel": "咖啡机全球大库",
+          "scope": "1,000+ 德龙/铂富/La Marzocco/迈拓意式半自动及磨豆机",
+          "fields": [
+            "咖啡机型号",
+            "锅炉类型(单锅炉/双加热/E61)",
+            "电压区域"
+          ],
+          "crawlMode": "按品牌目录采集标准机头与型号",
+          "status": "可直爬",
+          "tip": "咖啡机在二手市场高周转高利润，型号编码微小差异价差数千元"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "zol_appliances",
+          "name": "中关村在线 ZOL 家电库",
+          "url": "https://detail.zol.com.cn/cleaner/",
+          "dim": "cn_fallback",
+          "roleLabel": "国行家电主补",
+          "scope": "4,000+ 国行扫拖机、空气净化器、吹风机、洗地机",
+          "fields": [
+            "国行型号",
+            "水箱版/上下水版后缀",
+            "国内发售价"
+          ],
+          "crawlMode": "按扫地机/净化器/吹风机类目翻页",
+          "status": "已接通",
+          "tip": "专门抓齐科沃斯、云鲸、追觅、石头等国行主流走量标品"
+        },
+        {
+          "id": "energylabel_cn",
+          "name": "中国能效标识备案库",
+          "url": "https://www.energylabel.com.cn/",
+          "dim": "gov_registry",
+          "roleLabel": "官方备案底库",
+          "scope": "全量国行冰洗空/净化器/热水器正规备案型号",
+          "fields": [
+            "规格型号全称",
+            "能效等级",
+            "生产厂家"
+          ],
+          "crawlMode": "按品牌检索备案清单",
+          "status": "需适配",
+          "tip": "遇到贴牌小家电或线下专供型号时查真身用"
+        },
+        {
+          "id": "jd_appliances",
+          "name": "京东自营家电参数库",
+          "url": "https://list.jd.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内迭代后缀库",
+          "scope": "追觅 S10/S20/X30/X40 系列几十个渠道专供版区分",
+          "fields": [
+            "完整产品标题编码",
+            "基站功能(热水洗/剪毛滚刷)",
+            "自营价"
+          ],
+          "crawlMode": "按旗舰店类目提取最新细分款",
+          "status": "需适配",
+          "tip": "区分国产扫拖机每年几十个微调马甲款（如 Pro / Ultra / 增强版 / 焕新版）"
+        },
+        {
+          "id": "smzdm_appliances",
+          "name": "什么值得买家电好价百科",
+          "url": "https://www.smzdm.com/fenlei/jiayongdianqi/",
+          "dim": "bench_alias",
+          "roleLabel": "国补底价参考",
+          "scope": "国内各大小家电历史最低国补价与全新到手底价记录",
+          "fields": [
+            "产品型号",
+            "全新实付底价",
+            "国行渠道差异"
+          ],
+          "crawlMode": "抓商品百科标签及历史低价摘要",
+          "status": "需适配",
+          "tip": "防止把国补后只要 1,200 的全新小家电按 1,400 当二手货收"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/appliances.jpg"
+    },
+    {
+      "id": "watch_luxury",
+      "name": "名表 / 二奢箱包与珠宝编码库",
+      "scale": "10万+ Ref 与奢品编码",
+      "defaultTargetCount": 5000,
+      "summary": "高货值非标品不能靠综合二手站猜：机械表去 WatchBase/Chrono24 抓全 Ref，G-Shock 去 ShockBase；国内玩家中文俗称（水鬼/鹦鹉螺）与奢品年码靠腕表之家、得物与名表通补齐。",
+      "missingCnBrands": "腕表中文俗称与 Ref 映射、海鸥/飞亚达国表型号、得物国内限定表款与二奢中文俗称（麻将包/邮差包/凯旋门）",
+      "primarySites": [
+        {
+          "id": "watchbase",
+          "name": "WatchBase 名表 Ref 全库",
+          "url": "https://watchbase.com/",
+          "dim": "global_db",
+          "roleLabel": "全球名表大站",
+          "scope": "40,000+ 瑞士/日本机械表官方 Ref 编号（含老款/停产款）",
+          "fields": [
+            "官方 Ref 编码",
+            "机芯型号",
+            "表径材质",
+            "生产年份"
+          ],
+          "crawlMode": "按品牌系列层级树全量抓取",
+          "status": "可直爬",
+          "tip": "确保浪琴/欧米茄/劳力士/卡西欧每一个 Ref 编号与机芯材质精确对应"
+        },
+        {
+          "id": "chrono24_ref",
+          "name": "Chrono24 全球表款参考库",
+          "url": "https://www.chrono24.com/",
+          "dim": "global_db",
+          "roleLabel": "全球腕表目录",
+          "scope": "50,000+ 在售与复古机械表完整 Ref 目录与国际行情范围",
+          "fields": [
+            "官方 Ref",
+            "表盘配色/刻度",
+            "单表与全套附件差异"
+          ],
+          "crawlMode": "按品牌参考编号目录分层抓",
+          "status": "需适配",
+          "tip": "补齐 WatchBase 未覆盖的小众瑞士复古表与周年纪念版 Ref"
+        },
+        {
+          "id": "watchcharts_ref",
+          "name": "WatchCharts 腕表型号指数库",
+          "url": "https://watchcharts.com/watches",
+          "dim": "bench_alias",
+          "roleLabel": "腕表二级行情库",
+          "scope": "15,000+ 热门瑞表与日表型号保值率走势与流通热度",
+          "fields": [
+            "参考 Ref",
+            "二级市场流动性",
+            "公价对比"
+          ],
+          "crawlMode": "采集热门品牌索引与型号表",
+          "status": "可直爬",
+          "tip": "迅速识别哪些腕表 Ref 在二级市场好卖不压货"
+        },
+        {
+          "id": "shockbase_casio",
+          "name": "ShockBase 卡西欧 G-Shock 全历史库",
+          "url": "https://shockbase.org/",
+          "dim": "brand_archive",
+          "roleLabel": "G-Shock 全量库",
+          "scope": "5,000+ 卡西欧 G-Shock 从 1983 至今全部小方块/农家橡树/泥王编码",
+          "fields": [
+            "完整后缀(如 DW-5600E-1V)",
+            "机芯模块号",
+            "发售年份",
+            "联名标记"
+          ],
+          "crawlMode": "直接采集全部模型与模块编号表",
+          "status": "可直爬",
+          "tip": "卡西欧仅末尾几个字母和颜色不同价格能差五倍，一网抓齐零差错"
+        },
+        {
+          "id": "fashionphile_codes",
+          "name": "Fashionphile / 二奢年码与型号库",
+          "url": "https://www.fashionphile.com/shop",
+          "dim": "gov_registry",
+          "roleLabel": "二奢型号/年份码库",
+          "scope": "LV/Chanel/Hermes/Gucci 全历代热门包款型号编码与年代刻印",
+          "fields": [
+            "官方包款型号/年份码(M/U/B刻或芯片)",
+            "尺寸(Mini/小号/中号)",
+            "五金颜色"
+          ],
+          "crawlMode": "按奢品品牌及包型尺寸结构抓标题规范",
+          "status": "需适配",
+          "tip": "严格把尺寸（20cm/25cm）、皮质（鱼子酱/小羊皮）与芯片款拆分"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "xbiao_cn",
+          "name": "腕表之家中文库",
+          "url": "https://www.xbiao.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "腕表中文补漏",
+          "scope": "50,000+ 腕表中文名、俗称、国内公价与表款图库",
+          "fields": [
+            "中文型号/俗称",
+            "官方 Ref",
+            "国内公价"
+          ],
+          "crawlMode": "按品牌分页抓并与 WatchBase Ref 对齐",
+          "status": "可直爬",
+          "tip": "补全国内玩家习惯搜的中文外号（黑水鬼/可乐圈/名匠八针月相）"
+        },
+        {
+          "id": "dewu_luxury",
+          "name": "得物奢品与腕表百科",
+          "url": "https://www.dewu.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内二奢流行库",
+          "scope": "国内年轻群体高频交易的西铁城/天梭/浪琴及入门奢包标准货号",
+          "fields": [
+            "官方货号",
+            "国行/专柜配色",
+            "国内发售原价"
+          ],
+          "crawlMode": "按腕表/箱包频道匹配标准 SKU",
+          "status": "需适配",
+          "tip": "海外站常漏的天梭小美人、浪琴康卡斯国行专供盘面靠这里补全"
+        },
+        {
+          "id": "watchtimes_alias",
+          "name": "名表通中文俗称对照库",
+          "url": "https://www.ctime.com/",
+          "dim": "bench_alias",
+          "roleLabel": "中文表圈俗称映射",
+          "scope": "国内外经典表款与海鸥/北京/上海等国表历代编号梳理",
+          "fields": [
+            "中文别名",
+            "标准编号",
+            "停产年份"
+          ],
+          "crawlMode": "整理品牌图鉴索引页别名对照",
+          "status": "可直爬",
+          "tip": "把海鸥 1963 复刻版、汉密尔顿卡其野战等别名对应到精准型号"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/watch_luxury.jpg"
+    },
+    {
+      "id": "music_outdoor_tools",
+      "name": "乐器音频 / 骑行户外 / 电动工具全系库",
+      "scale": "6万+ 乐器、整车与工具型号",
+      "defaultTargetCount": 5000,
+      "summary": "电吉他/合成器抓 Reverb，公路山地整车与车架几何抓 99 Spokes，Shimano/Makita/DeWalt 看原厂编码归档；国产电吉他/瑞豹喜德盛自行车/东成大有工具靠国内垂类站补齐。",
+      "missingCnBrands": "恩雅、娜塔莎、魔耳、瑞豹 PARDUS、喜德盛、捷安特/美利达国内涂装版、东成、大有、威克士",
+      "primarySites": [
+        {
+          "id": "reverb_gear",
+          "name": "Reverb 乐器设备目录",
+          "url": "https://reverb.com/",
+          "dim": "global_db",
+          "roleLabel": "全球乐器大站",
+          "scope": "50,000+ 电吉他/合成器/声卡/效果器标准型号库",
+          "fields": [
+            "品牌型号",
+            "年份产地(美芬/日芬/墨芬)",
+            "拾音器配置"
+          ],
+          "crawlMode": "按乐器标准类目树采全量产品目录",
+          "status": "需适配",
+          "tip": "乐器产地不同价格差一倍，用标准型号库锁死产地前缀"
+        },
+        {
+          "id": "equipboard_gear",
+          "name": "Equipboard 乐手设备热门榜",
+          "url": "https://equipboard.com/",
+          "dim": "bench_alias",
+          "roleLabel": "热门器材雷达",
+          "scope": "10,000+ 全球乐手高频使用的声卡、话筒、效果器单块型号",
+          "fields": [
+            "热门型号",
+            "所属品类",
+            "常见俗称"
+          ],
+          "crawlMode": "按分类高赞器材清单全量拉取",
+          "status": "可直爬",
+          "tip": "雅马哈 UR/福克斯特/森海塞尔话筒等闲鱼极高周转器材一览无余"
+        },
+        {
+          "id": "spokes_99",
+          "name": "99 Spokes 全球自行车型号全库",
+          "url": "https://99spokes.com/",
+          "dim": "global_db",
+          "roleLabel": "全球整车大站",
+          "scope": "50,000+ 闪电/崔克/梅花/佳能戴尔全历年公路车与山地车型号",
+          "fields": [
+            "年份+品牌+型号(如 Tarmac SL7 Comp)",
+            "套件等级(105/UT/DA)",
+            "车架材质"
+          ],
+          "crawlMode": "按年份与品牌全量拉取车型目录",
+          "status": "可直爬",
+          "tip": "骑行二手极贵，用年份和套件版本把 105 油碟和机械碟彻底分开"
+        },
+        {
+          "id": "shimano_sram_archive",
+          "name": "Shimano / SRAM 官方零件编码归档",
+          "url": "https://bike.shimano.com/en-US/home.html",
+          "dim": "brand_archive",
+          "roleLabel": "套件编码官档",
+          "scope": "全系手变/后拨/功率计/牙盘官方型号（如 ST-R7170/FC-R8100）",
+          "fields": [
+            "官方零配件编号",
+            "速别(11速/12速)",
+            "电变/机械区分"
+          ],
+          "crawlMode": "采集官网零配件类目编码页",
+          "status": "可直爬",
+          "tip": "拆车套件买家只按 ST-R8170 这类料号搜，一抓一个准"
+        },
+        {
+          "id": "makita_dewalt_archive",
+          "name": "Makita / DeWalt / Bosch 工具型号官档",
+          "url": "https://www.makitatools.com/products",
+          "dim": "brand_archive",
+          "roleLabel": "工业工具官档",
+          "scope": "牧田/得伟/博世无刷起子、电锤、角磨机官方编码（18V/40V）",
+          "fields": [
+            "裸机编号(如 DTD173/DCD999)",
+            "电压平台",
+            "日规/美规区别"
+          ],
+          "crawlMode": "按工具分类提取官方规格清单",
+          "status": "可直爬",
+          "tip": "区分单裸机与带原装双电一充套装，防错爬假低价"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "guitarchina_audiobar",
+          "name": "吉他中国 / 音频应用中文器材库",
+          "url": "https://www.audiobar.cn/",
+          "dim": "cn_fallback",
+          "roleLabel": "中文乐器声卡补漏",
+          "scope": "国产吉他恩雅/娜塔莎、魔耳效果器与直播声卡中文全系列",
+          "fields": [
+            "国产品牌型号",
+            "电箱/面单/全单配置",
+            "国内参考价"
+          ],
+          "crawlMode": "按器材分类板块提取标准型号库",
+          "status": "可直爬",
+          "tip": "补齐闲鱼极常见的直播声卡（艾肯/雅马哈/RME）与国产琴型号"
+        },
+        {
+          "id": "biketo_cn",
+          "name": "美骑网 / 野途国内自行车型号库",
+          "url": "https://www.biketo.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国行整车补漏",
+          "scope": "捷安特(TCR/OCR/ATX)、美利达、瑞豹、喜德盛全历史国行型号",
+          "fields": [
+            "国行标准车型名",
+            "国行年份涂装",
+            "官价对比"
+          ],
+          "crawlMode": "按品牌车型库与发布资讯抓取目录",
+          "status": "可直爬",
+          "tip": "捷安特美利达和瑞豹有很多仅在中国大陆发售的型号涂装，海外库没有"
+        },
+        {
+          "id": "zkh_jd_tools",
+          "name": "京东工业 / 震坤行国产工具库",
+          "url": "https://www.zkh.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产电动工具补漏",
+          "scope": "东成、大有、威克士、世达等国产工业电动工具全系列编码",
+          "fields": [
+            "工业标准编号",
+            "电池平台(12V/20V)",
+            "标配参数"
+          ],
+          "crawlMode": "按电动工具品牌检索型号列表",
+          "status": "需适配",
+          "tip": "国内工地与DIY高周转硬通货工具全部补齐规范型号"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/music_outdoor_tools.jpg"
+    },
+    {
+      "id": "collectibles_sneakers",
+      "name": "球鞋潮玩 / 乐高模玩 / 卡牌官方货号库",
+      "scale": "10万+ SKU 与 Set 编号",
+      "defaultTargetCount": 5000,
+      "summary": "球鞋、乐高、手办和宝可梦卡牌彻底按官方唯一编号（货号 / Set 号 / 卡号）建库：抓 StockX、GOAT、BrickLink、MFC 与 TCGPlayer，再从得物与 Hpoi 补齐国内限定潮玩。",
+      "missingCnBrands": "泡泡玛特国内隐藏款、国内联名限定球鞋、万代/APEX 国产御模道机甲拼装与国内版卡牌",
+      "primarySites": [
+        {
+          "id": "stockx_sku",
+          "name": "StockX 官方球鞋潮玩货号库",
+          "url": "https://stockx.com/",
+          "dim": "global_db",
+          "roleLabel": "全球潮玩货号大站",
+          "scope": "50,000+ 球鞋、积木熊、潮牌官方英文唯一货号(SKU)",
+          "fields": [
+            "官方货号(如 DZ5485-612)",
+            "配色全名",
+            "发售价",
+            "发售日"
+          ],
+          "crawlMode": "按品牌货号批量补录",
+          "status": "需适配",
+          "tip": "按官方唯一货号爬价，防止联名款与普通配色混在一起算"
+        },
+        {
+          "id": "goat_sku",
+          "name": "GOAT 球鞋 SKU 全归档",
+          "url": "https://www.goat.com/",
+          "dim": "global_db",
+          "roleLabel": "全球球鞋补全库",
+          "scope": "40,000+ Nike/Jordan/Adidas/Salomon 复古及冷门配色货号",
+          "fields": [
+            "Style Code 货号",
+            "年份复刻版差异",
+            "GS大童与男码区别"
+          ],
+          "crawlMode": "按热门品牌货号索引采集",
+          "status": "需适配",
+          "tip": "把 GS 女码/大童码货号和男码正代货号严格区分，价差很大"
+        },
+        {
+          "id": "bricklink_lego",
+          "name": "BrickLink 乐高全历史 Set 与零件库",
+          "url": "https://www.bricklink.com/v2/main.page",
+          "dim": "brand_archive",
+          "roleLabel": "乐高全历史官库",
+          "scope": "20,000+ 乐高自 1949 年至今全套装 Set 编号、绝版年与人仔清单",
+          "fields": [
+            "Set 编号(如 42115/10294)",
+            "颗粒数",
+            "是否绝版",
+            "全新盒与散件区分"
+          ],
+          "crawlMode": "按年份与系列全量导出 Set 清单",
+          "status": "可直爬",
+          "tip": "乐高绝版款保值率极高，直接按 Set 五位数字编号精匹配"
+        },
+        {
+          "id": "mfc_figures",
+          "name": "MyFigureCollection 全球手办全库",
+          "url": "https://myfigurecollection.net/",
+          "dim": "global_db",
+          "roleLabel": "全球手办大模型库",
+          "scope": "100,000+ 日系手办、粘土人(GSC编号)、景品与限定版标准目录",
+          "fields": [
+            "JAN条码/GSC编号",
+            "厂商与比例(1/7·1/4)",
+            "初版/再版年份"
+          ],
+          "crawlMode": "按手办/粘土人编码索引分页抓",
+          "status": "可直爬",
+          "tip": "粘土人从 001 到 2500+ 每个编号一目了然，杜绝祖国版混入"
+        },
+        {
+          "id": "tcgplayer_cards",
+          "name": "TCGPlayer 宝可梦/游戏王卡牌库",
+          "url": "https://www.tcgplayer.com/",
+          "dim": "global_db",
+          "roleLabel": "全球集换式卡牌库",
+          "scope": "200,000+ 宝可梦/万智牌/游戏王卡片编号与稀有度全表",
+          "fields": [
+            "卡包编号与卡号",
+            "稀有度(SR/SAR/UR)",
+            "一刷/再版区别"
+          ],
+          "crawlMode": "按热门卡包目录导出卡片编号表",
+          "status": "可直爬",
+          "tip": "卡片靠左下角卡号区分几块钱平卡还是上千元 SAR 异画"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "dewu_db",
+          "name": "得物商品百科（国内限定与潮玩）",
+          "url": "https://www.dewu.com/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内潮玩货号库",
+          "scope": "国内限定球鞋、泡泡玛特(Molly/Labubu/Skullpanda)及盲盒完整货号",
+          "fields": [
+            "官方货号",
+            "常规款/隐藏款名称",
+            "国内发售原价"
+          ],
+          "crawlMode": "按品牌潮玩目录匹配抓取",
+          "status": "需适配",
+          "tip": "海外站抓不到的国内隐藏款、泡泡玛特与国潮球鞋全部靠这里补全"
+        },
+        {
+          "id": "hpoi_wiki",
+          "name": "Hpoi 手办维基中文库",
+          "url": "https://www.hpoi.net/",
+          "dim": "cn_fallback",
+          "roleLabel": "国产模玩中文库",
+          "scope": "80,000+ 手办/国产机甲拼装/国创模玩中文译名与日圆定价对照",
+          "fields": [
+            "中文译名与常用俗称",
+            "厂商与原型师",
+            "条形码与特典版区分"
+          ],
+          "crawlMode": "按热门日创/国创模型分类分页抓取",
+          "status": "可直爬",
+          "tip": "补齐闲鱼玩家常用的中文译名和含特典与无特典版本区别"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/collectibles_sneakers.jpg"
+    },
+    {
+      "id": "virtual_coupon_ranks",
+      "name": "虚拟票券 / 会员 / 远程服务销量榜",
+      "scale": "1万+ 虚拟热销与服务单品",
+      "defaultTargetCount": 2000,
+      "summary": "虚拟票券、影视会员、安卓刷机和 CAD/修图等远程技术服务不靠猜，直接切进淘宝销量排序榜、京东礼品卡/技术服务销量榜、闲鱼 110005/60002 热卖榜和 Steam 热销榜抄真实成交排序。",
+      "missingCnBrands": "淘宝个人代购小店餐饮电子券、京东自营礼品卡、闲鱼高频技术排障服务（消除虚拟化/刷机/CAD描图）及微信/支付宝直充低价卡",
+      "primarySites": [
+        {
+          "id": "tb_virt_food_rank",
+          "name": "淘宝 · 餐饮电子券销量榜",
+          "url": "https://s.taobao.com/search?q=%E9%A4%90%E9%A5%AE%E7%94%B5%E5%AD%90%E5%88%B8&sort=sale-desc",
+          "dim": "bench_alias",
+          "roleLabel": "平台细分类销量榜",
+          "scope": "淘宝餐饮电子券按月销量倒序直达榜（麦当劳/星巴克/肯德基/茶饮卡）",
+          "fields": [
+            "销量排行位置",
+            "核销券面规格",
+            "同行热卖售价",
+            "近30天付款人数"
+          ],
+          "crawlMode": "直达 sort=sale-desc 销量榜抓取前 200 款（需登录，遇验证码停手）",
+          "status": "需适配",
+          "tip": "不是泛泛看淘宝首页，直接看真实按销量排好序的虚拟餐饮券热卖榜抄定价"
+        },
+        {
+          "id": "tb_virt_vip_rank",
+          "name": "淘宝 · 影视会员与虚拟充值销量榜",
+          "url": "https://s.taobao.com/search?q=%E5%BD%B1%E8%A7%86%E4%BC%9A%E5%91%98%E5%85%85%E5%80%BC&sort=sale-desc",
+          "dim": "bench_alias",
+          "roleLabel": "平台细分类销量榜",
+          "scope": "腾讯/爱奇艺/优酷/百度网盘/QQ音乐虚拟充值按销量倒序榜",
+          "fields": [
+            "卡券月卡/年卡档位",
+            "付款人数",
+            "直充或卡密形式"
+          ],
+          "crawlMode": "按月卡/年卡/直充/兑换码条件过滤后采销量前排",
+          "status": "需适配",
+          "tip": "锁定市场真正在走量的月卡/季卡/年卡面额，别上没人买的冷门档位"
+        },
+        {
+          "id": "tb_virt_svc_rank",
+          "name": "淘宝 · 远程刷机 / CAD 描图服务销量榜",
+          "url": "https://s.taobao.com/search?q=%E8%BF%9C%E7%A8%8B%E5%88%B7%E6%9C%BA%E5%AE%89%E8%A3%85%E6%9C%8D%E5%8A%A1&sort=sale-desc",
+          "dim": "bench_alias",
+          "roleLabel": "技术服务销量榜",
+          "scope": "远程刷机、系统调试、CAD 描图与游戏排障按销量倒序直达榜",
+          "fields": [
+            "服务项目名称",
+            "标准交付报价",
+            "月成交单量",
+            "加急/复杂件加价标准"
+          ],
+          "crawlMode": "按远程刷机/CAD/虚拟化关键词切入销量榜",
+          "status": "需适配",
+          "tip": "专门用来找现成能录成 Skill 的技术服务与需赛马的 CAD 工作流售价锚点"
+        },
+        {
+          "id": "jd_virt_card_rank",
+          "name": "京东 · 电子礼品卡与虚拟卡券销量榜",
+          "url": "https://search.jd.com/Search?keyword=%E7%94%B5%E5%AD%90%E7%A4%BC%E5%93%81%E5%8D%A1%E5%88%B8&psort=3",
+          "dim": "bench_alias",
+          "roleLabel": "京东细分类销量榜",
+          "scope": "京东电子礼品卡、商超券、电影演出兑换券销量排序榜（psort=3）",
+          "fields": [
+            "卡券品牌与面值",
+            "累计评价数与销量位次",
+            "自营/旗舰店挂牌价"
+          ],
+          "crawlMode": "直达 psort=3 销量排序页抓前排爆款卡券",
+          "status": "需适配",
+          "tip": "核对大牌正规卡券官价底线与自营高频刚需面值"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "jd_virt_svc_rank",
+          "name": "京东 · 远程装机与数码技术服务销量榜",
+          "url": "https://search.jd.com/Search?keyword=%E8%BF%9C%E7%A8%8B%E8%A3%85%E6%9C%BA%E6%8A%80%E6%9C%AF%E6%9C%8D%E5%8A%A1&psort=3",
+          "dim": "cn_fallback",
+          "roleLabel": "京东服务销量榜",
+          "scope": "京东远程装系统、驱动修复、软件安装调试按销量排序（psort=3）",
+          "fields": [
+            "服务标准名",
+            "单次报价",
+            "好评与返单指标"
+          ],
+          "crawlMode": "抓取 psort=3 服务类目销量排行条目",
+          "status": "需适配",
+          "tip": "补充比闲鱼更规范的企业与远程电脑排障标准化定价样本"
+        },
+        {
+          "id": "xy_ticket_110005",
+          "name": "闲鱼 · 票务卡券热卖榜（类目 110005）",
+          "url": "https://www.goofish.com/search?q=%E9%A4%90%E9%A5%AE%E7%94%B5%E5%AD%90%E5%88%B8",
+          "dim": "cn_fallback",
+          "roleLabel": "闲鱼类目热卖榜",
+          "scope": "闲鱼 110005 票务卡券类目榜对应在售与已售爆款（已写采集器口径）",
+          "fields": [
+            "榜单排名",
+            "想要数与挂牌价",
+            "卖家主页与SKU归并"
+          ],
+          "crawlMode": "通过服务端巡航台与手机类目榜接口增量拉取",
+          "status": "已接通",
+          "tip": "对应闲鱼真实买家高频搜索与捡漏价位"
+        },
+        {
+          "id": "xy_game_60002",
+          "name": "闲鱼 · 游戏点卡与排障服务榜（类目 60002）",
+          "url": "https://www.goofish.com/search?q=%E6%B8%B8%E6%88%8F%E7%82%B9%E5%8D%A1%E6%8E%92%E9%9A%9C",
+          "dim": "cn_fallback",
+          "roleLabel": "闲鱼游戏服务榜",
+          "scope": "闲鱼 60002 类目热卖榜：三角洲排障、代练道具、点卡代充",
+          "fields": [
+            "热卖服务名",
+            "想要人数",
+            "主流跟卖区间"
+          ],
+          "crawlMode": "服务端抓取 60002 类目榜并同步新需求信号",
+          "status": "已接通",
+          "tip": "直接把榜单里暴涨的新游戏排障需求推给虚拟选品快速录 Skill 开卖"
+        },
+        {
+          "id": "steam_topselling_cn",
+          "name": "Steam 中国区热销与最热玩实时榜",
+          "url": "https://store.steampowered.com/charts/topselling/CN",
+          "dim": "global_db",
+          "roleLabel": "实时游戏热榜",
+          "scope": "Steam 国区官方前 100 热销游戏与在线峰值榜单（决定代购/排障热点）",
+          "fields": [
+            "实时排名",
+            "游戏标准名",
+            "Steam 国区售价与折扣"
+          ],
+          "crawlMode": "直连 Steam 公开榜单页每小时同步",
+          "status": "可直爬",
+          "tip": "哪款联机大作冲上热销前五，立刻就知道这周要上什么代买或排障服务"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/virtual_coupon_ranks.jpg"
+    },
+    {
+      "id": "ecommerce_bestseller_ranks",
+      "name": "平台实物数码 / 3C / 家电销量直达榜",
+      "scale": "1万+ 平台爆款实物排行",
+      "defaultTargetCount": 5000,
+      "summary": "不要只看首页大类：直接切入京东金榜、京东显示器/手机 15 日销量榜（sort_totalsales15_desc）、淘宝高刷屏/磁轴外设销量榜（sort=sale-desc）与海外 Amazon/価格.com 人气榜，精准抓出高周转爆款型号。",
+      "missingCnBrands": "京东金榜国货爆款后缀、淘宝白牌/卷王外设热销榜与什么值得买 24h 国补爆款型号",
+      "primarySites": [
+        {
+          "id": "jd_gold_rank",
+          "name": "京东金榜 · 数码 3C 综合热销总榜",
+          "url": "https://rank.jd.com/",
+          "dim": "bench_alias",
+          "roleLabel": "京东官方热销总榜",
+          "scope": "京东官方按销量、好评、复购加权的数码、显示器、手机、家电金榜TOP",
+          "fields": [
+            "金榜排名",
+            "标准品牌+型号",
+            "类目细分赛道",
+            "京东标价"
+          ],
+          "crawlMode": "按金榜 3C 数码与家电分榜拉取前 50 爆款型号",
+          "status": "需适配",
+          "tip": "锁定新机市场卖得最好的主力机型，这些机型 3~6 个月后必定成为闲鱼走量主力"
+        },
+        {
+          "id": "jd_lcd_sales_rank",
+          "name": "京东 · 显示器类目 15 日销量榜",
+          "url": "https://list.jd.com/list.html?cat=670,677,688&sort=sort_totalsales15_desc",
+          "dim": "bench_alias",
+          "roleLabel": "京东细分类销量榜",
+          "scope": "京东显示器类目（670,677,688）直接按近 15 日销量降序榜",
+          "fields": [
+            "销量排名",
+            "2K/4K/高刷规格",
+            "二线卷王品牌主力型号",
+            "全新售价底线"
+          ],
+          "crawlMode": "直达 sort_totalsales15_desc 列表前 10 页采爆款型号与全新底价",
+          "status": "需适配",
+          "tip": "既知道什么屏幕销量最大，又拿到全新促销底价防呆线"
+        },
+        {
+          "id": "jd_phone_sales_rank",
+          "name": "京东 · 手机类目 15 日销量榜",
+          "url": "https://list.jd.com/list.html?cat=9987,653,655&sort=sort_totalsales15_desc",
+          "dim": "bench_alias",
+          "roleLabel": "京东细分类销量榜",
+          "scope": "京东手机全品类（9987,653,655）近 15 日销量降序排行榜",
+          "fields": [
+            "畅销机型名",
+            "主力存储配置(256G/512G)",
+            "全新活动价"
+          ],
+          "crawlMode": "直达 sort_totalsales15_desc 列表抓前 100 热销配置",
+          "status": "需适配",
+          "tip": "快速看出哪几个存储容量版本卖得最火（例如 16+256 vs 16+512）"
+        },
+        {
+          "id": "tb_lcd_sales_rank",
+          "name": "淘宝 · 电竞显示器与高刷屏销量榜",
+          "url": "https://s.taobao.com/search?q=%E7%94%B5%E7%AB%9E%E6%98%BE%E7%A4%BA%E5%99%A8&sort=sale-desc",
+          "dim": "bench_alias",
+          "roleLabel": "淘宝细分类销量榜",
+          "scope": "淘宝/天猫电竞显示器按真实付款销量降序直达榜（sort=sale-desc）",
+          "fields": [
+            "爆款型号",
+            "月付款人数",
+            "刷新率与尺寸卖点",
+            "店铺标价"
+          ],
+          "crawlMode": "切至销量降序前 5 页抓取中小厂与旗舰店爆款",
+          "status": "需适配",
+          "tip": "补齐京东没有收录的小众国产高刷组装/贴牌爆款"
+        }
+      ],
+      "cnFallbackSites": [
+        {
+          "id": "tb_periph_sales_rank",
+          "name": "淘宝 · 磁轴键盘与三模鼠标销量榜",
+          "url": "https://s.taobao.com/search?q=%E7%A3%81%E8%BD%B4%E9%94%AE%E7%9B%98%E4%B8%89%E6%A8%A1%E9%BC%A0%E6%A0%87&sort=sale-desc",
+          "dim": "cn_fallback",
+          "roleLabel": "淘宝外设销量榜",
+          "scope": "淘宝外设按销量倒序榜（专盯 VGN/ATK/迈从/狼蛛新卷王外设）",
+          "fields": [
+            "外设热卖款",
+            "版本(Pro/Max)",
+            "付款人数",
+            "售价"
+          ],
+          "crawlMode": "抓取 sort=sale-desc 前排爆款外设清单",
+          "status": "需适配",
+          "tip": "国产磁轴键鼠迭代按月算，必须靠淘宝销量榜紧盯最新爆款"
+        },
+        {
+          "id": "amazon_bestsellers_3c",
+          "name": "Amazon Best Sellers · 全球电子热销榜",
+          "url": "https://www.amazon.com/Best-Sellers-Electronics/zgbs/electronics/",
+          "dim": "global_db",
+          "roleLabel": "海外销量榜总标杆",
+          "scope": "亚马逊全球消费电子、显示器、穿戴与耳机小时更新热销榜 TOP 100",
+          "fields": [
+            "BSR 排名",
+            "型号 SKU",
+            "海外热卖规格"
+          ],
+          "crawlMode": "按子分类抓 Best Sellers 前 100 型号（遇风控停手）",
+          "status": "需适配",
+          "tip": "用来提前发现即将在国内海淘/二手市场火起来的海外新品"
+        },
+        {
+          "id": "kakaku_lcd_rank",
+          "name": "価格.com · 日本显示器人气排名榜",
+          "url": "https://kakaku.com/pc/lcd-monitor/ranking_0085/",
+          "dim": "global_db",
+          "roleLabel": "日本热销型号榜",
+          "scope": "日本価格.com 显示器销量关注度排行榜 TOP 100",
+          "fields": [
+            "日系热门型号",
+            "最低新机参考",
+            "上市好评分"
+          ],
+          "crawlMode": "直连排名页面分页采集日系爆款型号",
+          "status": "已接通",
+          "tip": "对接 HardOff/BookOff 日本二手采购线时核对哪些型号最抢手"
+        },
+        {
+          "id": "smzdm_top_24h",
+          "name": "什么值得买 · 24 小时数码家电热度榜",
+          "url": "https://www.smzdm.com/top/",
+          "dim": "cn_fallback",
+          "roleLabel": "国内爆款热度榜",
+          "scope": "每日全网值友点值最高的数码 3C 与小家电真实好价爆款排行",
+          "fields": [
+            "热榜型号",
+            "全网实付好价",
+            "值率热度"
+          ],
+          "crawlMode": "直抓 24h 排行榜抓当天爆火的高性价比 3C 型号",
+          "status": "可直爬",
+          "tip": "天然防呆尺：值友疯狂抢购的型号=二手流通大，且能拿到全网全新真实低价"
+        }
+      ],
+      "coverImg": "/img/vertical-tracks/ecommerce_bestseller_ranks.jpg"
+    }
+  ]
+}

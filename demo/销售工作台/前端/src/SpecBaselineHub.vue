@@ -82,22 +82,26 @@
 
       <div class="slots-grid">
         <article v-for="s in categorySlots" :key="s.id" class="card slot-card" :class="s.status">
-          <div class="sc-top">
-            <div>
-              <span class="tag" :class="s.status === 'active_full' ? 'grn' : s.status === 'reserved_ready' ? 'acc' : ''">
-                {{ s.statusLabel }}
-              </span>
+          <div class="slot-cover">
+            <img :src="slotCover(s.id)" :alt="s.name" />
+            <div class="slot-scrim"></div>
+            <span class="slot-pill" :class="s.status === 'active_full' ? 'grn' : s.status === 'reserved_ready' ? 'acc' : ''">
+              {{ s.statusLabel }}
+            </span>
+            <span class="slot-scale">{{ s.modelScale }}</span>
+          </div>
+          <div class="sc-body">
+            <div class="sc-top">
               <h4>{{ s.name }}</h4>
+              <button v-if="s.status !== 'simple_keep'" class="btn sm" @click="openEditSlot(s)">配置坑位</button>
             </div>
-            <button v-if="s.status !== 'simple_keep'" class="btn sm" @click="openEditSlot(s)">配置坑位</button>
+            <div class="sc-meta"><span>垂类型号源：</span><span>{{ (s.verticalSources || []).join(' · ') }}</span></div>
+            <div class="sc-fields">
+              <span v-for="f in s.specFields" :key="f" class="f-chip">{{ f }}</span>
+            </div>
+            <div class="sc-rule"><b>分流与兜底：</b>{{ s.splitRule }}</div>
+            <div class="sc-sanity"><b>防呆拦截：</b>{{ s.sanityExample }}</div>
           </div>
-          <div class="sc-meta"><span>型号规模：</span><b>{{ s.modelScale }}</b></div>
-          <div class="sc-meta"><span>垂类型号源：</span><span>{{ (s.verticalSources || []).join(' · ') }}</span></div>
-          <div class="sc-fields">
-            <span v-for="f in s.specFields" :key="f" class="f-chip">{{ f }}</span>
-          </div>
-          <div class="sc-rule"><b>分流与兜底逻辑：</b>{{ s.splitRule }}</div>
-          <div class="sc-sanity"><b>防呆拦截示例：</b>{{ s.sanityExample }}</div>
         </article>
       </div>
     </section>
@@ -551,7 +555,16 @@ async function saveSlotEdit() {
   }
 }
 
-const goGallery = () => { location.hash = '#/selphys?p=' + encodeURIComponent('3C数码/显示器') }
+const slotCover = (id) => ({
+  monitor: '/img/cat-100/monitor_esports.jpg',
+  apple_mobile: '/img/cat-100/apple_iphone_ipad.jpg',
+  pc_diy: '/img/cat-100/gpu_desktop.jpg',
+  camera_wearable: '/img/cat-100/mirrorless_body.jpg',
+  peripherals: '/img/cat-100/hall_mech_keyboard.jpg',
+  simple_flat: '/img/cat-100/robot_vacuum.jpg',
+}[id] || '/img/cat-100/bestseller_radar_hot.jpg')
+
+const goGallery = () => { location.hash = '#/selphys?p=' + encodeURIComponent('显示器') }
 const goSources = () => { location.hash = '#/sources' }
 const goErrCase = () => { location.hash = '#/price-cleaning/SEL-2K240-ERR200' }
 const openInPriceClean = (name) => {
@@ -600,12 +613,18 @@ onMounted(loadOverview)
 
 .slot-sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .slot-sec-head h3 { margin: 0 0 4px; font-size: 20px; }
-.slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
-.slot-card { display: grid; gap: 9px; align-content: start; border-top: 4px solid var(--line); }
-.slot-card.active_full { border-top-color: var(--grn); }
-.slot-card.reserved_ready { border-top-color: var(--acc); }
-.sc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.sc-top h4 { margin: 6px 0 0; font-size: 18px; }
+.slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+.slot-card { padding: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); }
+.slot-cover { position: relative; aspect-ratio: 16 / 9; background: #141926; overflow: hidden; }
+.slot-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slot-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,24,.18) 0%, rgba(10,14,24,0) 45%, rgba(10,14,24,.78) 100%); pointer-events: none; }
+.slot-pill { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(15,23,42,.76); color: #f8fafc; font-size: 11.5px; font-weight: 700; }
+.slot-pill.grn { background: rgba(22,163,74,.88); }
+.slot-pill.acc { background: var(--acc); }
+.slot-scale { position: absolute; left: 12px; bottom: 9px; color: #f8fafc; font-size: 13px; font-weight: 700; }
+.sc-body { padding: 14px 16px 16px; display: grid; gap: 9px; align-content: start; }
+.sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sc-top h4 { margin: 0; font-size: 16.5px; }
 .sc-meta { font-size: 13px; color: var(--ink2); }
 .sc-meta span:first-child { color: var(--mute); }
 .sc-fields { display: flex; gap: 6px; flex-wrap: wrap; }

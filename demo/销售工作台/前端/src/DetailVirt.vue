@@ -2,7 +2,7 @@
   <div class="dpage">
     <div class="dbar">
       <button class="btn" @click="$emit('back')"><Icon name="back" />返回</button>
-      <span class="crumb">{{ p ? p.path.join(' › ') : '' }}</span><span style="margin-left: auto; display: flex; gap: 8px"><button class="btn pri" @click="goVirtNew">+ 新增虚拟商品</button><button class="btn" @click="openHelp(p?.kind === 'svc' ? 'service' : 'virtstock')"><Icon name="help" />怎么用</button><button class="btn" @click="openHelp('stages')">产品卡 8 步</button></span>
+      <span class="crumb">{{ p ? p.path.join(' › ') : '' }}</span><span style="margin-left: auto; display: flex; gap: 8px"><button class="btn pri" @click="goVirtNew">+ 新增虚拟商品</button><button class="btn" @click="openHelp(p?.kind === 'svc' ? 'service' : 'virtstock')"><Icon name="help" />怎么用</button></span>
     </div>
     <p v-if="err" class="errbox">{{ err }}</p>
     <div v-else-if="!p" class="muted" style="padding: 80px 0; text-align: center">读取中…</div>
@@ -17,9 +17,7 @@
           <div class="row1">
             <span class="badge-l" :class="lvl">{{ LV[lvl].icon }} {{ LV[lvl].text }}</span>
             <span class="tag dark">{{ p.kind === 'svc' ? '服务' : '虚拟商品' }}</span>
-            <span class="tag acc">{{ p.listing_type === 'follow' ? '跟卖型' : '路测型' }}</span>
             <span class="tag">{{ p.delivery_label }}</span>
-            <span class="tag" :class="LAW[p.compliance.lawyer].cls">律师：{{ LAW[p.compliance.lawyer].t }}</span>
           </div>
           <h1>{{ p.name }}</h1>
           <p class="codes">{{ p.code }}　{{ p.face }}　{{ p.platforms.join(' / ') }}　{{ p.region }}　有效期：{{ p.valid }}　负责人 {{ p.owner }}</p>
@@ -32,7 +30,7 @@
 
           <div class="facts">
             <div><span>售价</span><b>{{ p.price ? '¥' + money(p.price) : '待定' }}</b><small>进价 ¥{{ money(p.cost) }} · 底线 {{ p.floor_pct }}%</small> <button class="btn sm" @click="togglePr(p)">调价/改成本</button></div>
-            <div><span>单笔毛利</span><b>{{ p.price ? '¥' + profit(p) : '—' }}</b><small>已扣平台费和售后预留</small></div>
+            <div><span>单笔毛利（参考）</span><b>{{ p.price ? '¥' + profit(p) : '—' }}</b><small>已扣平台费和售后预留</small></div>
             <div v-if="prOpen" style="grid-column:1/-1;background:var(--soft);padding:10px;border-radius:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
               <label style="font-size:12px;display:grid;gap:3px">售价(¥)<input type="number" v-model.number="prForm.price" style="width:90px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 6px" /></label>
               <label style="font-size:12px;display:grid;gap:3px">进价(¥)<input type="number" v-model.number="prForm.cost" style="width:90px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 6px" /></label>
@@ -40,32 +38,102 @@
               <label v-if="prForm.cost && prForm.price < prForm.cost * prForm.floor_pct / 100" style="font-size:12px;display:grid;gap:3px;color:var(--red-ink)">低于底线原因<input type="text" v-model="prForm.override_reason" placeholder="必填原因(>=3字)" style="width:160px;height:32px;border:1px solid var(--red);border-radius:8px;padding:0 6px" /></label>
               <button class="btn pri sm" @click="saveVirtPricing(p)">确认直接生效</button>
             </div>
-            <div><span>{{ p.stock ? '库存' : p.capacity ? '本周产能' : '交付' }}</span><b>{{ p.stock ? p.stock.avail + ' 张' : p.capacity ? p.capacity.booked + '/' + p.capacity.week_limit : '实时' }}</b><small>{{ p.stock ? '提醒线 ' + p.stock.warn_at + ' 张' : '' }}</small></div>
+            <div><span>{{ p.stock ? '可用库存' : p.capacity ? '本周产能' : '交付' }}</span><b>{{ p.stock ? p.stock.avail + ' 张' : p.capacity ? p.capacity.booked + '/' + p.capacity.week_limit : '实时' }}</b><small>{{ p.stock ? '提醒线 ' + p.stock.warn_at + ' 张' : '' }}</small></div>
             <div><span>本周销量</span><b>{{ p.week_sales }} 单</b><small>退款率 {{ (p.refund_rate * 100).toFixed(1) }}%</small></div>
           </div>
         </div>
       </section>
 
-      <Fold v-model="extrasOpen" title="经营验收 · 交付条件 · 复盘" help="pe-stages">
-        <template #chips><span class="chip">五阶段提交/验收</span><span class="chip">票券交付条件</span><span class="chip">复盘与机会池</span><span class="chip">程序化交付</span></template>
-        <ProductExtras :p="p" />
-      </Fold>
-
-      <Fold v-model="more" data-tour="dt-fold" title="更多详情" help="p-more">
+      <Fold v-model="more" data-tour="dt-fold" title="算账与提成 · 同行参考 · 取得路径 · 周复盘（选填，不阻塞上架）" help="p-more">
         <template #chips>
           <span class="chip" :class="stockLvl">{{ p.stock ? '库存 ' + p.stock.avail + ' 张' : p.capacity ? '本周产能 ' + p.capacity.booked + '/' + p.capacity.week_limit : '实时交付' }}</span>
           <span class="chip" :class="p.refund_rate >= 0.1 ? 'red' : p.refund_rate >= 0.05 ? 'amb' : ''">退款率 {{ (p.refund_rate * 100).toFixed(1) }}%</span>
-          <span class="chip" :class="LAW[p.compliance.lawyer].cls">律师：{{ LAW[p.compliance.lawyer].t }}</span>
-          <span v-if="p.decision" class="chip">本周结论：{{ p.decision }}</span>
+          <span class="chip">单笔毛利 ¥{{ p.price ? profit(p) : '—' }}</span>
         </template>
         <div class="secs">
+          <!-- ===== 算账与提成（选填参考，不阻塞上架） ===== -->
+          <section id="money" class="card">
+            <h3>算账与提成<Q k="v-money" /> <small>单笔贡献 = 售价 − 进价 − 平台费 − 售后预留</small></h3>
+            <dl class="kv">
+              <dt>售价</dt><dd class="num">¥{{ p.price }}</dd><dt>进价</dt><dd class="num">− ¥{{ p.cost }}</dd>
+              <dt>平台费</dt><dd class="num">− ¥{{ (p.price * p.platform_fee_rate).toFixed(2) }}（{{ (p.platform_fee_rate * 100).toFixed(1) }}%）</dd><dt>售后预留</dt><dd class="num">− ¥{{ p.after_sale_reserve }}</dd>
+              <dt><b>单笔毛利</b></dt><dd class="num"><b>¥{{ profit(p) }}</b></dd>
+            </dl>
+            <h4 style="margin: 16px 0 8px">提成怎么分（参考）</h4>
+            <div class="tblwrap"><table class="tbl"><tr><th>谁</th><th>怎么算</th><th>这张卡</th></tr>
+              <tr><td>交付人</td><td>成交提成 {{ rate * 100 }}%（{{ p.kind === 'svc' ? '服务类' : '码券类' }}）</td><td class="num"><b>¥{{ (profit(p) * rate).toFixed(2) }} / 单</b></td></tr>
+              <tr><td>建卡人</td><td>上架后 6 个月内，毛利的 5%</td><td class="num"><b>¥{{ (profit(p) * 0.05).toFixed(2) }} / 单</b></td></tr></table></div>
+            <p class="muted" style="margin-top: 8px">本周 {{ p.week_sales }} 单 → 交付人合计约 ¥{{ (p.week_sales * profit(p) * rate).toFixed(0) }}。退款、纠纷会扣回该单提成。</p>
+          </section>
+
+          <!-- ===== 同行参考与需求信号 ===== -->
+          <section id="signals" class="card wide">
+            <h3>需求信号与同行在售<Q k="v-signals" /> <small>来源口径：{{ p.source_tag }}</small></h3>
+            <div class="sigs">
+              <div v-for="(v, k) in p.signals" :key="k" class="sig">
+                <b>{{ k }}</b>
+                <template v-if="v.sales"><p class="sn2">{{ v.sales.toLocaleString() }}<small> 销量</small></p><p>价格带 ¥{{ v.price_lo }}–{{ v.price_hi }}</p><p>卖家 {{ v.sellers }} 个 · 榜内第 {{ v.rank }}</p><p class="muted">截图日期 {{ v.date }}</p></template>
+                <p v-else class="muted" style="margin-top: 8px">暂无采集数据</p>
+              </div>
+            </div>
+            <h4 style="margin: 20px 0 8px">同行在售参考</h4>
+            <div v-if="p.peers.length" class="tblwrap"><table class="tbl"><tr><th>平台</th><th>店铺</th><th>价格</th><th>销量</th><th>链接</th></tr><tr v-for="x in p.peers" :key="x.url"><td>{{ x.platform }}</td><td>{{ x.shop }}</td><td class="num">¥{{ x.price }}</td><td class="num">{{ x.sales.toLocaleString() }}</td><td><a>查看链接</a></td></tr></table></div>
+            <p v-else class="muted">暂无录入同行链接，可直接按自主定价销售。</p>
+          </section>
+
+          <!-- ===== 取得路径 + 交付售后 ===== -->
+          <section id="delivery" class="card wide">
+            <h3>取得路径与售后<Q k="v-source" /></h3>
+            <div class="two">
+              <div><h4>取得路径</h4><dl class="kv" style="margin-top: 8px"><dt>主路径</dt><dd>{{ p.sourcing.main }}</dd><dt>备路径</dt><dd>{{ p.sourcing.backup }}</dd><dt>进价</dt><dd>¥{{ p.sourcing.cost }}</dd><dt>资格要求</dt><dd>{{ p.sourcing.qualify }}</dd><dt>额度频次</dt><dd>{{ p.sourcing.quota }}</dd></dl></div>
+              <div><h4>交付与售后</h4><dl class="kv" style="margin-top: 8px"><dt>话术</dt><dd>{{ p.notes.script }}</dd><dt>使用指引</dt><dd>{{ p.notes.guide }}</dd><dt>退改规则</dt><dd>{{ p.notes.refund }}</dd><dt>停止条件</dt><dd>{{ p.notes.stop }}</dd></dl></div>
+            </div>
+          </section>
+
+          <!-- ===== 周复盘（选填，不阻塞上架） ===== -->
+          <section id="review" class="card">
+            <h3>周复盘（选填）<Q k="v-review" /> <small>继续 · 扩大 · 调整 · 暂停 · 退出</small></h3>
+            <div v-if="p.review.length" class="tblwrap"><table class="tbl"><tr><th>周</th><th>销量</th><th>退款</th><th>成本变化</th></tr><tr v-for="r in p.review" :key="r.week"><td>{{ r.week }}</td><td class="num">{{ r.sales }}</td><td class="num">{{ r.refunds }}</td><td class="num">{{ r.cost_delta }}</td></tr></table></div>
+            <p v-else class="muted">还没上架或暂无历史周复盘数据，可先直接开卖。</p>
+          </section>
+        </div>
+      </Fold>
+
+      <div class="secs">
+        <!-- ===== 上架与交付状态 ===== -->
+        <ServiceFlow v-if="p.learn" :p="p" @changed="load" />
+        <section v-else id="stages" class="card wide">
+          <h3>上架与交付进度（4 步极速闭环）<small>{{ p.step >= 4 ? '已在售，正常接单交付' : '当天就能推完上架' }}</small></h3>
+          <IslandStepper3D
+            :steps="p.steps.map(st => ({
+              n: st.n,
+              title: st.title,
+              helpKey: 'v-' + st.n,
+              state: st.state === 'done' || (p.step >= 4 && st.n <= 4) ? 'done' : (st.state === 'cur' && p.step < 4 ? 'cur' : 'todo')
+            }))"
+          />
+          <div v-if="cur && p.step < 4" class="curstep">
+            <div class="cs-l">
+              <p class="muted">当前第 {{ cur.n }} / 4 步</p>
+              <h4>{{ cur.title }}</h4>
+              <dl class="kv" style="margin-top: 10px"><dt>怎么干</dt><dd>{{ cur.give }}</dd><dt>做好标志</dt><dd>{{ cur.done_when }}</dd></dl>
+            </div>
+            <div class="cs-r">
+              <div class="evf"><b>顺手记一笔（选填，不填也能点）</b>
+                <label v-for="f in EVID[p.step]" :key="f.k" class="f2">{{ f.k }}<input v-model="ev[f.k]" :placeholder="f.ph" /></label></div>
+              <button class="btn pri" @click="advance">{{ p.step === 3 ? '⚡ 确认立即上架开卖' : '下一步 →' }}</button>
+            </div>
+          </div>
+          <p v-else class="muted">已经在售，按当前交付方式正常发卡 / 执行即可。</p>
+          <div v-if="(p.evidence_log || []).length" class="evlog"><b>操作留痕</b><div v-for="(e, i) in p.evidence_log" :key="i" class="el"><span class="tag">记录</span>{{ e.who }} · {{ e.t }}：{{ Object.entries(e.data).map(([k, v]) => k + '＝' + v).join('；') }}</div></div>
+        </section>
 
         <!-- ===== 卡券库存 / 产能 ===== -->
-        <section id="stock" class="card">
-          <h3>{{ p.stock ? '卡券库存与台账' : p.delivery === 'topup' ? '代充货源' : '产能与交付' }}<Q :k="p.stock ? 'v-stock' : 'svc-queue'" /> <small v-if="p.stock">有卡券：卖一张少一张，每单发不同的码</small></h3>
+        <section id="stock" class="card wide">
+          <h3>{{ p.stock ? '卡券库存与补货' : p.delivery === 'topup' ? '代充货源' : '产能与交付' }}<Q :k="p.stock ? 'v-stock' : 'svc-queue'" /> <small v-if="p.stock">有卡券：卖一张少一张，每单发不同的码</small></h3>
           <template v-if="p.stock">
-            <div v-if="p.stock.avail <= p.stock.stop_at && p.step >= 8" class="banner red">卡券用完，已自动暂停上架；补货后恢复。</div>
-            <div v-else-if="p.stock.avail <= p.stock.warn_at && p.step >= 8" class="banner amb">低于提醒线 {{ p.stock.warn_at }} 张，快补货。</div>
+            <div v-if="p.stock.avail <= p.stock.stop_at && p.step >= 4" class="banner red">卡券用完，已自动暂停上架；补货后恢复。</div>
+            <div v-else-if="p.stock.avail <= p.stock.warn_at && p.step >= 4" class="banner amb">低于提醒线 {{ p.stock.warn_at }} 张，快补货。</div>
             <div class="bar" style="height: 18px; margin: 12px 0 8px">
               <i :style="{ width: seg(p.stock.avail) + '%', background: 'var(--grn)' }"></i><i :style="{ width: seg(p.stock.locked) + '%', background: 'var(--amb)' }"></i>
               <i :style="{ width: seg(p.stock.sold) + '%', background: 'var(--acc)' }"></i><i :style="{ width: seg(p.stock.void) + '%', background: 'var(--red)' }"></i>
@@ -90,104 +158,11 @@
               <div class="tblwrap"><table class="tbl"><tr><th>买家</th><th>时间 / 时效</th><th>进度</th><th>下一步</th></tr>
                 <tr v-for="q in p.capacity.queue" :key="q.id" :class="{ hit: ['new', 'accepted'].includes(q.state) && q.due_min <= 10 }">
                   <td>{{ q.buyer }}</td><td>{{ q.slot }}<br /><span class="muted">一小时时效：还剩 {{ q.due_min }} 分钟</span></td><td><span class="tag acc">{{ QS[q.state] }}</span></td>
-                  <td><template v-if="NEXT[q.state]"><Lock :ok="!locked" reason="先做完练习" @go="svc(q, NEXT[q.state][0])">{{ NEXT[q.state][1] }}</Lock> <button v-if="!['delivered', 'done', 'handoff'].includes(q.state)" class="btn sm" @click="svc(q, 'handoff')">转给同行</button></template><span v-else class="muted">{{ q.state === 'done' ? '已完成' : '已转同行' }}</span></td></tr>
+                  <td><template v-if="NEXT[q.state]"><Lock :ok="!locked" reason="" @go="svc(q, NEXT[q.state][0])">{{ NEXT[q.state][1] }}</Lock> <button v-if="!['delivered', 'done', 'handoff'].includes(q.state)" class="btn sm" @click="svc(q, 'handoff')">转给同行</button></template><span v-else class="muted">{{ q.state === 'done' ? '已完成' : '已转同行' }}</span></td></tr>
                 <tr v-if="!p.capacity.queue.length"><td colspan="4" class="muted">现在没有进行中的服务订单</td></tr></table></div>
             </template>
-            <dl v-if="p.points" class="kv" style="margin-top: 14px"><dt>协议版本</dt><dd>{{ p.points.agreement }}</dd><dt>参与账号</dt><dd>{{ p.points.accounts }} 个</dd><dt>月积分产出</dt><dd>{{ p.points.monthly.toLocaleString() }} 分</dd><dt>兑换比例</dt><dd>{{ p.points.ratio }}</dd><dt>退出规则</dt><dd>{{ p.points.exit_rule }}</dd></dl>
-            <p v-if="p.delivery === 'selfserve'" class="muted" style="margin-top: 10px">程序自助：买家拿到「预约码」，自己进预约页面填信息（预约页待程序员开发）。</p>
+            <p v-if="p.delivery === 'selfserve'" class="muted" style="margin-top: 10px">程序自助：买家拿到「预约码」，自己进预约页面填信息。</p>
           </template>
-        </section>
-
-
-        <!-- ===== 算账与提成 ===== -->
-        <section id="money" class="card">
-          <h3>算账与提成<Q k="v-money" /> <small>单笔贡献 = 售价 − 进价 − 平台费 − 售后预留</small></h3>
-          <dl class="kv">
-            <dt>售价</dt><dd class="num">¥{{ p.price }}</dd><dt>进价</dt><dd class="num">− ¥{{ p.cost }}</dd>
-            <dt>平台费</dt><dd class="num">− ¥{{ (p.price * p.platform_fee_rate).toFixed(2) }}（{{ (p.platform_fee_rate * 100).toFixed(1) }}%）</dd><dt>售后预留</dt><dd class="num">− ¥{{ p.after_sale_reserve }}</dd>
-            <dt><b>单笔毛利</b></dt><dd class="num"><b>¥{{ profit(p) }}</b></dd>
-          </dl>
-          <div class="gauge" style="margin-top: 22px">
-            <div class="track"><div class="z red" :style="{ left: 0, width: fz + '%' }"></div><div class="z grn" :style="{ left: fz + '%', width: (95.57 - fz) + '%' }"></div><div class="z amb" style="left: 95.57%; width: 4.43%"></div>
-              <div class="pt" :class="pl" :style="{ left: gx(pct) + '%' }">{{ pct }}</div></div>
-            <div class="ticks"><span style="left: 0">进价 100%</span><span :style="{ left: fz + '%' }">{{ p.floor_pct }}% 底线</span><span style="left: 95.57%">500%</span></div>
-          </div>
-          <p class="muted" style="margin-bottom: 10px">售价是进价的 {{ pct }}%：{{ pl === 'red' ? '低于 ' + p.floor_pct + '% 底线，要报预警（默认 130%；码券类利润薄，先按 105%，待负责人确认）' : pl === 'amb' ? '高于 500%，可以发，请确认没输错' : '在正常范围' }}</p>
-          <h4 style="margin: 16px 0 8px">提成怎么分（负责人已拍板）</h4>
-          <div class="tblwrap"><table class="tbl"><tr><th>谁</th><th>怎么算</th><th>这张卡</th></tr>
-            <tr><td>交付人</td><td>成交提成 {{ rate * 100 }}%（{{ p.kind === 'svc' ? '服务类' : '码券类' }}）</td><td class="num"><b>¥{{ (profit(p) * rate).toFixed(2) }} / 单</b></td></tr>
-            <tr><td>建卡人</td><td>上架后 6 个月内，毛利的 5%</td><td class="num"><b>¥{{ (profit(p) * 0.05).toFixed(2) }} / 单</b></td></tr>
-            <tr><td>上新奖</td><td>{{ p.listing_type === 'follow' ? '跟卖型：上架后 30 天内出首单' : '路测型：实测复现通过发一半，首单再发一半' }}</td><td class="num"><b>¥{{ p.listing_type === 'follow' ? 20 : 200 }}</b></td></tr></table></div>
-          <p class="muted" style="margin-top: 8px">本周 {{ p.week_sales }} 单 → 交付人合计约 ¥{{ (p.week_sales * profit(p) * rate).toFixed(0) }}，建卡人约 ¥{{ (p.week_sales * profit(p) * 0.05).toFixed(0) }}。退款、纠纷会扣回该单提成。</p>
-        </section>
-
-        <!-- ===== 需求信号 ===== -->
-        <section id="signals" class="card wide">
-          <h3>需求信号<Q k="v-signals" /> <small>来源口径：{{ p.source_tag }}；闲鱼 / 淘宝 / 京东三个榜，各带日期</small></h3>
-          <div class="sigs">
-            <div v-for="(v, k) in p.signals" :key="k" class="sig">
-              <b>{{ k }}</b>
-              <template v-if="v.sales"><p class="sn2">{{ v.sales.toLocaleString() }}<small> 销量</small></p><p>价格带 ¥{{ v.price_lo }}–{{ v.price_hi }}</p><p>卖家 {{ v.sellers }} 个 · 榜内第 {{ v.rank }}</p><p class="muted">截图日期 {{ v.date }}</p></template>
-              <p v-else class="muted" style="margin-top: 8px">无（这个平台没有这类商品）</p>
-            </div>
-          </div>
-          <h4 style="margin: 20px 0 8px">同行在售（{{ p.listing_type === 'follow' ? '跟卖证据' : '没有同行链接，只能走路测' }}）</h4>
-          <div v-if="p.peers.length" class="tblwrap"><table class="tbl"><tr><th>平台</th><th>店铺</th><th>价格</th><th>销量</th><th>链接</th></tr><tr v-for="x in p.peers" :key="x.url"><td>{{ x.platform }}</td><td>{{ x.shop }}</td><td class="num">¥{{ x.price }}</td><td class="num">{{ x.sales.toLocaleString() }}</td><td><a>查看链接</a></td></tr></table></div>
-          <p v-else class="banner amb">没有填有效的同行在售链接，程序强制走路测通道（8 步全走）。</p>
-        </section>
-
-        <!-- ===== 取得路径 + 交付售后 ===== -->
-        <section id="delivery" class="card wide">
-          <h3>取得路径与售后<Q k="v-source" /></h3>
-          <div class="two">
-            <div><h4>取得路径</h4><dl class="kv" style="margin-top: 8px"><dt>主路径</dt><dd>{{ p.sourcing.main }}</dd><dt>备路径</dt><dd>{{ p.sourcing.backup }}</dd><dt>进价</dt><dd>¥{{ p.sourcing.cost }}</dd><dt>资格要求</dt><dd>{{ p.sourcing.qualify }}</dd><dt>额度频次</dt><dd>{{ p.sourcing.quota }}</dd></dl></div>
-            <div><h4>交付与售后</h4><dl class="kv" style="margin-top: 8px"><dt>话术</dt><dd>{{ p.notes.script }}</dd><dt>使用指引</dt><dd>{{ p.notes.guide }}</dd><dt>退改规则</dt><dd>{{ p.notes.refund }}</dd><dt>停止条件</dt><dd>{{ p.notes.stop }}</dd></dl></div>
-          </div>
-        </section>
-
-        <!-- ===== 合规与律师 ===== -->
-        <section id="law" class="card">
-          <h3>合规与律师审核<Q k="v-law" /> <small>全量做，合规由律师统一审核</small></h3>
-          <p>合规等级 <span class="tag" :class="p.compliance.level === 'A' ? 'grn' : p.compliance.level === 'B' ? 'amb' : 'red'">{{ p.compliance.level }} 级</span></p>
-          <ol class="law">
-            <li :class="lawAt >= 0 ? 'on' : ''">未审</li><li :class="lawAt >= 1 ? 'on' : ''">审核中</li><li :class="lawAt >= 2 ? (p.compliance.lawyer === 'risk' ? 'risk' : 'on') : ''">已出意见</li>
-          </ol>
-          <p class="muted" style="margin-top: 12px">{{ p.compliance.note || '暂无备注。' }}</p>
-        </section>
-
-        <!-- ===== 周复盘 ===== -->
-        <section id="review" class="card">
-          <h3>周复盘<Q k="v-review" /> <small>继续 · 扩大 · 调整 · 暂停 · 退出</small></h3>
-          <div v-if="p.review.length" class="tblwrap"><table class="tbl"><tr><th>周</th><th>销量</th><th>退款</th><th>成本变化</th></tr><tr v-for="r in p.review" :key="r.week"><td>{{ r.week }}</td><td class="num">{{ r.sales }}</td><td class="num">{{ r.refunds }}</td><td class="num">{{ r.cost_delta }}</td></tr></table></div>
-          <p v-else class="muted">还没上架，没有复盘数据。</p>
-          <p style="margin-top: 12px">本周结论：<span class="tag" :class="{ 调整: 'amb', 暂停: 'red' }[p.decision] || 'grn'">{{ p.decision }}</span></p>
-        </section>
-        </div>
-      </Fold>
-
-      <div class="secs">
-        <!-- ===== 成熟度：8 步引导 ===== -->
-        <ServiceFlow v-if="p.learn" :p="p" @changed="load" />
-        <section v-else id="stages" class="card wide">
-          <h3>成熟度 <small>{{ p.listing_type === 'follow' ? '跟卖型：同行已经在卖，第 5、6 步免做，首单就是实测' : '路测型：没有同行在卖，8 步全走，实测和复现都通过才能上架' }}</small></h3>
-          <ol class="steps">
-            <li v-for="s in p.steps" :key="s.n" :class="s.state"><i>{{ s.state === 'done' ? '✓' : s.state === 'skip' ? '–' : s.n }}</i><span>{{ s.title }}<Q :k="'v-' + s.n" /></span></li>
-          </ol>
-          <div v-if="cur" class="curstep">
-            <div class="cs-l">
-              <p class="muted">现在在第 {{ cur.n }} 步</p>
-              <h4>{{ cur.title }}</h4>
-              <dl class="kv" style="margin-top: 10px"><dt>要交什么</dt><dd>{{ cur.give }}</dd><dt>完成标准</dt><dd>{{ cur.done_when }}</dd></dl>
-            </div>
-            <div class="cs-r">
-              <div v-if="p.step < 8" class="evf"><b>这一步要交的东西</b>
-                <label v-for="f in EVID[p.step]" :key="f.k" class="f2">{{ f.k }}<input v-model="ev[f.k]" :placeholder="f.ph" /></label></div>
-              <Lock v-if="p.step < 8" :ok="evOk.ok && !locked" :reason="locked ? '先做完练习' : evOk.why" @go="advance">{{ p.step === 7 ? '二审确认并直接上架' : '交上去，进入下一步' }}</Lock>
-              <p class="muted" style="margin-top: 8px">必填、格式服务端同样校验；缺的写「待核」，不要空着，也不要填 0。</p>
-            </div>
-          </div>
-          <p v-else class="muted">已经在售，每周做一次复盘。</p>
-          <div v-if="(p.evidence_log || []).length" class="evlog"><b>已交的证据</b><div v-for="(e, i) in p.evidence_log" :key="i" class="el"><span class="tag">第 {{ e.step }} 步</span>{{ e.who }} · {{ e.t }}：{{ Object.entries(e.data).map(([k, v]) => k + '＝' + v).join('；') }}</div></div>
         </section>
 
         <!-- ===== 发货与检查 ===== -->
@@ -204,11 +179,11 @@
             <tr v-for="o in p.orders" :key="o.id" :class="{ hit: o.status === 'held' && o.paid_ago_min >= 1, wait: o.status === 'waiting' }">
               <td>{{ o.id }}<br /><span class="muted">{{ o.buyer }}</span><template v-if="p.delivery === 'card' && o.status === 'delivered'"><br /><button class="link" @click="reveal(o)">{{ codes[o.id] ? codes[o.id] : '卡密 ●●●●●●  显示（留痕）' }}</button></template></td><td class="num">¥{{ o.amount }}</td><td class="num">{{ o.paid_ago_min }} 分钟前</td>
               <td><span class="tag" :class="o.status === 'delivered' ? 'grn' : 'red'">{{ ST[o.status] }}</span><template v-if="o.refund"> <span class="tag">已退款</span></template><br v-if="o.hit.length" /><span v-for="h in o.hit" :key="h" class="hitline">{{ h }}</span></td>
-              <td><Lock v-if="o.status === 'held'" kind="ok" :ok="!locked" reason="先做完练习" penalty="放行前先确认买家上一单的状态；放行错了会扣当单提成（示意）" @go="release(o)">人工放行</Lock><button v-else-if="o.status === 'waiting'" class="btn sm" @click="jump('stock')">去补货</button></td></tr>
+              <td><Lock v-if="o.status === 'held'" kind="ok" :ok="!locked" reason="" penalty="放行前请确认买家上一单状态" @go="release(o)">人工放行</Lock><button v-else-if="o.status === 'waiting'" class="btn sm" @click="jump('stock')">去补货</button></td></tr>
             <tr v-if="!p.orders.length"><td colspan="5" class="muted">还没有订单</td></tr></table></div>
-          <h4 style="margin: 20px 0 8px">退款处理 <small class="muted">参考阿奇索：未发货的退款自动同意，已发货的转人工</small></h4>
+          <h4 style="margin: 20px 0 8px">退款处理 <small class="muted">未发货的退款自动同意，已发货的转人工</small></h4>
           <label class="sw" style="margin: 0 0 6px"><input type="checkbox" :checked="p.auto_refund" @change="act('auto-refund', { on: $event.target.checked }, $event.target.checked ? '已打开：未发货退款自动同意，已发货转人工' : '已关闭：所有退款转人工')" /><i></i>未发货退款自动同意</label>
-          <p class="muted" style="margin-bottom: 10px">已发货的退款一律转人工核实；确认退款后提成账本将自动扣回对应提成。</p>
+          <p class="muted" style="margin-bottom: 10px">已发货的退款转人工核实；事后结算与退款对账请在左侧底部「后期预留」查看。</p>
           <h4 style="margin: 14px 0 8px">退款名单</h4>
           <div v-if="p.refund_list.length" class="tblwrap"><table class="tbl"><tr><th>买家</th><th>退款累计</th><th>加入方式</th><th>加入日期</th></tr><tr v-for="r in p.refund_list" :key="r.buyer"><td>{{ r.buyer }}</td><td class="num">{{ r.count }} 次</td><td><span class="tag">{{ r.source }}</span></td><td>{{ r.since }}</td></tr></table></div>
           <p v-else class="muted">名单是空的。退款累计到线的买家会自动进来。</p>
@@ -227,8 +202,7 @@ import Icon from './Icon.vue'
 import Lock from './Lock.vue'
 import Fold from './Fold.vue'
 import ServiceFlow from './ServiceFlow.vue'
-import ProductExtras from './ProductExtras.vue'
-import { openHelp, toast as toast2 } from './ui.js'
+import IslandStepper3D from './IslandStepper3D.vue'
 import { api, post } from './api.js'
 import { LV, state, loadAll, money, profit, pctOfCost, virtIssues, worst } from './store.js'
 
@@ -238,31 +212,24 @@ const p = ref(null)
 const err = ref('')
 const toast = ref('')
 const rs = reactive({ n: 20, supplier: '' })
-const LAW = { unsubmitted: { t: '未审', cls: '' }, reviewing: { t: '审核中', cls: 'amb' }, passed: { t: '已出意见 · 通过', cls: 'grn' }, risk: { t: '已出意见 · 有风险', cls: 'red' } }
 const QS = { new: '新单', accepted: '已接单', scheduled: '已约时间', delivered: '已交付', done: '买家已确认', handoff: '转给同行' }
-const NEXT = { new: ['accept', '接单'], accepted: ['schedule', '约时间'], scheduled: ['deliver', '交付（先验证原始报错）'], delivered: ['confirm', '确认完成'] }
-const locked = computed(() => !state.me?.practice_done)
+const NEXT = { new: ['accept', '接单'], accepted: ['schedule', '约时间'], scheduled: ['deliver', '交付'], delivered: ['confirm', '确认完成'] }
+const locked = computed(() => false)
 const ST = { delivered: '已发货', held: '发货检查拦住', waiting: '缺货，没码可发' }
-async function svc(q, action) { await act(`svc/${q.id}/${action}`, action === 'schedule' ? { slot: '周六 10:00' } : {}, action === 'handoff' ? '已转给同行，带着原始现象、已做动作、环境和材料' : '已推进（演示）') }
+async function svc(q, action) { await act(`svc/${q.id}/${action}`, action === 'schedule' ? { slot: '周六 10:00' } : {}, action === 'handoff' ? '已转给同行交付' : '已推进') }
 const codes = reactive({})
-async function reveal(o) { try { const r = await post(`/virtual/products/${encodeURIComponent(props.id)}/orders/${o.id}/reveal`, {}); codes[o.id] = r.code; flash('已显示，这次查看已留痕：' + r.log.length + ' 条记录') } catch (e) { flash(e.message) } }
+async function reveal(o) { try { const r = await post(`/virtual/products/${encodeURIComponent(props.id)}/orders/${o.id}/reveal`, {}); codes[o.id] = r.code; flash('已显示，已留痕 ' + r.log.length + ' 条') } catch (e) { flash(e.message) } }
 const flash = (m) => { toast.value = m; setTimeout(() => (toast.value = ''), 2200) }
 
 const issues = computed(() => (p.value ? virtIssues(p.value) : []))
 const lvl = computed(() => worst(issues.value))
 const cur = computed(() => p.value?.steps.find((s) => s.state === 'cur'))
-const pct = computed(() => (p.value ? pctOfCost(p.value) : 0))
-const pl = computed(() => (pct.value < p.value.floor_pct ? 'red' : pct.value > 500 ? 'amb' : 'grn'))
-const fz = computed(() => gx(p.value.floor_pct))
 const rate = computed(() => (p.value?.kind === 'svc' ? 0.2 : 0.1))
-const lawAt = computed(() => ({ unsubmitted: 0, reviewing: 1, passed: 2, risk: 2 }[p.value?.compliance.lawyer] ?? 0))
-const seg = (n) => { const s = p.value.stock; const t = s.avail + s.locked + s.sold + s.void || 1; return (n / t) * 100 }
-const gx = (v) => Math.max(0, Math.min(100, ((v - 100) / 450) * 100))
 const more = ref(false)
-const extrasOpen = ref(false)
-const zoom = ref(false)
 const stockLvl = computed(() => { const k = p.value?.stock; if (!k) return ''; return k.avail <= (k.stop_at ?? 0) ? 'red' : k.avail <= k.warn_at ? 'amb' : 'grn' })
-const jump = (id) => { if (id !== 'stages' && id !== 'orders' && id !== 'learn') more.value = true; nextTick(() => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)) }
+const seg = (n) => { const s = p.value.stock; const t = s.avail + s.locked + s.sold + s.void || 1; return (n / t) * 100 }
+const zoom = ref(false)
+const jump = (id) => { if (id !== 'stages' && id !== 'orders' && id !== 'learn' && id !== 'stock') more.value = true; nextTick(() => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)) }
 
 async function load() {
   err.value = ''
@@ -276,27 +243,17 @@ const release = (o) => act(`orders/${o.id}/release`, {}, `订单 ${o.id} 已放�
 const addRefund = () => act('refund-list', { buyer: '买家 · 新增' }, '已加入退款名单')
 const toggleAuto = (on) => act('auto-delivery', { on }, on ? '自动发货已打开' : '自动发货已关闭，所有单转人工')
 const EVID = {
-  1: [{ k: '领取说明', ph: '例如：从线索池领了「台州中盛餐饮优惠」，查过没有重复' }],
-  2: [{ k: '闲鱼榜', ph: '销量、价格带、卖家数，没有写「无」' }, { k: '淘宝榜', ph: '同上' }, { k: '京东榜', ph: '同上' }],
-  3: [{ k: '主路径', ph: '怎么拿到货' }, { k: '备路径', ph: '没有写「无」' }, { k: '进价', ph: '数字；不知道写「待核」' }, { k: '来源证据', ph: '链接或截图名' }],
-  4: [{ k: '单笔贡献算式', ph: '售价 − 进价 − 平台费 − 售后预留 = ?' }],
-  5: [{ k: '实测凭证', ph: '买 1 份、交付、核销的截图名' }],
-  6: [{ k: '复现人', ph: '另一位员工' }, { k: '复现结果', ph: '不看原作者能不能做成' }],
-  7: [{ k: '上架文案 / 图', ph: '文案和图的位置' }]
+  1: [{ k: '抄的哪家同行 / 售价', ph: '例如：参考闲鱼同行卖 ¥46，打算卖 ¥45（不填也能推进）' }],
+  2: [{ k: '贴卡密或货源备注', ph: '例如：贴了 20 张麦当劳券码 / 绑 CAD 主备赛马槽（选填）' }],
+  3: [{ k: '同步上架店铺', ph: '例如：闲鱼-果果数码、小满优选（确认即挂网）' }]
 }
 const ev = reactive({})
-const evOk = computed(() => {
-  const need = EVID[p.value?.step] || []
-  const miss = need.filter((f) => !String(ev[f.k] || '').trim()).map((f) => f.k)
-  if (miss.length) return { ok: false, why: '还缺：' + miss.join('、') }
-  const zero = need.filter((f) => ['0', '0.0', '0.00'].includes(String(ev[f.k]).trim())).map((f) => f.k)
-  return zero.length ? { ok: false, why: `「${zero.join('、')}」填了 0：缺数据写「待核」` } : { ok: true }
-})
-async function advance() { const data = {}; for (const f of EVID[p.value.step] || []) data[f.k] = ev[f.k]; await act('advance', { evidence: data }, '已交上去，进入下一步'); for (const k of Object.keys(ev)) delete ev[k] }
+async function advance() { const data = {}; for (const f of EVID[p.value.step] || []) { const v = String(ev[f.k] || '').trim(); if (v) data[f.k] = v } await act('advance', { evidence: data }, '已推进到下一步'); for (const k of Object.keys(ev)) delete ev[k] }
 const goVirtNew = () => { location.hash = '#/virt-new' }
 onMounted(load)
 watch(() => props.id, load)
 void state
+void pctOfCost
 const prOpen = ref(false)
 const prForm = ref({ price: 0, cost: 0, floor_pct: 130, override_reason: '' })
 function togglePr(prod) {
@@ -316,7 +273,7 @@ async function saveVirtPricing(prod) {
     if (!r.ok) throw new Error(d.detail || '保存失败')
     Object.assign(prod, d)
     prOpen.value = false
-    if (typeof toast === 'function') toast('定价已二审直接生效并重算提成')
+    if (typeof toast === 'function') toast('售价已直接生效')
   } catch (e) {
     if (typeof toast === 'function') toast(e.message); else alert(e.message)
   }

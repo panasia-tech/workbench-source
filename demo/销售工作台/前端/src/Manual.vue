@@ -1,96 +1,504 @@
 <template>
   <div class="page man">
-    <header class="head"><div><p class="eyebrow">说明书</p><h1>业务全流程说明书</h1>
-      <p class="sub">每个节点边上的「？」讲的都在这里：名词解释、步骤、防呆、制度（跳到公司 Wiki）、视频。制度怎么解读，以 Wiki 为准。</p></div>
-      <label class="search"><Icon name="search" /><input v-model="q" placeholder="搜节点或名词，例如：图库、三路采集、库龄" /></label></header>
+    <!-- 单行聚焦顶部：标题 + 搜索 + 去视频库 -->
+    <header class="m-head">
+      <div>
+        <h1>操作说明书</h1>
+        <p class="m-sub">按业务模块查阅操作步骤、防呆规则、业务词典与公司制度</p>
+      </div>
+      <div class="m-actions">
+        <label class="m-search">
+          <Icon name="search" />
+          <input v-model="q" placeholder="搜操作、名词或制度（例如：库龄、扫码）" aria-label="搜索说明书" />
+        </label>
+        <button class="btn sm" @click="goTutorials">▶ 视频教程 ›</button>
+      </div>
+    </header>
 
-    <nav class="toc">
-      <a v-for="s in SECTIONS" :key="s.k" @click="go('sec-' + s.k)">{{ s.t }}</a>
-      <a @click="goTutorials" style="background: var(--acc-soft); color: var(--acc)">打开原生教程与视频台账 ›</a>
+    <!-- 三段式清晰页签 -->
+    <nav class="m-tabs" aria-label="说明书栏目">
+      <button :class="{ on: activeTab === 'guide' }" @click="activeTab = 'guide'">
+        1. 模块操作指南
+      </button>
+      <button :class="{ on: activeTab === 'terms' }" @click="activeTab = 'terms'">
+        2. 业务词典 <span>{{ termsShown.length }}</span>
+      </button>
+      <button :class="{ on: activeTab === 'wiki' }" @click="activeTab = 'wiki'">
+        3. 制度与 Wiki 目录 <span>{{ wikiEntries.length }}</span>
+      </button>
     </nav>
 
-    <section id="sec-flow" class="card">
-      <h2>一、业务全流程总览</h2>
-      <div class="lines">
-        <div v-for="l in LINES" :key="l.t" class="ln"><h3>{{ l.t }}</h3><ol><li v-for="x in l.steps" :key="x.t"><a @click="go('k-' + x.k)">{{ x.t }}</a></li></ol></div>
+    <!-- Tab 1：左侧章节导航 + 右侧折叠式操作卡片 -->
+    <div v-if="activeTab === 'guide'" class="m-body">
+      <aside v-if="!q.trim()" class="m-rail" aria-label="业务章节">
+        <button
+          v-for="ch in CHAPTERS"
+          :key="ch.id"
+          class="rail-btn"
+          :class="{ on: activeChapter === ch.id }"
+          @click="pickChapter(ch.id)"
+        >
+          <span>{{ ch.title }}</span>
+          <em>{{ ch.keys.filter((k) => HELP[k]).length }}</em>
+        </button>
+      </aside>
+
+      <section class="m-cards">
+        <div v-if="q.trim()" class="m-search-tip">
+          搜索「<b>{{ q.trim() }}</b>」共找到 <b>{{ visibleGuideItems.length }}</b> 项操作说明
+          <button class="link-btn" @click="q = ''">清空搜索</button>
+        </div>
+
+        <article
+          v-for="item in visibleGuideItems"
+          :id="'k-' + item.k"
+          :key="item.k"
+          class="m-card"
+          :class="{ hot: hot === item.k, open: isExpanded(item.k) }"
+        >
+          <div class="mc-head" @click="toggleNode(item.k)">
+            <div class="mc-title">
+              <h3>{{ item.h.title }}</h3>
+              <span class="mc-who">适用：{{ item.h.who }}</span>
+            </div>
+            <div class="mc-acts" @click.stop>
+              <button
+                v-if="item.h.video"
+                type="button"
+                class="mc-vid"
+                @click="playGuideVideo(item.k, item.h)"
+              >
+                ▶ 看视频
+              </button>
+              <button
+                type="button"
+                class="mc-toggle"
+                :aria-expanded="isExpanded(item.k)"
+                @click="toggleNode(item.k)"
+              >
+                {{ isExpanded(item.k) ? '收起 ▴' : '展开 ▾' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="isExpanded(item.k)" class="mc-body">
+            <div class="mc-col">
+              <p class="mc-when"><b>什么时候用：</b>{{ item.h.when }}</p>
+              <h4 class="mc-subhead">按顺序做</h4>
+              <ol class="mc-steps">
+                <li v-for="(s, i) in item.h.steps" :key="i">{{ s }}</li>
+              </ol>
+              <div class="mc-outcome">
+                <p><b>过关标准：</b>{{ item.h.success }}</p>
+                <p v-if="item.h.stop && item.h.stop !== '—'"><b>停手 / 转交：</b>{{ item.h.stop }}</p>
+              </div>
+              <div v-if="item.h.terms?.length || item.h.wiki?.length" class="mc-refs">
+                <Term v-for="t in item.h.terms || []" :key="t" :k="t" class="mc-term" />
+                <template v-for="w in (item.h.wiki || [])" :key="w">
+                  <a v-if="WIKI[w]?.u" :href="WIKI[w].u" target="_blank" rel="noopener" class="mc-wiki">
+                    {{ WIKI[w].t }} ↗
+                  </a>
+                </template>
+              </div>
+            </div>
+
+            <div class="mc-col">
+              <h4 class="mc-subhead">常见防呆拦截</h4>
+              <div v-if="(item.h.guards || []).length" class="mc-guards">
+                <div v-for="(g, idx) in item.h.guards" :key="idx" class="mg-row">
+                  <div class="mg-top">
+                    <span class="mg-q">遇到：{{ g.pre }}（若误点：{{ g.mistake }}）</span>
+                    <span class="mg-owner">接手：{{ g.owner }}</span>
+                  </div>
+                  <p class="mg-block">→ 系统处理：{{ g.block }}。{{ g.tip }}</p>
+                </div>
+              </div>
+              <p v-else class="muted sm">本节按左侧步骤顺序执行即可，无额外复杂拦截分支。</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 仅在「远程技术服务」章节附带可折叠 4 步极速闭环 SOP 总览 -->
+        <details v-if="!q.trim() && activeChapter === 'service' && svcSteps.length" class="m-sop-fold">
+          <summary>展开查看：远程技术服务 4 步极速闭环路径（svc-1 ~ svc-4）</summary>
+          <div class="sop-list">
+            <div v-for="s in svcSteps" :key="s.k" class="sop-row">
+              <b>{{ s.h.title }}</b>
+              <span>{{ s.h.when }}</span>
+              <span class="muted">交付：{{ s.h.success }}</span>
+            </div>
+          </div>
+        </details>
+
+        <div v-if="!visibleGuideItems.length" class="m-empty">
+          <p>没有找到与「{{ q }}」相关的操作说明。</p>
+          <button class="btn sm" @click="q = ''">查看全部</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tab 2：业务词典 -->
+    <div v-else-if="activeTab === 'terms'" class="m-terms-wrap">
+      <div class="term-groups">
+        <button :class="{ on: !termGroup }" @click="termGroup = ''">全部</button>
+        <button v-for="g in GROUPS" :key="g" :class="{ on: termGroup === g }" @click="termGroup = g">
+          {{ g }}
+        </button>
       </div>
-    </section>
+      <div class="terms-grid">
+        <div
+          v-for="t in termsShown"
+          :id="'t-' + t.k"
+          :key="t.k"
+          class="t-card"
+          :class="{ hot: hotT === t.k }"
+        >
+          <div class="tc-top">
+            <b>{{ t.k }}</b>
+            <span>{{ t.g }}</span>
+          </div>
+          <p>{{ t.d }}</p>
+        </div>
+      </div>
+    </div>
 
-    <section id="sec-nodes">
-      <h2>二、每个节点的说明（边上的「？」打开的就是这里）</h2>
-      <article v-for="n in nodeList" :id="'k-' + n.k" :key="n.k" class="card node" :class="{ hot: hot === n.k }">
-        <h3>{{ n.h.title }}</h3>
-        <p class="when">{{ n.h.when }}　<span class="muted">谁来做：{{ n.h.who }}</span></p>
-        <h4>按顺序做</h4><ol class="steps"><li v-for="(s, i) in n.h.steps" :key="i">{{ s }}</li></ol>
-        <dl class="kv"><dt>成功标准</dt><dd>{{ n.h.success }}</dd><dt>停止 / 交谁</dt><dd>{{ n.h.stop }}</dd></dl>
-        <div v-if="n.h.terms?.length"><h4>这里出现的名词</h4><div class="chips2"><Term v-for="t in n.h.terms" :key="t" :k="t" class="ch" /></div></div>
-        <h4>防呆（做错的地方系统怎么拦）</h4>
-        <div class="guards"><div v-for="(g, i) in n.h.guards" :key="i" class="g"><p><span class="tag amb">前置</span>{{ g.pre }}</p><p><span class="tag red">可能点错</span>{{ g.mistake }}</p><p><span class="tag grn">系统怎么拦</span>{{ g.block }}</p><p class="sm">给你的话：{{ g.tip }}　恢复：{{ g.recover }}　接手：{{ g.owner }}　证据：{{ g.evidence }}</p></div></div>
-        <h4>视频与制度</h4>
-        <p><span v-if="n.h.video" class="tag grn">有视频：{{ n.h.video.title }}</span><span v-else class="tag amb">视频还没录</span>
-          <template v-for="w in (n.h.wiki?.length ? n.h.wiki : ['entry', 'rules'])" :key="w"><a v-if="WIKI[w].u" :href="WIKI[w].u" target="_blank" rel="noopener" class="btn sm">{{ WIKI[w].t }} ↗</a><span v-else class="tag">{{ WIKI[w].t }}：Wiki 节点待补</span></template></p>
-      </article>
-      <p v-if="!nodeList.length" class="muted">没有匹配的节点。</p>
-    </section>
-
-    <section id="sec-terms" class="card">
-      <h2>三、名词解释（{{ termsShown.length }} 条）</h2>
-      <div v-for="g in GROUPS" :key="g"><template v-if="termsShown.some((t) => t.g === g)"><h3>{{ g }}</h3>
-        <div v-for="t in termsShown.filter((x) => x.g === g)" :id="'t-' + t.k" :key="t.k" class="tm" :class="{ hot: hotT === t.k }"><b>{{ t.k }}</b><span>{{ t.d }}</span></div></template></div>
-    </section>
-
-    <section id="sec-wiki" class="card">
-      <h2>四、公司制度与 Wiki 索引</h2>
-      <div v-for="(w, k) in WIKI" :key="k" class="wr"><b>{{ w.t }}</b><a v-if="w.u" :href="w.u" target="_blank" rel="noopener">打开 Wiki ↗</a><span v-else class="tag">Wiki 节点待补</span><span v-if="w.note" class="muted">{{ w.note }}</span></div>
-    </section>
-
-    <section id="sec-video" class="card">
-      <h2>五、通用视频章节与节点覆盖清单</h2>
-      <p class="muted">全工作台 20 个核心业务节点已在原生「教程与视频台账」登记同版钉钉 Wiki 通用视频与时间码，支持一条视频按不同章节时间码覆盖多个节点。<a @click="goTutorials">查看台账覆盖、Codex Skill 与人工兜底状态 ›</a></p>
-      <div v-for="n in nodeList" :key="'v' + n.k" class="wr"><b>{{ n.h.title }}</b><span class="tag" :class="n.h.video ? 'grn' : 'amb'">{{ n.h.video ? '有：' + n.h.video.title : '分步小片见通用总片章节（单步精细版待录）' }}</span></div>
-    </section>
+    <!-- Tab 3：制度与 Wiki 目录 -->
+    <div v-else class="m-wiki-wrap">
+      <div class="wiki-list">
+        <div v-for="(w, k) in wikiEntries" :key="k" class="w-row">
+          <div>
+            <b>{{ w.t }}</b>
+            <p v-if="w.note" class="muted sm">{{ w.note }}</p>
+          </div>
+          <a v-if="w.u" :href="w.u" target="_blank" rel="noopener" class="btn sm">打开 Wiki ↗</a>
+          <span v-else class="muted sm">待补充</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
+
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import Icon from './Icon.vue'
 import Term from './Term.vue'
 import { HELP } from './help.js'
 import { GLOSSARY, GROUPS } from './glossary.js'
 import { WIKI } from './wiki.js'
+import { openHelp, openVideo } from './ui.js'
+
 const q = ref('')
-const hot = ref(''), hotT = ref('')
-const SECTIONS = [{ k: 'flow', t: '业务全流程' }, { k: 'nodes', t: '节点说明' }, { k: 'terms', t: '名词解释' }, { k: 'wiki', t: '制度与 Wiki' }, { k: 'video', t: '视频清单' }]
-const LINES = [
-  { t: '实物（WMS 库存）', steps: [{ t: '看库存商品（红黄绿）', k: 'gallery' }, { t: '看一件货的详情：三种图、库龄、价格', k: 'detail' }, { t: '补齐信息', k: 'flow-1' }, { t: '图库 · 系统自动配图 · 核对价格', k: 'flow-2' }, { t: '审批', k: 'flow-3' }, { t: '发布上架', k: 'flow-4' }, { t: '发货出库', k: 'flow-5' }] },
-  { t: '虚拟商品（码券 / 数字权益）', steps: [{ t: '产品卡 8 步', k: 'stages' }, { t: '卡券库存与发货检查', k: 'virtstock' }, { t: '服务 Skill 台账（按服务类型分类）', k: 'skills' }] },
-  { t: '技术服务（同行实操学习 → 三成品 → 对客交付）', steps: Array.from({ length: 14 }, (_, i) => ({ t: `第 ${i + 1} 步 · ${HELP['svc-' + (i + 1)].title.replace(/^第 \d+ 步 · /, '')}`, k: 'svc-' + (i + 1) })) },
-  { t: '每天和平时', steps: [{ t: '「今天」怎么用', k: 'today' }, { t: '订单：四种缺口', k: 'orders' }, { t: '「学」怎么用', k: 'learn' }] }
+const hot = ref('')
+const hotT = ref('')
+const activeTab = ref('guide')
+const activeChapter = ref('daily')
+const termGroup = ref('')
+const expanded = reactive({})
+
+const CHAPTERS = [
+  { id: 'daily', title: '1. 日常与新人', keys: ['today', 'learn', 'shared-overview', 'handoff', 'd-picks', 'd-collab'] },
+  { id: 'sourcing', title: '2. 选品与货源', keys: ['sources', 'bl-main', 'spec-base', 'sel-phys', 'virt-intel'] },
+  { id: 'listing', title: '3. 洗价洗图与上架', keys: ['gallery', 'detail', 'wash', 'pc-main', 'image-cleaning', 'gc-matrix', 'gc-queue', 'gc-reprice', 'gc-metrics'] },
+  { id: 'virtual', title: '4. 虚拟商品与赛马', keys: ['cad-trace', 'virt-new', 'stages', 'virtstock'] },
+  { id: 'service', title: '5. 远程技术服务', keys: ['skills', 'delta-svc', 'service', 'pg-main', 'svc-evidence', 'svc-outputs', 'svc-redline', 'svc-runner'] },
+  { id: 'orders', title: '6. 订单、接待与结算', keys: ['orders', 'ship', 'rc-main', 'as-main', 'crm-main', 'iq-main', 'pb-main', 'cy-main', 'cm-main', 'tutorials'] },
 ]
-const ORDER = ['gallery', 'today', 'detail', 'flow-1', 'flow-2', 'flow-3', 'flow-4', 'flow-5', 'orders', 'stages', 'virtstock', 'skills', 'service', ...Array.from({ length: 14 }, (_, i) => 'svc-' + (i + 1)), 'learn']
-const nodeList = computed(() => {
-  const kw = q.value.trim()
-  const ks = [...new Set(ORDER.filter((k) => HELP[k]))]
-  return ks.map((k) => ({ k, h: HELP[k] })).filter((n) => !kw || JSON.stringify(n.h).includes(kw))
+
+const ALL_GUIDE_KEYS = [...new Set(CHAPTERS.flatMap((c) => c.keys).filter((k) => HELP[k]))]
+
+const visibleGuideItems = computed(() => {
+  const kw = q.value.trim().toLowerCase()
+  if (kw) {
+    return ALL_GUIDE_KEYS.map((k) => ({ k, h: HELP[k] })).filter((it) => JSON.stringify(it.h).toLowerCase().includes(kw))
+  }
+  const ch = CHAPTERS.find((c) => c.id === activeChapter.value) || CHAPTERS[0]
+  return ch.keys.filter((k) => HELP[k]).map((k) => ({ k, h: HELP[k] }))
 })
-const termsShown = computed(() => { const kw = q.value.trim(); return Object.entries(GLOSSARY).map(([k, v]) => ({ k, ...v })).filter((t) => !kw || t.k.includes(kw) || t.d.includes(kw)) })
+
+const svcSteps = computed(() =>
+  Array.from({ length: 4 }, (_, i) => 'svc-' + (i + 1))
+    .filter((k) => HELP[k])
+    .map((k) => ({ k, h: HELP[k] })),
+)
+
+const termsShown = computed(() => {
+  const kw = q.value.trim().toLowerCase()
+  return Object.entries(GLOSSARY)
+    .map(([k, v]) => ({ k, ...v }))
+    .filter((t) => {
+      if (termGroup.value && !kw && t.g !== termGroup.value) return false
+      if (!kw) return true
+      return t.k.toLowerCase().includes(kw) || t.d.toLowerCase().includes(kw)
+    })
+})
+
+const wikiEntries = computed(() => {
+  const kw = q.value.trim().toLowerCase()
+  return Object.values(WIKI).filter((w) => !kw || (w.t || '').toLowerCase().includes(kw) || (w.note || '').toLowerCase().includes(kw))
+})
+
+function isExpanded(k) {
+  if (expanded[k] !== undefined) return expanded[k]
+  if (hot.value === k) return true
+  const list = visibleGuideItems.value
+  return list.slice(0, 2).some((x) => x.k === k)
+}
+
+function toggleNode(k) {
+  expanded[k] = !isExpanded(k)
+}
+
+function pickChapter(id) {
+  activeChapter.value = id
+}
+
+function playGuideVideo(k, h) {
+  if (h.video?.src) {
+    openVideo({ ...h.video, key: k })
+  } else {
+    openHelp(k)
+  }
+}
+
 const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 const goTutorials = () => { location.hash = '#/tutorials' }
+
 onMounted(async () => {
   const qs = new URLSearchParams(location.hash.split('?')[1] || '')
-  await nextTick()
-  if (qs.get('k')) { hot.value = qs.get('k'); setTimeout(() => go('k-' + hot.value), 80) }
-  if (qs.get('t')) { hotT.value = qs.get('t'); setTimeout(() => go('t-' + hotT.value), 80) }
+  const kParam = qs.get('k')
+  const tParam = qs.get('t')
+  if (kParam) {
+    hot.value = kParam
+    expanded[kParam] = true
+    const ch = CHAPTERS.find((c) => c.keys.includes(kParam))
+    if (ch) activeChapter.value = ch.id
+    activeTab.value = 'guide'
+    await nextTick()
+    setTimeout(() => go('k-' + kParam), 80)
+  } else if (tParam) {
+    hotT.value = tParam
+    activeTab.value = 'terms'
+    await nextTick()
+    setTimeout(() => go('t-' + tParam), 80)
+  }
 })
 </script>
+
 <style scoped>
-.man { padding: 26px 44px 90px; max-width: 1560px; } .man h2 { font-size: 22px; margin: 26px 0 12px; } .man section.card { margin-top: 16px; }
-.head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; } .head > div { flex: 1; min-width: 280px; } .search { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 14px; padding: 0 14px; height: 44px; min-width: 300px; } .search input { flex: 1; background: none; border: 0; color: var(--ink); font-size: 15px; outline: none; } .search svg { width: 18px; height: 18px; color: var(--mute); }
-.toc { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; position: sticky; top: 0; z-index: 4; padding: 8px 0; background: linear-gradient(var(--bg) 80%, transparent); } .toc a { height: 36px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--panel); box-shadow: var(--sh); font-weight: 700; font-size: 14px; color: var(--ink2); }
-.lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; } .ln h3 { margin: 0 0 8px; font-size: 16px; } .ln ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; font-size: 14.5px; }
-.node { margin-top: 14px; scroll-margin-top: 70px; } .node.hot { box-shadow: 0 0 0 3px var(--acc); } .node h3 { margin: 0; font-size: 20px; } .when { margin: 6px 0 0; color: var(--ink2); } .node h4 { margin: 16px 0 8px; font-size: 15px; }
-.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.6; } .chips2 { display: flex; gap: 12px; flex-wrap: wrap; } .ch { font-weight: 600; font-size: 14px; }
-.guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; } .g { background: var(--soft); border-radius: 14px; padding: 12px 14px; } .g p { margin: 4px 0; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .g .sm { font-size: 12.5px; color: var(--mute); }
-.tm { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; scroll-margin-top: 70px; } .tm b { color: var(--acc); } .tm span { color: var(--ink2); line-height: 1.65; } .tm.hot { background: var(--acc-soft); border-radius: 10px; padding-left: 10px; }
-.wr { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .wr b { min-width: 260px; }
+.man { padding: 16px 26px 72px; max-width: 1460px; }
+
+.m-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.m-head h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.m-sub { margin: 4px 0 0; font-size: 13px; color: var(--mute); }
+.m-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.m-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 36px;
+  min-width: 280px;
+}
+.m-search svg { width: 15px; height: 15px; color: var(--mute); flex: none; }
+.m-search input { border: 0; outline: none; background: transparent; width: 100%; font-size: 13px; color: var(--ink); }
+
+.m-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.m-tabs button {
+  position: relative;
+  padding: 9px 14px 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--mute);
+}
+.m-tabs button span { font-size: 12px; opacity: .7; margin-left: 4px; }
+.m-tabs button:hover { color: var(--ink); }
+.m-tabs button.on { color: var(--acc); }
+.m-tabs button.on::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--acc);
+}
+
+.m-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.m-rail {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 4px;
+}
+.rail-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.rail-btn:hover { background: var(--soft); color: var(--ink); }
+.rail-btn.on { background: var(--acc-soft); color: var(--acc); font-weight: 700; }
+.rail-btn em { font-style: normal; font-size: 11.5px; opacity: .75; }
+
+.m-cards { display: grid; gap: 12px; min-width: 0; }
+.m-search-tip {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.link-btn { color: var(--acc); font-weight: 700; margin-left: auto; }
+
+.m-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  scroll-margin-top: 20px;
+}
+.m-card.hot { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc-soft); }
+.mc-head {
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.mc-head:hover { background: var(--soft); }
+.mc-title h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.mc-who { display: block; margin-top: 3px; font-size: 12.5px; color: var(--mute); }
+.mc-acts { display: flex; align-items: center; gap: 12px; flex: none; }
+.mc-vid { font-size: 12.5px; font-weight: 700; color: var(--acc); }
+.mc-vid:hover { text-decoration: underline; }
+.mc-toggle { font-size: 12.5px; font-weight: 600; color: var(--mute); }
+
+.mc-body {
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 22px;
+}
+.mc-when { margin: 0 0 12px; font-size: 13.5px; color: var(--ink2); line-height: 1.6; }
+.mc-subhead { margin: 0 0 8px; font-size: 13px; color: var(--mute); font-weight: 700; }
+.mc-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+.mc-outcome {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.mc-outcome p { margin: 0; }
+.mc-refs { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mc-wiki { font-size: 12.5px; font-weight: 600; color: var(--acc); }
+
+.mc-guards { display: grid; gap: 8px; }
+.mg-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mg-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; color: var(--ink); }
+.mg-owner { font-size: 12px; color: var(--mute); font-weight: 600; }
+.mg-block { margin: 4px 0 0; color: var(--ink2); }
+
+.m-sop-fold {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.m-sop-fold summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--ink2); }
+.sop-list { margin-top: 12px; display: grid; gap: 8px; }
+.sop-row {
+  display: grid;
+  grid-template-columns: 240px 1fr 220px;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.m-empty { padding: 48px; text-align: center; color: var(--mute); display: grid; gap: 10px; justify-items: center; }
+
+/* 词典 */
+.term-groups { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.term-groups button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.term-groups button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.terms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.t-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  scroll-margin-top: 24px;
+}
+.t-card.hot { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc-soft); }
+.tc-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tc-top b { font-size: 14.5px; color: var(--acc); }
+.tc-top span { font-size: 11.5px; color: var(--mute); }
+.t-card p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink2); }
+
+/* Wiki 目录 */
+.wiki-list {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 18px;
+}
+.w-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.w-row:first-child { border-top: 0; }
+.w-row b { font-size: 14px; color: var(--ink); }
+.w-row p { margin: 2px 0 0; }
 </style>
