@@ -84,6 +84,11 @@ from shop_opening_center_seed import (
     parse_video_embed_url,
     validate_opening_task_payload,
 )
+from virtual_product_center_seed import (
+    build_virtual_center_payload,
+    ensure_virtual_center_seeded,
+    validate_virtual_route_payload,
+)
 from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
 from anomaly_engine import build_classified_anomalies_payload, upsert_anomaly_ticket
 from tutorial_ledger_seed import (
@@ -1793,6 +1798,7 @@ def build_bootstrap_payload(
         "guardrails": guardrails if is_asset_role else [],
         "store_directory": build_store_directory_summary(entities, visible_plats, lp_map),
         "opening_center": build_opening_center_payload(conn, viewer_role=viewer_role),
+        "virtual_center": build_virtual_center_payload(conn, viewer_role=viewer_role),
         "dispatch_capacity_policies": list_dispatch_capacity_policies(conn) if viewer_role == "boss" else [],
         "vault": get_vault_public_summary(conn, vault_token, viewer_role=viewer_role, viewer_staff=viewer_staff),
     }
@@ -2531,6 +2537,94 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 )
                 conn.commit()
                 self._send_json({"ok": True, "id": tid, "status": new_status, "prereq_done": pr_done, "steps_done": st_done})
+                return
+
+            if path == "/api/virtual-center/routes":
+                try:
+                    cleaned = validate_virtual_route_payload(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                route_id = f"vr-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO virtual_supply_routes (
+                        id, route_name, sku_category, sales_channels,
+                        delivery_engine_key, warehouse_middleware, upstream_source_key,
+                        backup_source_key, active_source, prepaid_balance_yuan,
+                        prepaid_cap_yuan, failover_status, assigned_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,?, 'primary', ?,?, 'ready', ?,?)""",
+                    (
+                        route_id,
+                        cleaned["route_name"],
+                        cleaned["sku_category"],
+                        cleaned["sales_channels"],
+                        cleaned["delivery_engine_key"],
+                        cleaned["warehouse_middleware"],
+                        cleaned["upstream_source_key"],
+                        cleaned["backup_source_key"],
+                        cleaned["prepaid_balance_yuan"],
+                        cleaned["prepaid_cap_yuan"],
+                        cleaned["assigned_staff"],
+                        cleaned["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": route_id, "route_name": cleaned["route_name"]})
+                return
+
+            if path == "/api/virtual-center/routes/failover":
+                ensure_virtual_center_seeded(conn)
+                rid = (body.get("route_id") or "").strip()
+                row = conn.execute("SELECT * FROM virtual_supply_routes WHERE id = ?", (rid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("供货线路不存在")
+                target = (body.get("active_source") or "").strip()
+                if target not in ("primary", "backup"):
+                    target = "backup" if row["active_source"] == "primary" else "primary"
+                if target == "backup" and not row["backup_source_key"]:
+                    raise BusinessRuleError("该线路尚未配置备选供货源，无法切换")
+                new_status = "switched" if target == "backup" else "ready"
+                conn.execute(
+                    """UPDATE virtual_supply_routes
+                       SET active_source = ?, failover_status = ?, updated_at = datetime('now','localtime')
+                       WHERE id = ?""",
+                    (target, new_status, rid),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": rid, "active_source": target, "failover_status": new_status})
+                return
+
+            if path == "/api/virtual-center/platforms/rate":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可修改平台评分与批注"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_virtual_center_seeded(conn)
+                pkey = (body.get("platform_key") or "").strip()
+                row = conn.execute("SELECT * FROM virtual_platforms WHERE platform_key = ?", (pkey,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("平台标识不存在")
+                old_scores = json.loads(row["scores_json"] or "{}")
+                axes = ("settlement_stability", "fee_cost", "compliance_risk", "traffic_convert", "automation_api")
+                raw_scores = body.get("scores") if isinstance(body.get("scores"), dict) else {}
+                new_scores = {}
+                for ax in axes:
+                    v = raw_scores.get(ax, body.get(ax, old_scores.get(ax, 4)))
+                    try:
+                        iv = int(round(float(v)))
+                    except (TypeError, ValueError) as exc:
+                        raise BusinessRuleError("评分维度必须为 1~5 整数") from exc
+                    new_scores[ax] = max(1, min(5, iv))
+                avg_score = round(sum(new_scores.values()) / len(axes), 1)
+                boss_note = (body.get("boss_note") if "boss_note" in body else row["boss_note"]) or ""
+                conn.execute(
+                    """UPDATE virtual_platforms
+                       SET scores_json = ?, score_total = ?, boss_note = ?, updated_at = datetime('now','localtime')
+                       WHERE platform_key = ?""",
+                    (json.dumps(new_scores, ensure_ascii=False), avg_score, boss_note.strip(), pkey),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "platform_key": pkey, "score_total": avg_score, "scores": new_scores})
                 return
 
             if path == "/api/actions/sim-fee":
