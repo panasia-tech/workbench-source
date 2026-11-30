@@ -23,7 +23,7 @@ from pathlib import Path
 from qr_svg import render_qr_svg
 
 BASE_DIR = Path(__file__).resolve().parent
-KEK_FILE = Path(os.environ.get("LEDGER_KEK_PATH", str(BASE_DIR / ".demo-runtime" / ".vault_master.key")))
+KEK_FILE = Path(os.environ.get("LEDGER_KEK_PATH", str(BASE_DIR / ".vault_master.key")))
 
 
 def _b64u_enc(data: bytes) -> str:
@@ -36,12 +36,11 @@ def _b64u_dec(text: str) -> bytes:
 
 
 def get_master_kek() -> bytes:
-    KEK_FILE.parent.mkdir(parents=True, exist_ok=True)
     env_hex = os.environ.get("LEDGER_VAULT_KEK_HEX", "").strip()
     if len(env_hex) == 64:
         return bytes.fromhex(env_hex)
     if KEK_FILE.exists():
-        raw = KEK_FILE.read_bytes()
+        raw = KEK_FILE.read_bytes().strip()
         if len(raw) >= 32:
             return raw[:32]
     kek = secrets.token_bytes(32)
@@ -314,33 +313,190 @@ def ensure_vault_tables_and_seed(conn: sqlite3.Connection) -> None:
         conn.commit()
         return
 
-    from demo_seed import insert
+    seeds: list[tuple] = []
 
-    sources = [
-        ('gov_tax', 'tax_registrations', 'id', 'tax_bureau_name'),
-        ('gov_tax', 'annual_reports', 'id', 'aic_bureau_name'),
-        ('alipay', 'alipay_accounts', 'login_email', 'account_name'),
-        ('platform', 'platform_accounts', 'platform_login_id', 'display_name'),
-        ('network_ads', 'proxy_ips', 'host', 'proxy_code'),
-        ('network_ads', 'adspower_profiles', 'ads_user_id', 'window_name'),
-        ('device_sim', 'physical_devices', 'device_code', 'brand_model'),
-        ('device_sim', 'sim_cards', 'phone_number', 'phone_number'),
-    ]
-    for cat, table, account_column, title_column in sources:
-        for row in conn.execute(f'SELECT * FROM {table} ORDER BY id'):
-            platform = cat == 'platform'
-            asset_id = row['id']
-            cid = f'cred-{asset_id}'
-            fields = set(row.keys())
-            insert(conn, 'credential_vault', id=cid, legal_person_id=row['legal_person_id'] if 'legal_person_id' in fields else None,
-                   category=cat, target_table=table, target_id=asset_id, title=f'演示密钥 · {row[title_column]}',
-                   login_account=row[account_column], login_password_enc=encrypt_secret(f'DEMO-{secrets.token_urlsafe(18)}', cid),
-                   secondary_password_enc=encrypt_secret(f'{secrets.randbelow(1_000_000):06}', cid) if cat == 'alipay' else '',
-                   account_totp_secret_enc=encrypt_secret(generate_totp_secret(), cid) if platform else '',
-                   assigned_staff=row['operator_staff'] if platform else '', employee_totp_enabled=int(platform),
-                   adspower_profile_id=(row['adspower_profile_id'] or '') if platform else '', updated_at=now_str)
-    write_audit_log(conn, 'INIT_VAULT', '离线演示密码库', 'SYSTEM', '127.0.0.1', '生成本机随机演示凭据')
+    # 1. 政务税务与工商年报密码（自动关联各税务局登记与工商年报）
+    tax_rows = conn.execute(
+        """SELECT t.id, t.tax_bureau_name, e.legal_person_id, e.entity_code, e.entity_name, e.uscc
+           FROM tax_registrations t JOIN business_entities e ON e.id = t.business_entity_id"""
+    ).fetchall()
+    for idx, tr in enumerate(tax_rows, start=1):
+        tid, bureau, lp_id, ecode, ename, uscc = tr
+        seeds.append((
+            f"cred-tax-{idx:02d}", lp_id, "gov_tax", "tax_registrations", tid,
+            f"{ecode} · 电子税务局 ({ename})",
+            uscc,
+            f"Tax#2026!Qc{idx:02d}Lp",
+            "个税申报密码",
+            f"Gs@{8820 + idx}",
+            "",
+            f"主管局：{bureau}；登录选【企业业务】输入统一信用代码+密码+办税员短信码",
+            "2026-10-08",
+        ))
+
+    ar_rows = conn.execute(
+        """SELECT a.id, a.aic_bureau_name, e.legal_person_id, e.entity_code, e.entity_name, e.uscc
+           FROM annual_reports a JOIN business_entities e ON e.id = a.business_entity_id"""
+    ).fetchall()
+    for idx, ar in enumerate(ar_rows, start=1):
+        aid, bureau, lp_id, ecode, ename, uscc = ar
+        seeds.append((
+            f"cred-ar-{idx:02d}", lp_id, "gov_tax", "annual_reports", aid,
+            f"{ecode} · 工商年报公示系统 ({ename})",
+            uscc,
+            f"Aic#Year{2026 + idx}!Hz",
+            "联络员备案口令",
+            f"Lly#{6610 + idx}",
+            "",
+            f"国家企业信用信息公示系统（浙江）联络员登录，管辖：{bureau}",
+            "2026-09-20",
+        ))
+
+    # 2. 全部企业支付宝登录密码 + 6位支付交易密码 + 企业邮箱密码
+    ali_rows = conn.execute(
+        "SELECT id, legal_person_id, account_code, account_name, login_email, is_entity_master_fund, trade_direction FROM alipay_accounts"
+    ).fetchall()
+    for idx, al in enumerate(ali_rows, start=1):
+        aid, lp_id, acode, aname, email, is_master, tdir = al
+        role_note = "主资金池盾控户" if is_master else ("因公采购子号" if tdir == "purchase_only" else "销售收款户")
+        seeds.append((
+            f"cred-ali-{idx:02d}", lp_id, "alipay", "alipay_accounts", aid,
+            f"{acode} · {aname}",
+            email,
+            f"AliPay$Login#{9100 + idx}Zx!",
+            "6位支付/盾密码",
+            f"{381920 + idx * 7:06d}"[:6],
+            "",
+            f"定位：{role_note}；对应企业子邮箱 {email} 独立密码：Mail#{7300 + idx}!Qc",
+            "2026-10-25",
+        ))
+
+    # 3. 13类全平台店铺、买卡券专号、社媒账号密码（关联授权员工与 AdsPower Authenticator fakey）
+    plat_rows = conn.execute(
+        "SELECT id, legal_person_id, account_code, display_name, platform, platform_login_id, account_role, operator_staff, adspower_profile_id, account_status FROM platform_accounts"
+    ).fetchall()
+    plat_meta_by_cid: dict[str, tuple[str, str, str, str]] = {}
+    for idx, pl in enumerate(plat_rows, start=1):
+        pid, lp_id, pcode, dname, plat, login_id, prole, op_staff, ads_pid, acc_st = pl
+        cid_key = f"cred-plat-{idx:02d}"
+        sec_label = "提现/店铺支付密码" if prole == "sales_only" else ("买券支付口令" if prole == "purchase_only" else "创作者中心二级码")
+        # 凡绑定了 AdsPower 窗口或重点小店平台，均配备独立 RFC 6238 Authenticator (fakey) 种子，供 AdsPower 自动填充与员工免明文取动态码！
+        has_totp = bool(ads_pid) or (plat in ("doudian", "wechat_shop", "xiaohongshu_shop", "taobao_store", "jd_store"))
+        sync_st = ("local_ready" if acc_st == "warming" else "synced") if ads_pid else "app_only"
+        sync_at = "2026-11-15 09:30" if sync_st == "synced" else ""
+        plat_meta_by_cid[cid_key] = (op_staff or "", ads_pid or "", sync_st, sync_at)
+        seeds.append((
+            cid_key, lp_id, "platform", "platform_accounts", pid,
+            f"{pcode} · {dname} ({plat})",
+            login_id,
+            f"Shop@{plat[:3].capitalize()}{5200 + idx}!#",
+            sec_label,
+            f"{619024 + idx * 13:06d}"[:6],
+            generate_totp_secret() if has_totp else "",
+            "已启用免明文托管：登录密码与2FA种子(fakey)注入绑定AdsPower专窗自动填充，员工仅可拉起专窗或取6位动态码",
+            "2026-11-01",
+        ))
+
+    # 4. AdsPower 超级主控 + 家宽代理供应商总后台与 SOCKS5 节点密码
+    seeds.append((
+        "cred-sys-adspower", "lp-ljg", "network_ads", "system", "adspower_master",
+        "AdsPower 团队超级管理员总控号",
+        "admin@qingchuan-ops.cn",
+        "AdsMaster#2026! SuperRoot",
+        "安全锁口令",
+        "908172",
+        generate_totp_secret(),
+        "控制全部 2 台电脑宿主机与 19 个浏览器指纹环境，开启强制异地登录 TOTP",
+        "2026-11-05",
+    ))
+    seeds.append((
+        "cred-sys-proxy-vendor", "lp-ljg", "network_ads", "system", "proxy_vendor_portal",
+        "蛟龙住宅家宽代理 · 采购续费总后台（¥10/月）",
+        "13857126001",
+        "JlResiProxy#2026!Vip",
+        "API提卡密钥",
+        "sk_live_jl_99281a7c0f",
+        "",
+        "全部 16 条静态住宅 SOCKS5 家宽节点续期与账密重置入口",
+        "2026-10-18",
+    ))
+    px_rows = conn.execute("SELECT id, proxy_code, exit_ip, proxy_user, proxy_pass, host, port FROM proxy_ips").fetchall()
+    for idx, px in enumerate(px_rows, start=1):
+        pxid, pxcode, exit_ip, puser, ppass, phost, pport = px
+        seeds.append((
+            f"cred-px-{idx:02d}", "lp-ljg", "network_ads", "proxy_ips", pxid,
+            f"{pxcode} · 家宽节点 ({exit_ip})",
+            f"{puser}@{phost}:{pport}",
+            ppass,
+            "节点管理PIN",
+            "-",
+            "",
+            f"SOCKS5 独享住宅出口 {exit_ip}",
+            "2026-10-20",
+        ))
+
+    # 5. 实体手机锁屏密码/Apple&小米ID + 手机卡运营商 6 位服务密码
+    dev_rows = conn.execute("SELECT id, legal_person_id, device_code, brand_model, device_kind FROM physical_devices").fetchall()
+    for idx, dv in enumerate(dev_rows, start=1):
+        did, lp_id, dcode, bmodel, dkind = dv
+        sec_lbl = "系统开机密码" if dkind == "adspower_pc_host" else "AppleID / 小米云密码"
+        seeds.append((
+            f"cred-dev-{idx:02d}", lp_id, "device_sim", "physical_devices", did,
+            f"{dcode} · {bmodel}",
+            dcode,
+            f"{258010 + idx:06d}" if dkind != "adspower_pc_host" else f"MacHost#{2026 + idx}!Qc",
+            sec_lbl,
+            f"CloudId#{4400 + idx}!Hz",
+            "",
+            "手机锁屏统一关闭面容防误触，交接离职时必须同步轮换锁屏码",
+            "2026-09-30",
+        ))
+
+    sim_rows = conn.execute("SELECT id, legal_person_id, phone_number, carrier, real_name_holder FROM sim_cards").fetchall()
+    for idx, sm in enumerate(sim_rows, start=1):
+        sid, lp_id, phone, carrier, holder = sm
+        seeds.append((
+            f"cred-sim-{idx:02d}", lp_id, "device_sim", "sim_cards", sid,
+            f"SIM服务密码 · {phone} ({carrier}·{holder})",
+            phone,
+            f"{147250 + idx * 3:06d}"[:6],
+            "SIM卡 PIN 码",
+            "1234",
+            "",
+            f"{carrier}掌厅登录 / 办理副卡 / 查询通话详单专用 6 位服务密码",
+            "2026-09-15",
+        ))
+
+    for row in seeds:
+        cid, lp_id, cat, t_tbl, t_id, title, l_acc, l_pwd, s_lbl, s_pwd, sub_totp, note, rot_at = row
+        pmeta = plat_meta_by_cid.get(cid, ("", "", "app_only", ""))
+        conn.execute(
+            """INSERT INTO credential_vault
+               (id, legal_person_id, category, target_table, target_id, title, login_account,
+                login_password_enc, secondary_label, secondary_password_enc, account_totp_secret_enc,
+                recovery_note_enc, assigned_staff, employee_totp_enabled, adspower_profile_id,
+                adspower_sync_status, adspower_synced_at, password_rotated_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                cid, lp_id, cat, t_tbl, t_id, title, l_acc,
+                encrypt_secret(l_pwd, cid),
+                s_lbl,
+                encrypt_secret(s_pwd, cid) if s_pwd and s_pwd != "-" else "",
+                encrypt_secret(sub_totp, cid) if sub_totp else "",
+                encrypt_secret(note, cid) if note else "",
+                pmeta[0],
+                1 if cat == "platform" else 0,
+                pmeta[1],
+                pmeta[2],
+                pmeta[3],
+                rot_at,
+                now_str,
+            ),
+        )
+
+    write_audit_log(conn, "INIT_VAULT", "全量密码保险箱", "SYSTEM", "127.0.0.1", f"已完成 {len(seeds)} 条业务密码加密落库初始化（含 AdsPower Authenticator fakey 映射）")
     conn.commit()
+
 
 def get_vault_public_summary(conn: sqlite3.Connection, token: str | None, viewer_role: str = "boss", viewer_staff: str = "") -> dict:
     """

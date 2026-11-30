@@ -46,33 +46,35 @@
       guard: "台账独立追踪 4 本执照各自的联络员备案手机与公示回执。"
     },
     master_3in1: {
-      cat: "资金池核心规则",
-      title: "主体资金账号「3 选 1」设主资金号",
-      def: "在每个营业执照主体的 3 个核心企业支付宝资金号中，唯一选定 1 个作为该主体的「主资金蓄水池」。",
+      cat: "资金与归集逻辑",
+      title: "同执照归集主资金池（「资金管家」vs 有限公司 API 转账）",
+      def: "同一营业执照下的多个支付宝账户，先汇总到唯一的「主资金蓄水池」，再统一对外因公付款。个体户与有限公司的归集工具不同：",
       logic: [
-        "资金集中管理：无需给每个采购买券子号分散充值留存大量余额；",
-        "同主体下的采购支付宝子号余额可保持 0 元，付款时通过「因公支付」实时扣减本主体主资金号。"
+        "有限公司（支持 API 转账）：可在支付宝开放平台开通转账 API，实现同主体收款自动划转归集；",
+        "个体工商户（无 API 转账权限）：通过支付宝商家平台（b.alipay.com）「资金管家 → 账户集管理 / 资金调拨」把同营业执照多个收款户的钱汇到 1 个主账户里，再开通因公支付。"
       ],
-      guard: "数据库唯一部分索引锁死：每个营业执照最多只能勾选 1 个主资金账号。"
+      guard: "数据库唯一部分索引 + 触发器双重锁死：每张营业执照最多设 1 个主资金池，个体户选 API 转账当场拦截。"
     },
     corporate_pay: {
-      cat: "税法红线逻辑",
-      title: "企业支付宝「因公支付」与严禁跨主体串户",
-      def: "采购子账号在外部平台买卡券付款时，由同营业执照下的「主资金账号」实时全额代扣出资。",
+      cat: "实物采购与税法红线",
+      title: "因公支付 + 个人采购支付宝配额（2个 / 60岁以上3个）",
+      def: "实物商品业务才拆「个人采购 + 销售收款」资金链路：同执照主资金池开通「因公支付」后，授权绑定到客户本人的个人支付宝账户直接采购扣款。",
       logic: [
-        "为什么严禁跨营业执照扣款：若用 A 营业执照的主资金号去给 B 营业执照的采购号代扣付款，会导致两本执照的银行/支付宝资金流与进销业务主体严重错位（公私/跨主体混同），直接违反税法与发票管理办法！"
+        "为什么要拆实物采购号：虚拟卡券与服务类直接按店配置即可；实物商品进货频次高、电商采购需走个人买货号，开通「因公支付」后采购款实时从同营业执照主资金池扣钱，采购号自己余额可保持 0 元；",
+        "个人支付宝配额规则：1 张身份证最多认证 3 个个人支付宝。未满 60 岁客户留 1 个日常自用，可出 2 个专职采购；60 岁以上客户最多可配 3 个个人支付宝做实物采购；",
+        "严禁跨营业执照扣款：A 营业执照的主资金池绝不能给 B 营业执照的采购号代付。"
       ],
-      guard: "后端 API + 触发器双重硬阻断：采购子号与被扣款主号必须属于同一张营业执照！"
+      guard: "后端校验营业执照同主体 + 客户年龄配额上限（<60岁限2个，60岁及以上限3个），超额即拦截。"
     },
     buy_sell_split: {
       cat: "风控与账务隔离",
       title: "采购号 vs 销售号严格互斥（严禁既买又卖）",
-      def: "所有企业支付宝与 13 类平台账号均强制打标「仅销售」「仅采购」「主资金池」或「社媒引流」，绝不允许同一账号既买货又卖货。",
+      def: "尤其是实物商品业务，必须把「进货采购用的个人/专用支付宝」与「店铺卖货收款的企业支付宝」彻底分开，绝不允许同一账号既买货又卖货。",
       logic: [
-        "账务清晰：进项采购支出与销项卖货回款分户核算，月底对账一目了然；",
-        "防平台风控：同一支付宝或淘宝/闲鱼号若高频大额买券又同时开店收款，极易触发电商平台异常交易或套现风控模型。"
+        "账务清晰：进项采购支出（个人采购户走因公支付扣主池）与销项卖货回款（企业销售户经资金管家或API汇入主池）分户核算；",
+        "防平台风控：同一支付宝或电商号既大额高频买货又同号开店收款，极易触发平台异常交易模型。"
       ],
-      guard: "销售店铺绑定采购支付宝、或买券号绑定销售支付宝均会被系统当场拦截。"
+      guard: "销售店铺绑定采购支付宝、或采购号绑定销售支付宝均会被系统当场拦截。"
     },
     alipay_bill_ledger: {
       cat: "对账衍生逻辑",
@@ -105,19 +107,19 @@
     },
     proxy_reuse: {
       cat: "网络防关联核心",
-      title: "¥10/月家宽代理「同平台独占 · 不同平台可复用」",
-      def: "全面停用昂贵实体宽带，统一采用 ¥10/月静态住宅家宽代理 IP（SOCKS5），按平台维度控制独占与复用。",
+      title: "¥10/月家宽代理「1 家宽 = 1 浏览器窗口 · 窗内可跨平台各1店」",
+      def: "全面停用「1根宽带跑3家闲鱼」旧做法，统一遵循：1 条 ¥10/月静态住宅家宽代理 IP 只绑定 1 个 AdsPower 浏览器窗口（1:1 独占）。",
       logic: [
-        "同平台必须独占：2 家闲鱼店绝不能共用同 1 条家宽 IP，否则闲鱼后台立即判定同 IP 店群关联；",
-        "不同平台可以复用：闲鱼、小红书、大众点评、微信属于不同公司的风控体系，互不共享登录 IP 库，因此 1 条 ¥10 家宽可同时给「1家闲鱼 + 1个小红书 + 1个点评买券号」复用，月成本降低 70% 以上；",
-        "必须严管到期时间：代理一旦过期断网，运营人员切忌裸连登录。"
+        "1 家宽 = 1 浏览器窗口：1 条家宽返代 IP 只能给 1 个 AdsPower 浏览器窗口使用，绝不让 2 个窗口共用 1 条家宽；",
+        "窗口内可放不同平台多店：在这 1 个浏览器窗口内，可以登录淘宝、小红书、闲鱼、微信小店、抖音等【不同平台】各 1 家店（不同平台风控体系互相独立）；",
+        "同平台严禁多店：同一条家宽/同一个窗口内绝不能放 2 家闲鱼或 2 家同平台店铺，否则平台直接判定关联封号。"
       ],
-      guard: "数据库唯一索引 UNIQUE(proxy_ip_id, platform) 自动放行跨平台复用、硬阻断同平台撞 IP。"
+      guard: "数据库唯一索引 UNIQUE(proxy_ip_id) 一宽带一窗口 + UNIQUE(proxy_ip_id, platform) 同平台独占双重硬阻断。"
     },
     proxy_anti_direct: {
       cat: "高危防团灭保护",
       title: "在用家宽代理防误删 / 防直连保护",
-      def: "当某条家宽代理仍绑定任意 AdsPower 浏览器窗口或在用平台账号时，禁止直接删除。",
+      def: "当某条家宽代理仍绑定 AdsPower 浏览器窗口或在用平台账号时，禁止直接删除。",
       logic: [
         "衍生灾难场景：若误删代理配置导致指纹浏览器回退使用办公室本机真实公网 IP，同一台电脑上的十几个店铺会瞬间暴露在同一 IP 下引发批量封店。"
       ],
@@ -125,12 +127,12 @@
     },
     adspower_bind: {
       cat: "浏览器环境隔离",
-      title: "AdsPower 指纹窗口 ↔ 宿主机 ↔ 家宽代理",
-      def: "每个桌面端网页店铺/后台固定运行在独立的 AdsPower 浏览器环境窗口中，锁定专属硬件指纹与家宽代理。",
+      title: "1 家宽 1 专窗 ↔ 宿主机 ↔ 窗内多平台",
+      def: "每个 AdsPower 浏览器环境窗口 1:1 独占绑定 1 条家宽返代 IP，窗口内可经营淘宝/小红书/闲鱼等不同平台各 1 家店。",
       logic: [
-        "电脑宿主机集中承载多个隔离窗口，每个窗口按「销售窗 / 采购窗 / 社媒窗」严格隔离 Cookie 与缓存，杜绝网页端串号。"
+        "电脑宿主机集中承载多个隔离窗口，不同客户主体、销售与采购/社媒窗口严格物理隔离；严禁 2 个浏览器窗口共用同一条家宽，也严禁同窗/同 IP 登 2 家同平台店。"
       ],
-      guard: "平台账号绑定 AdsPower 窗口时，自动校验并同步继承该窗口的家宽代理 IP。"
+      guard: "新增或修改 AdsPower 窗口时硬校验家宽 1:1 独占；平台账号绑定窗口时自动同步继承该窗口唯一家宽 IP。"
     },
     sim_1m4s: {
       cat: "号卡配额衍生逻辑",
@@ -138,7 +140,7 @@
       def: "工信部与三大运营商规定：同一身份证在单一运营商名下最多实名 5 张卡（通常为 1 张主卡 + 4 张副卡）。",
       logic: [
         "为什么实际办不出 5 张：委托客户法人名下平时自己已在用 1~2 张个人移动/联通卡（存量占坑）；",
-        "例如客户演示客户甲原有 1 张移动卡，则其名下配合受托店铺运营最多可新办 4 张移动卡（1主3副）；超出配额需签妥第三方通信授权合约卡。"
+        "例如客户林建国原有 1 张移动卡，则其名下配合受托店铺运营最多可新办 4 张移动卡（1主3副）；超出配额需签妥第三方通信授权合约卡。"
       ],
       guard: "系统按 (客户实名人, 运营商) 自动计算「5 - 客户原自用卡 = 受托可办上限」，超额录入直接拦截。"
     },
@@ -216,25 +218,25 @@
       guard: "底层 SQLite 与线上 PostgreSQL 迁移脚本均已同步预留全部 8 类流向枚举与单店关联外键。"
     },
     gap_radar: {
-      cat: "统筹看缺口引擎",
-      title: "签约委托客户托管目标 vs 实时建店缺口倒推",
-      def: "告别静态备忘录：按每位签约委托客户合同约定的托管目标（客户执照/税/年报/企支/¥10家宽/终端/号卡 + 13平台受托目标店数）实时扣减已就绪与在建数量，自动算出净缺口。",
+      cat: "缺口速览",
+      title: "客户托管目标与开店缺口",
+      def: "按客户需求对照现有店铺数，缺哪个直接建店开卖。前期准备合并为 1 步，允许直接挂单开卖。",
       logic: [
-        "首屏红→黄→绿问题箱按紧急度排序：红=现在要动手（过期家宽、被打回开店步骤、跨轨锁死店铺、硬缺口）；黄=待审或临期；绿=正常闭环；",
-        "支持直接从缺口项一键派发标准开店任务单给对应员工；若某平台尚无已发布教程，系统自动启动 Lock 防呆拦截并引导主管先做教程。"
+        "红灯=需要立刻处理（代理到期、账号异常等）；黄灯=待核对；绿灯=正常在售；",
+        "支持直接创建开店任务并分配给员工，不设阻塞式前置审批。"
       ],
-      guard: "无标准教程不派单、有跨轨风险不放行，彻底消除漏办与口头派活混乱。"
+      guard: "现阶段以快速开卖为主，详细复盘与管理报表收在后期行政预留区。"
     },
     dual_track_gate: {
-      cat: "企支↔闲鱼强关联",
-      title: "企业支付宝(15步) ↔ 闲鱼开店(18步) 分段双轨硬锁死",
-      def: "企业支付宝与闲鱼店并非孤立流程，系统拆分为 15 步企支轨与 18 步闲鱼轨并通过两道跨轨门禁（Gate-1 / Gate-2）实时互锁。",
+      cat: "5 步极速开店",
+      title: "5 步极速开店闭环（当天挂网开卖）",
+      def: "小团队要的是快速现金流：开店流程精简为「1. 准备资料（执照/身份证/手机号）→ 2. 开企业支付宝并绑卡 → 3. 开闲鱼/平台店铺认证 → 4. 绑 AdsPower 专窗与独享 IP → 5. 发第 1 个商品直接开卖」5 步极速闭环，取消跨轨硬锁与逐单前置审批。",
       logic: [
-        "Gate-1（锁死 S09 企业店认证）：关联企业支付宝未完成第10步 C10（第1天趁委托客户法人在场搜『企业管家』一键授权管理员）前，硬锁死闲鱼店 S09 营业执照认证；",
-        "Gate-2（锁死 S18 正式上架开售）：关联企业支付宝未完成第15步 D15（打印公司名A4纸开支付产品 + 互不相同0.xx元测试 + 次日T+1与程序员核实账单API映射）前，硬锁死闲鱼店 S18 开售，严防卖货后财务对不上账！",
-        "个人号与企业号反向红线：个人淘宝/闲鱼号严禁主动绑支付宝（必发五位数静物顺系统弹窗绑）；企业支付宝必须用个人支付宝扫码创单。"
+        "第 1 步：准备资料（执照/身份证/手机号），核对完即可直接开办；",
+        "第 2~3 步：开企业支付宝并绑卡、完成闲鱼/平台店铺认证，不再因等待上游测试而卡死开店；",
+        "第 4~5 步：绑 AdsPower 专窗与独享 IP 防关联，发第 1 个商品直接开卖收钱！历史 15 步/18 步细项已折叠为选看清单，不阻塞日常开店。"
       ],
-      guard: "前后端双重状态机硬拦截；未解锁后续步骤支持点击只读预览提前备料。"
+      guard: "取消 Gate-1 / Gate-2 跨轨硬锁，支持勾选即完成；仅提醒同平台不要共用同一条 IP。"
     },
     adspower_blind_custody: {
       cat: "免明文密码联动",
@@ -248,57 +250,66 @@
     },
     role_3portals: {
       cat: "三端业务流切分",
-      title: "老板端 · 主管端 · 员工端 差异化职责协同",
-      def: "同一套底层数据库按角色切分为三套完全不同的工作台界面与权限视图。",
+      title: "老板端 · 主管端 · 员工端 极速协同",
+      def: "同一套底层数据库按角色切分为老板、主管、员工与总经办视图，高频主菜单保持在 5 项以内。",
       logic: [
-        "👑 老板端：看全盘缺口统筹雷达、全量台账与单账号财务损益预留、iPhone扫码解锁最高密码库、审批主管新教程上线与员工例外跳步申请；",
-        "🧭 主管端（演示开店主管）：实操跑通样板店并编写/维护各平台开店教程（消除空白平台教程缺口）、按缺口给员工派单、日常审核员工提交的关键步骤材料；",
-        "🛠 员工端（演示员工甲/演示员工乙/演示员工丙/演示员工丁）：只看分配给自己的手把手一步一屏开店任务卡，以及本人名下受限 AdsPower 专窗与 6 位动态码领用台。"
+        "👑 老板端：首页直看账号与店铺总览、5 步极速开店、设备与手机卡、密码与 AdsPower、资金与流水预留；",
+        "🧭 主管端：直管账号与店铺总览、5 步极速开店、设备健康与企业支付宝进度，审核与编排移入后期行政预留；",
+        "🛠 员工端（陈晓雯/赵宇/林婷/李航）：只看今日开店任务、开专窗拿验证码、有问题点这报备。"
       ],
-      guard: "顶栏支持一键切换四端视角现场核验权限边界与协同流转。"
+      guard: "顶栏支持一键切换多端视角现场核验权限边界与协同流转。"
     },
     gov_isolation: {
-      cat: "同库分专区架构",
-      title: "为什么把各工作台 Wiki / 培训视频 / KPI·OKR 放同一系统但做 UI 分区隔离？",
-      def: "全公司共用一个底层数据库（无需多维护第二套工作台），但在界面上将「委托客户/执照/支付宝/号卡受托资产线」与「六大工作台组织制度基建线」严格物理分栏隔离。",
+      cat: "后期行政预留",
+      title: "制度 / Wiki / KPI·OKR（后期行政与后台预留区）",
+      def: "后期团队扩张后按需启用，现阶段不阻塞日常开店与发单。长篇正文与审批记录仅在后台预留区收纳，不影响一线快速上架和交付。",
       logic: [
-        "零界面混同：受托资产线按『委托客户→执照→企支→店铺』组织，制度线按『销售/客服/采购/仓管/开店/总经办』组织，分处左侧独立专区，绝不揉进同一张表；",
-        "轻索引不造轮子：长篇正文仍在钉钉/飞书 Wiki 编写，视频大文件存钉钉盘/OSS，台账只管『缺口清单、结构化KPI公式、回填链接与版本审批』；",
-        "一处终审全司点亮：总经办初审、老板拍板终审通过后，对应子工作台页面右上角 ? 里的『待录视频/待补Wiki/KPI口径』自动实时点亮！"
+        "界面隔离：资产与开店高频业务居首，各工作台 Wiki / 培训视频 / KPI·OKR 统一收进侧栏「后期行政与风控预留」折叠区；",
+        "非阻塞原则：未补齐的 Wiki/视频或未走完的审批流，一律不拦截新开店铺和商品上架。"
       ],
       guard: "总经办与非开店业务主管在后端硬性屏蔽企业支付宝余额、税表、家宽代理、号卡与密码库数据。"
     },
     macpro_50_health: {
       cat: "算力与槽位防关联逻辑",
-      title: "10 台 64GB Mac Pro · 单机硬限 50 账号（总容量 500 槽位）与健康巡检",
-      def: "公司部署 10 台 Apple Mac Pro（M2 Ultra · 64GB 统一内存），按『1 台 Mac Pro 放 50 个账号』的标准建立 500 账号总容量池，并实时监控单机内存、Swap、Local API 与真机电池/ADB指纹健康度。",
+      title: "10 台 64GB DDR3 主机（Mac Pro 2013 / 戴尔·惠普·IBM 工作站）· 单机 50 账号巡检",
+      def: "公司机房部署 10 台 DDR3 时代 64GB ECC 服务器与工作站（含 12核 Mac Pro 2013 垃圾桶、Dell Precision T7610、HP Z820、IBM System x3650 M4），按『1 台主机放 50 个账号』的标准建立 500 账号总容量池；员工前端配小米 12 Pro（业务员机）与华为 Mate 40（群控手机）。",
       logic: [
-        "静态挂载硬红线（50 账号/台）：单台 Mac Pro 硬限挂载 ≤ 50 个业务账号（或指纹窗口槽位），一方面将单机 SSD 故障/IP 污染的爆炸半径控制在 10% 以内，另一方面防止 Chromium Profile 缓存把 1TB SSD 撑爆；",
-        "动态并发红线（64GB 内存防 Swap 抖动）：64GB 内存下每个打开的 Chromium 窗口约占 1.3~1.8GB，同时打开 ≤ 32 窗为安全区；若僵尸窗口不关导致内存冲破 85% 并触发 macOS Swap 交换内存，会导致 SOCKS5 家宽隧道超时断连甚至页面崩溃；",
-        "一键无损降载与真机双巡检：支持一键清理 Chromium 冗余图片/视频缓存并回收闲置窗口内存（100% 保留登录态 Cookie 与环境指纹），同时纳管 15 部实体手机的 7×24h 插电防鼓包告警与程序员 ADB 指纹锁死状态。"
+        "静态挂载硬红线（50 账号/台）：单台主机硬限挂载 ≤ 50 个业务账号（或指纹窗口槽位），一方面将单机硬盘故障/IP 污染的爆炸半径控制在 10% 以内，另一方面防止 Chromium Profile 缓存把 1TB SSD 撑爆；",
+        "动态并发红线（64GB DDR3 内存防 Swap 抖动）：64GB 内存下每个打开的 Chromium 窗口约占 1.3~1.8GB，同时打开 ≤ 32 窗为安全区；若僵尸窗口不关导致内存冲破 85% 并触发 Swap 交换内存，会导致 SOCKS5 家宽隧道超时断连甚至页面崩溃；",
+        "一键无损降载与真机双巡检：支持一键清理 Chromium 冗余图片/视频缓存并回收闲置窗口内存（100% 保留登录态 Cookie 与环境指纹），同时纳管 15 部小米 12 Pro / 华为 Mate 40 手机的插电防鼓包告警与 ADB 指纹锁死状态。"
       ],
-      guard: "后端在新增 AdsPower 窗口或挂载新平台账号时自动核算目标 Mac Pro 已占槽位数，满 50 个槽位当场硬拦截并引导迁入空闲托管预备机柜！"
+      guard: "后端在新增 AdsPower 窗口或挂载新平台账号时自动核算目标宿主机已占槽位数，满 50 个槽位当场硬拦截并引导迁入空闲托管预备机柜！"
     },
     loc_corp_net_policy: {
-      cat: "受控设备在岗与网络红线",
-      title: "「物理定位 × 公司受控网 × 坐班/居家」实时交叉合规判定",
-      def: "全员已签署《公司设备使用协议》，知情所有业务电脑与业务手机受公司统一 MDM/守护端管控：上班时间必须使用公司受控设备，且通过『实时定位 + 当前连接网络』交叉校验在司办公与居家办公合规性。",
+      cat: "后期行政预留 · 定位与网络",
+      title: "「物理定位 × 公司受控网 × 坐班/居家」巡检（后期按需启用）",
+      def: "后期团队扩张后按需启用，现阶段不阻塞日常开店与发单。用于记录受控设备在司坐班连公司网、居家连 VPN 的运行状态。",
       logic: [
-        "🟢 在司办公必连公司网：若设备定位在公司围栏内（演示办公区），则必须连接公司千兆有线内网或公司业务受控 Wi-Fi（Demo-Office-WiFi / Demo-Procure-VLAN，底层由软路由自动路由至对应独享静态家宽 IP）；若人在公司却切回个人 4G/5G 流量或连外部野生热点，系统当场亮红灯告警！",
-        "🔵 居家办公必持审批 + 连公司 VPN：定位离开公司围栏时，系统自动核对当日是否有 OA 居家办公审批单；已批居家且拨通公司加密 VPN 隧道判为蓝色合规，否则直接判定为『🚨 未报备私带业务设备离司 / 假坐班真居家』最高级红灯！",
-        "⚡ 管控处置闭环：发现违规可一键下发『强制切回公司受控 Wi-Fi』『补录居家审批并连 VPN』『登记召回在司』或『远程锁屏停派业务任务』。"
+        "🟢 在司办公建议连公司有线内网或公司受控 Wi-Fi，防止误连陌生热点；",
+        "🔵 OA 居家办公围栏审批属于后期团队扩张后按需启用项，现阶段取消居家办公 OA 前置审批阻塞；",
+        "⚡ 巡检数据仅作后台参考与事后抽查，不影响员工打开专窗和日常发单。"
       ],
-      guard: "定位围栏与网络连接状态在首屏行动箱、07健康专页、08固定资产表与01全景思维导图四处实时同步亮灯。"
+      guard: "后期团队扩张后按需启用，现阶段不阻塞日常开店与发单。"
     },
     asset_retire_guard: {
-      cat: "固定资产全生命周期红线",
-      title: "固定资产三账合一 & 带卡/带号严禁报废或转二手变卖",
-      def: "将行政固定资产表（资产编号 AST-*、采购原值、盘点记录、核减审批）与业务防关联表（插卡、店铺、窗口、锁屏/云ID密码）及实时体征（负载、温度、定位）三账合一。",
+      cat: "后期行政预留 · 固定资产",
+      title: "固定资产台账 & 退役防带卡提醒（后期三账合一按需启用）",
+      def: "固定资产三账合一审批流属于后期团队扩张后按需启用，现阶段不阻塞日常开店与发单。主要记录 Mac Pro 与业务手机编号及当前插卡状态。",
       logic: [
-        "算清硬件家底：10 台 64GB Mac Pro 与 15 部业务手机统一建档资产码、采购单号、原值残值与《受控设备协议》签署人，支持一键扫码盘点确认；",
-        "防带号带卡外流事故：淘汰手机或电脑若申请报废核减或转入二手商品库变卖（asset_intake），只要卡槽仍插着公司 SIM 卡、或仍绑着在用店铺/AdsPower 窗口，系统当场硬拦截！"
+        "看清硬件家底：10 台 64GB Mac Pro 与 15 部业务手机统一建档资产编号与保管人；",
+        "防带号外流提醒：手机或电脑退役/转卖前，提醒先拔掉在用 SIM 卡并解绑店铺窗口，避免资产外流。"
       ],
-      guard: "后端 /api/assets/retire-request 硬校验 0 插卡 + 0 窗口 + 0 在用账号后才允许核减退役。"
+      guard: "三账合一行政审批后期团队扩张后按需启用，现阶段不阻塞日常开店与发单。"
+    },
+    tutorial_ledger_cov: {
+      cat: "按需实操教程",
+      title: "教程与视频台账（按真实卡点按需补录）",
+      def: "停止批量强推全节点录片，先跑出真单；员工在哪个实操点真卡壳，再针对性补 1 支 1 分钟实操短片。台账收在后期行政预留区供按需查阅。",
+      logic: [
+        "已有节点短视频保留可直接点播，未补录节点不影响员工走 5 步极速开店；",
+        "涉外第三方参考教程持续保留「此内容未经过审查」提示。"
+      ],
+      guard: "先跑出真单再按卡点补录，严禁无视频就卡死业务上线。"
     }
   };
 
@@ -307,11 +318,11 @@
     boot: null,
     viewerRole: "boss",    // "boss" | "gm_office" | "supervisor" | "employee"
     viewerStaff: "老板",
-    supStaffChoice: "演示开店主管",
-    empStaffChoice: "演示员工乙",
+    supStaffChoice: "周安",
+    empStaffChoice: "赵宇",
 
-    view: "overview",
-    lpFilter: "lp-demo-a",
+    view: "platforms",
+    lpFilter: "ALL",
     search: "",
     masked: false,
 
@@ -319,6 +330,9 @@
     activeWizardCaseId: null,
     activeWizardDetail: null,
     activeWizardStepCode: null,
+    fastOnboardingChecks: (() => {
+      try { return JSON.parse(localStorage.getItem("fast_onboarding_checks_v1") || "{}"); } catch (_) { return {}; }
+    })(),
     empTotpCache: {},
     authorDraft: null,
 
@@ -329,78 +343,125 @@
     vaultAuthTab: "totp", // "totp" | "passkey"
     revealedSecrets: {},  // { [credId]: decryptedSecretObj }
 
-    // 主页思维导图状态
+    // 主页思维导图状态（默认仅保留根节点一级总览，极简呼吸感）
     homeMode: "mindmap", // "mindmap" | "outline"
-    mmExpanded: new Set(["root", "ent:ent-demo-a-01"]), // 默认仅展开第一个营业执照到二级目录，极度清爽！
+    mmExpanded: new Set(["root"]),
 
-    // 各分页折叠面板开启集合（默认仅展开核心首项或紧急告警项）
+    // 各分页折叠面板开启集合（仅保留主视角/紧急告警展开，次要区块全部默认收起）
     openFolds: new Set([
-      "boss:gap_matrix",
       "ent:licenses",
-      "ali_ent:ent-demo-a-01",
-      "fin_ent:ent-demo-a-01",
+      "ali_ent:ent-ljg-01",
+      "fin_ent:ent-ljg-01",
       "plat_grp:xianyu",
       "px:alerts",
       "ads_host:dev-pc-01",
-      "dev:hosts",
-      "dev:buy_phones",
-      "health:mobile_devices",
+      "dev:violations",
       "sim:alerts",
-      "vault:platform",
-      "sup:tpl_list",
-      "gov_wb:sales",
-      "gov_wb:cs",
-      "gov_wb:account_ops"
+      "vault:platform"
     ]),
 
     alipaySubTab: "accounts",
     alipayRole: "ALL",
+    alipayEnt: "ALL",
     platGroupBy: "category", // "category" | "entity"
     platRole: "ALL",
+    platCat: "ALL",
     netSubTab: "proxies",
+    devTab: "all",
+    simTab: "all",
+    entTab: "licenses",
+    vaultTab: "platform",
+    viewDims: {},
     drillLogs: [],
   };
 
   const BOSS_NAV_ITEMS = [
-    { key: "overview", title: "01 统筹缺口与导图" },
-    { key: "onboarding_hub", title: "02 开店流程·终审" },
-    { key: "entities", title: "03 委托客户·执照·税·年报" },
-    { key: "alipay", title: "04 企支·财务槽·流水" },
-    { key: "platforms", title: "05 全平台账号矩阵" },
-    { key: "network_ads", title: "06 家宽·Ads联动" },
-    { key: "ads_device_health", title: "07 Ads·健康·定位网" },
-    { key: "devices", title: "08 固定资产·设备·卡" },
-    { key: "sims", title: "09 手机卡·配额·话费" },
-    { key: "guardrails", title: "10 税法风控实测台" },
-    { key: "vault", title: "11 密码总库 & Ads" },
-    { key: "gov_hub", title: "12 工作台基建·终审", sectionHeader: "二、全工作台制度与视频缺口" },
+    { key: "platforms", title: "账号矩阵" },
+    { key: "store_directory", title: "店铺大全" },
+    { key: "onboarding_hub", title: "极速开店" },
+    { key: "overview", title: "全景导图" },
+    { key: "alipay", title: "资金账户" },
+    { key: "entities", title: "执照税务" },
+    { key: "network_ads", title: "家宽代理" },
+    { key: "ads_device_health", title: "主机监控" },
+    { key: "devices", title: "设备号卡" },
+    { key: "sims", title: "号卡话费" },
+    { key: "vault", title: "密码专窗" },
+    { key: "guardrails", title: "风控实测" },
+    { key: "tutorial_ledger", title: "教程台账" },
+    { key: "manual", title: "说明书" },
   ];
+
+  const BOSS_RESERVE_NAV_ITEMS = [];
 
   const GM_NAV_ITEMS = [
-    { key: "gov_hub", title: "01 全司缺口总览·初审" },
-    { key: "gov_kpi_okr", title: "02 各台KPI与OKR口径" },
-    { key: "gov_wiki_video", title: "03 Wiki与培训视频槽" },
+    { key: "gov_hub", title: "制度总览" },
+    { key: "gov_kpi_okr", title: "考核标准" },
+    { key: "gov_wiki_video", title: "文档视频" },
+    { key: "tutorial_ledger", title: "教程汇总" },
+    { key: "manual", title: "说明书" },
   ];
+
+  const GM_RESERVE_NAV_ITEMS = [];
 
   const SUP_NAV_ITEMS = [
-    { key: "sup_reviews", title: "01 步骤材料审核台" },
-    { key: "sup_authoring", title: "02 教程编排工坊" },
-    { key: "sup_dispatch", title: "03 缺口统筹与派单" },
-    { key: "platforms", title: "04 平台店铺进度表" },
-    { key: "alipay", title: "05 企业支付宝进度" },
-    { key: "ads_device_health", title: "06 Ads·设备健康度" },
-    { key: "gov_sup_my", title: "07 本台Wiki·视频·KPI", sectionHeader: "二、本台制度与视频补缺" },
+    { key: "platforms", title: "账号矩阵" },
+    { key: "store_directory", title: "店铺大全" },
+    { key: "onboarding_hub", title: "极速开店" },
+    { key: "ads_device_health", title: "主机监控" },
+    { key: "alipay", title: "资金账户" },
+    { key: "sup_authoring", title: "编排教程" },
+    { key: "sup_dispatch", title: "任务派发" },
+    { key: "gov_sup_my", title: "本台规范" },
+    { key: "tutorial_ledger", title: "教程台账" },
+    { key: "manual", title: "说明书" },
   ];
+
+  const SUP_RESERVE_NAV_ITEMS = [];
 
   const OTHER_SUP_NAV_ITEMS = [
-    { key: "gov_sup_my", title: "01 本台待补缺口提报" },
-    { key: "gov_sup_published", title: "02 本台已生效标准库" },
+    { key: "gov_sup_published", title: "现行标准" },
+    { key: "gov_sup_my", title: "待补规范" },
+    { key: "tutorial_ledger", title: "教程台账" },
+    { key: "manual", title: "说明书" },
   ];
 
+  const OTHER_SUP_RESERVE_NAV_ITEMS = [];
+
   const EMP_NAV_ITEMS = [
-    { key: "emp_tasks", title: "01 今日手把手开店" },
-    { key: "emp_adspower", title: "02 专窗与动态码领用" },
+    { key: "emp_tasks", title: "今日开店" },
+    { key: "emp_adspower", title: "专窗领码" },
+    { key: "emp_anomalies", title: "问题报备" },
+    { key: "tutorial_ledger", title: "操作视频" },
+    { key: "manual", title: "说明书" },
   ];
+
+  const EMP_RESERVE_NAV_ITEMS = [];
+
+  function navSvg(key) {
+    const ic = {
+      platforms: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
+      store_directory: '<path d="M2.5 5.8L3.6 2.8h8.8l1.1 3v1.1a1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-1.4.8V5.8z"/><path d="M3.5 8.5v4.7h9V8.5"/>',
+      onboarding_hub: '<path d="M8.5 1.8L3 9.2h4.2L6.5 14.2 13 6.8H8.6l-.1-5z"/>',
+      devices: '<rect x="2.5" y="3" width="11" height="8" rx="1.5"/><path d="M6 13.5h4"/>',
+      vault: '<rect x="3" y="7" width="10" height="6.8" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 015.6 0v2"/>',
+      alipay: '<rect x="2.2" y="3.5" width="11.6" height="9" rx="1.5"/><path d="M2.2 6.8h11.6"/>',
+      overview: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v5.5l3.5 2"/>',
+      entities: '<path d="M3 13.5h10M4 13.5V6l4-2.5L12 6v7.5"/>',
+      network_ads: '<circle cx="8" cy="8" r="5.5"/><path d="M2.8 8h10.4M8 2.5a8 8 0 010 11M8 2.5a8 8 0 000 11"/>',
+      ads_device_health: '<path d="M2.2 8.5h2.5l1.6-4 2.4 7 1.8-3h3.3"/>',
+      sims: '<rect x="4" y="2.2" width="8" height="11.6" rx="1.5"/><path d="M6.5 11.2h3"/>',
+      guardrails: '<path d="M8 2.2l5 2v4c0 3-2.1 5-5 5.8-2.9-.8-5-2.8-5-5.8v-4l5-2z"/>',
+      gov_hub: '<path d="M3 3.5h10M3 8h10M3 12.5h6"/>',
+      tutorial_ledger: '<rect x="2.2" y="3.5" width="11.6" height="9" rx="1.5"/><path d="M6.8 6.2l3.4 1.8-3.4 1.8V6.2z"/>',
+      manual: '<path d="M3.2 2.8h4.2a1.6 1.6 0 011.6 1.6v8.8a1.2 1.2 0 00-1.2-1.2H3.2V2.8zM12.8 2.8H8.6A1.6 1.6 0 007 4.4v8.8a1.2 1.2 0 011.2-1.2h4.6V2.8z"/>',
+      emp_tasks: '<path d="M3.5 8.2l2.8 2.8 6.2-6.2"/>',
+      emp_adspower: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11"/>',
+      emp_anomalies: '<path d="M8 2.6l5.6 10.2H2.4L8 2.6zM8 6.5v3.2"/>',
+    };
+    const path = ic[key] || '<circle cx="8" cy="8" r="4.5"/>';
+    return `<svg class="nav-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  }
 
   // ==================== 3. 基础工具函数 ====================
   function esc(v) {
@@ -439,6 +500,19 @@
     return esc(v);
   }
 
+  function majorBadgeHtml(majorType) {
+    const m = majorType || "virtual";
+    const map = {
+      virtual: { cls: "virtual", lbl: "虚拟" },
+      physical: { cls: "physical", lbl: "实物" },
+      service: { cls: "service", lbl: "服务" },
+      procurement: { cls: "proc", lbl: "买券采购" },
+      marketing: { cls: "mkt", lbl: "社媒引流" },
+    };
+    const info = map[m] || { cls: "virtual", lbl: m };
+    return `<span class="major-tag ${info.cls}">${esc(info.lbl)}</span>`;
+  }
+
   function matchLP(itemLpId, extraLpIds) {
     if (state.lpFilter === "ALL") return true;
     if (itemLpId && itemLpId === state.lpFilter) return true;
@@ -475,6 +549,416 @@
         </div>
         ${open ? `<div class="fold-body ${padded ? "padded" : ""}">${bodyHtml}</div>` : ""}
       </section>
+    `;
+  }
+
+  function renderRowActions(primaryHtml, extraItemsHtml = []) {
+    const items = (extraItemsHtml || []).filter(Boolean);
+    return `
+      <div class="row-actions">
+        ${primaryHtml || ""}
+        ${items.length ? `
+          <div class="row-kebab-wrap">
+            <button type="button" class="btn-kebab" data-row-kebab="1" title="更多操作">⋯</button>
+            <div class="row-kebab-menu hidden">${items.join("")}</div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  function renderTriageBar({ id, title, tipKey = "", redCnt = 0, yelCnt = 0, totalCnt = 0, topHeadline = "", extraRightHtml = "", bodyHtml = "" }) {
+    const open = isFoldOpen(id);
+    const toneCls = redCnt > 0 ? "tone-red" : yelCnt > 0 ? "tone-amber" : "";
+    const pills = [
+      redCnt > 0 ? `<span class="badge badge-red">🔴 ${redCnt}</span>` : "",
+      yelCnt > 0 ? `<span class="badge badge-amber">🟡 ${yelCnt}</span>` : "",
+      !redCnt && !yelCnt ? `<span class="badge badge-green">🟢 平稳</span>` : "",
+    ].filter(Boolean).join("");
+    const previewTxt = topHeadline ? `· ${esc(topHeadline)}` : (totalCnt ? `共 ${totalCnt} 项待核` : "当前无阻塞");
+    return `
+      <section class="triage-bar ${toneCls} ${open ? "open" : ""}" data-fold-section="${esc(id)}">
+        <div class="triage-head" data-fold-toggle="${esc(id)}">
+          <div class="triage-head-left">
+            <span class="triage-title">${esc(title)}</span>
+            ${tipKey ? qTip(tipKey) : ""}
+            ${pills}
+            ${!open ? `<span class="triage-preview" title="${esc(topHeadline || "")}">${previewTxt}</span>` : ""}
+          </div>
+          <div class="triage-head-right">
+            ${extraRightHtml || ""}
+            <span class="fold-state-hint">${open ? "收起 ▲" : `展开${totalCnt ? ` (${totalCnt})` : ""} ▾`}</span>
+          </div>
+        </div>
+        ${open ? `<div class="triage-body">${bodyHtml}</div>` : ""}
+      </section>
+    `;
+  }
+
+  // ==================== 统一多维透视、筛选与分页引擎（适配千级台账） ====================
+  const DEFAULT_VIEW_DIM = {
+    viewMode: "gallery",
+    groupBy: "flat",
+    staff: "ALL",
+    admin: "ALL",
+    store: "ALL",
+    entity: "ALL",
+    extra: "ALL",
+    status: "ALL",
+    q: "",
+    page: 1,
+    pageSize: 15,
+  };
+
+  function getViewDim(viewKey, defaults = {}) {
+    if (!state.viewDims) state.viewDims = {};
+    if (!state.viewDims[viewKey]) {
+      state.viewDims[viewKey] = { ...DEFAULT_VIEW_DIM, ...defaults };
+    } else {
+      for (const [k, v] of Object.entries(defaults)) {
+        if (state.viewDims[viewKey][k] === undefined) state.viewDims[viewKey][k] = v;
+      }
+    }
+    return state.viewDims[viewKey];
+  }
+
+  function resetViewDim(viewKey, defaults = {}) {
+    if (!state.viewDims) state.viewDims = {};
+    state.viewDims[viewKey] = { ...DEFAULT_VIEW_DIM, ...defaults };
+  }
+
+  function buildLedgerLinkIndex(boot) {
+    const data = boot || state.boot || {};
+    const plats = data.platform_accounts || [];
+    const ents = data.business_entities || [];
+    const alis = data.alipay_accounts || [];
+    const pxs = data.proxy_ips || [];
+    const devs = data.physical_devices || [];
+    const sims = data.sim_cards || [];
+    const cases = data.onboarding_cases || [];
+    const taxes = data.tax_registrations || [];
+    const annuals = data.annual_reports || [];
+
+    const platById = Object.fromEntries(plats.map((x) => [x.id, x]));
+    const entById = Object.fromEntries(ents.map((x) => [x.id, x]));
+    const aliById = Object.fromEntries(alis.map((x) => [x.id, x]));
+    const pxById = Object.fromEntries(pxs.map((x) => [x.id, x]));
+    const devById = Object.fromEntries(devs.map((x) => [x.id, x]));
+    const simById = Object.fromEntries(sims.map((x) => [x.id, x]));
+    const adsById = Object.fromEntries((data.adspower_profiles || []).map((x) => [x.id, x]));
+    const caseByTarget = {};
+    for (const oc of cases) caseByTarget[`${oc.target_kind}:${oc.target_id}`] = oc;
+
+    const uniq = (arr) => [...new Set(arr.filter(Boolean))];
+    const staffSet = new Set();
+    for (const p of plats) if (p.operator_staff) staffSet.add(p.operator_staff);
+    for (const d of devs) if (d.custodian_staff) staffSet.add(d.custodian_staff);
+    for (const s of sims) if (s.custodian_staff) staffSet.add(s.custodian_staff);
+    for (const oc of cases) if (oc.assigned_staff) staffSet.add(oc.assigned_staff);
+    for (const t of taxes) if (t.tax_officer_name) staffSet.add(t.tax_officer_name);
+    for (const a of annuals) if (a.liaison_name) staffSet.add(a.liaison_name);
+
+    const adminSet = new Set(["周安", "老板"]);
+    for (const oc of cases) if (oc.supervisor_staff) adminSet.add(oc.supervisor_staff);
+
+    const storesByAli = {};
+    const storesByDev = {};
+    const storesBySim = {};
+    for (const p of plats) {
+      if (p.alipay_account_id) (storesByAli[p.alipay_account_id] ||= []).push(p);
+      if (p.physical_device_id) (storesByDev[p.physical_device_id] ||= []).push(p);
+      if (p.ads_host_id) (storesByDev[p.ads_host_id] ||= []).push(p);
+      if (p.bound_sim_id) (storesBySim[p.bound_sim_id] ||= []).push(p);
+    }
+
+    function proxyMeta(px) {
+      const linked = (px.reused_accounts || []).map((r) => platById[r.id] || r);
+      const stores = linked.map((r) => ({ id: r.id, name: r.display_name || r.account_code }));
+      const staffs = uniq(linked.map((r) => platById[r.id]?.operator_staff));
+      const entities = uniq(linked.map((r) => platById[r.id]?.entity_code));
+      return {
+        stores,
+        storeIds: stores.map((x) => x.id),
+        storeNames: stores.length ? stores.map((x) => x.name) : ["空闲备用家宽"],
+        staffs: staffs.length ? staffs : ["未分配/管理员"],
+        admins: ["周安"],
+        entities: entities.length ? entities : ["未挂营业执照"],
+        region: (px.isp_region || "其他区域").split("·")[0],
+      };
+    }
+
+    function adsMeta(w) {
+      const linked = (w.bound_accounts || []).map((r) => platById[r.id] || r);
+      const stores = linked.map((r) => ({ id: r.id, name: r.display_name || r.account_code }));
+      const staffs = uniq(linked.map((r) => platById[r.id]?.operator_staff));
+      const entities = uniq(linked.map((r) => platById[r.id]?.entity_code));
+      return {
+        stores,
+        storeIds: stores.map((x) => x.id),
+        storeNames: stores.length ? stores.map((x) => x.name) : ["未绑店铺空窗"],
+        staffs: staffs.length ? staffs : ["未分配/管理员"],
+        admins: ["周安"],
+        host: w.host_device_code || "未挂主机",
+        entities: entities.length ? entities : ["未挂营业执照"],
+      };
+    }
+
+    function alipayMeta(a) {
+      const linked = storesByAli[a.id] || [];
+      const oc = caseByTarget[`alipay:${a.id}`];
+      const staffs = uniq([...linked.map((p) => p.operator_staff), oc?.assigned_staff]);
+      const stores = linked.map((p) => ({ id: p.id, name: p.display_name }));
+      return {
+        stores,
+        storeIds: stores.map((x) => x.id),
+        storeNames: stores.length ? stores.map((x) => x.name) : [a.is_entity_master_fund ? "主体主资金池（不直绑店）" : "暂未绑定店铺"],
+        staffs: staffs.length ? staffs : ["未分配/管理员"],
+        admins: [oc?.supervisor_staff || "周安"],
+        entityLabel: a.entity_code ? `${a.entity_code} · ${(a.entity_name || "").replace(/^杭州市?/, "")}` : "未挂主体",
+      };
+    }
+
+    function deviceMeta(d) {
+      const linked = storesByDev[d.id] || [];
+      const stores = linked.map((p) => ({ id: p.id, name: p.display_name }));
+      const entities = uniq(linked.map((p) => p.entity_code));
+      return {
+        staff: d.custodian_staff || "未分配",
+        admins: ["周安"],
+        stores,
+        storeIds: stores.map((x) => x.id),
+        storeNames: stores.length ? stores.map((x) => x.name) : ["未直绑具体店铺"],
+        entities: entities.length ? entities : ["通用设备"],
+      };
+    }
+
+    function simMeta(s) {
+      const directPlats = storesBySim[s.id] || [];
+      const boundPlats = (s.bound_objects || [])
+        .filter((o) => o.target_type === "platform_account")
+        .map((o) => platById[o.target_id] || { id: o.target_id, display_name: o.target_name_snapshot });
+      const merged = [];
+      const seen = new Set();
+      for (const p of [...directPlats, ...boundPlats]) {
+        if (p && p.id && !seen.has(p.id)) { seen.add(p.id); merged.push(p); }
+      }
+      const staffs = uniq([s.custodian_staff, ...merged.map((p) => platById[p.id]?.operator_staff)]);
+      return {
+        stores: merged.map((p) => ({ id: p.id, name: p.display_name })),
+        storeIds: merged.map((p) => p.id),
+        storeNames: merged.length ? merged.map((p) => p.name) : ["未直绑店铺（主卡/税局/备用）"],
+        staffs: staffs.length ? staffs : ["未分配"],
+        admins: [s.custodian_staff || "周安"],
+      };
+    }
+
+    function vaultMeta(v) {
+      const plat = v.target_table === "platform_accounts" ? platById[v.target_id] : null;
+      const win = v.adspower_profile_id ? adsById[v.adspower_profile_id] : null;
+      const stores = plat
+        ? [{ id: plat.id, name: plat.display_name }]
+        : (win?.bound_accounts || []).map((a) => ({ id: a.id, name: platById[a.id]?.display_name || a.display_name }));
+      return {
+        staff: v.assigned_staff || "仅老板可见",
+        admin: v.assigned_staff ? "周安" : "老板",
+        stores,
+        storeIds: stores.map((x) => x.id),
+        storeNames: stores.length ? stores.map((x) => x.name) : ["非店铺主体/后台凭据"],
+      };
+    }
+
+    return {
+      platById,
+      entById,
+      aliById,
+      pxById,
+      devById,
+      simById,
+      adsById,
+      caseByTarget,
+      allStaffs: [...staffSet].sort((a, b) => a.localeCompare(b, "zh")),
+      allAdmins: [...adminSet].sort((a, b) => a.localeCompare(b, "zh")),
+      allStores: plats.map((p) => ({ id: p.id, name: p.display_name, label: `${p.display_name} (${p.platform_label})` })),
+      allEntities: ents.map((e) => ({ id: e.id, code: e.entity_code, name: e.entity_name })),
+      proxyMeta,
+      adsMeta,
+      alipayMeta,
+      deviceMeta,
+      simMeta,
+      vaultMeta,
+    };
+  }
+
+  function dimMatchSearch(record, q, extra = []) {
+    const needle = (q || "").trim().toLowerCase();
+    if (!needle) return true;
+    return (`${JSON.stringify(record)} ${extra.join(" ")}`).toLowerCase().includes(needle);
+  }
+
+  function renderViewModeSwitch(viewKey, viewMode) {
+    const mode = viewMode === "table" ? "table" : "gallery";
+    return `
+      <div class="gal-view-switch" role="group" aria-label="视图切换">
+        <button type="button" class="gal-sw-btn ${mode === "gallery" ? "on" : ""}" data-dim-viewmode="gallery" data-dim-key="${esc(viewKey)}" title="图文画廊卡片浏览">⊞ 画廊</button>
+        <button type="button" class="gal-sw-btn ${mode === "table" ? "on" : ""}" data-dim-viewmode="table" data-dim-key="${esc(viewKey)}" title="紧凑表格视图">≡ 表格</button>
+      </div>
+    `;
+  }
+
+  function renderLedgerDimBar(viewKey, opts = {}) {
+    const dim = opts.dim || getViewDim(viewKey, opts.defaults || {});
+    const groups = opts.groups || [];
+    const selects = opts.selects || [];
+    const chips = opts.chips || [];
+    const showSwitch = Boolean(opts.supportsGallery);
+    const resetValues = { ...DEFAULT_VIEW_DIM, ...(opts.defaults || {}) };
+    const isDirty = Boolean(
+      dim.q ||
+      dim.groupBy !== resetValues.groupBy ||
+      dim.staff !== resetValues.staff ||
+      dim.admin !== resetValues.admin ||
+      dim.store !== resetValues.store ||
+      dim.entity !== resetValues.entity ||
+      dim.extra !== resetValues.extra ||
+      dim.status !== resetValues.status
+    );
+
+    return `
+      <div class="ledger-dim-wrap" data-dim-wrap="${esc(viewKey)}">
+        <div class="dim-bar">
+          ${groups.length ? `
+            <div class="dim-seg-group" role="group" aria-label="视角切换">
+              <span class="dim-label">视角</span>
+              ${groups.map((g) => `
+                <button type="button" class="dim-seg-btn ${dim.groupBy === g.key ? "on" : ""}" data-dim-group="${esc(g.key)}" data-dim-key="${esc(viewKey)}">${esc(g.label)}</button>
+              `).join("")}
+            </div>
+          ` : ""}
+          <div class="dim-select-row">
+            ${selects.map((sel) => {
+              const curVal = dim[sel.field] ?? "ALL";
+              return `
+                <select class="dim-select ${curVal !== "ALL" ? "active" : ""}" data-dim-select="${esc(sel.field)}" data-dim-key="${esc(viewKey)}" aria-label="${esc(sel.label)}">
+                  <option value="ALL">${esc(sel.allLabel || `全部${sel.label}`)}</option>
+                  ${(sel.options || []).map((o) => {
+                    const val = typeof o === "string" ? o : o.value;
+                    const lbl = typeof o === "string" ? o : o.label;
+                    return `<option value="${esc(val)}" ${String(curVal) === String(val) ? "selected" : ""}>${esc(sel.prefix ? `${sel.prefix}：` : "")}${esc(lbl)}</option>`;
+                  }).join("")}
+                </select>
+              `;
+            }).join("")}
+            <input type="search" class="dim-search" data-dim-search="${esc(viewKey)}" value="${esc(dim.q || "")}" placeholder="${esc(opts.searchPlaceholder || "快搜当前页（名/号/IP/人/店）...")}" />
+            ${isDirty ? `<button type="button" class="dim-reset-btn" data-dim-reset="${esc(viewKey)}" title="恢复默认全部视角与筛选">✕ 重置</button>` : ""}
+            ${!chips.length && showSwitch ? renderViewModeSwitch(viewKey, dim.viewMode) : ""}
+          </div>
+        </div>
+        ${(chips.length || showSwitch) && chips.length ? `
+          <div class="pills-row">
+            ${chips.map((ch) => `
+              <button type="button" class="fchip ${String(dim[ch.field || "status"]) === String(ch.value) ? "on" : ""}" data-dim-chip-field="${esc(ch.field || "status")}" data-dim-chip-val="${esc(ch.value)}" data-dim-key="${esc(viewKey)}">
+                ${ch.dot ? `<i class="sem-dot ${esc(ch.dot)}"></i>` : ""}${esc(ch.label)}${ch.count !== undefined ? ` (${ch.count})` : ""}
+              </button>
+            `).join("")}
+            ${showSwitch ? renderViewModeSwitch(viewKey, dim.viewMode) : ""}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  function renderGroupedOrPagedRows(viewKey, rows, opts = {}) {
+    const dim = opts.dim || getViewDim(viewKey);
+    const total = rows.length;
+    if (total === 0) {
+      return `
+        <div class="panel-card" style="padding:28px 20px;text-align:center;color:var(--ink-muted);">
+          <div style="font-size:14px;font-weight:600;color:var(--ink-secondary);margin-bottom:4px;">${esc(opts.emptyText || "当前筛选维度下暂无匹配记录")}</div>
+          <div style="font-size:12px;">可切换顶部「视角」或点击「✕ 重置」恢复全量列表</div>
+        </div>
+      `;
+    }
+
+    const useGallery = Boolean(opts.renderGalleryFn && dim.viewMode !== "table");
+    const renderItems = (subRows) => (useGallery ? opts.renderGalleryFn(subRows) : opts.renderTableFn(subRows));
+
+    const groupDef = (opts.groupDefs || {})[dim.groupBy];
+    if (!groupDef) {
+      const defSz = useGallery ? 12 : 15;
+      const pageSize = Math.max(5, Number(dim.pageSize === 15 && useGallery ? 12 : (dim.pageSize || defSz)));
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const page = Math.min(Math.max(1, Number(dim.page || 1)), totalPages);
+      dim.page = page;
+      const startIdx = (page - 1) * pageSize;
+      const endIdx = Math.min(total, startIdx + pageSize);
+      const pageRows = rows.slice(startIdx, endIdx);
+
+      return `
+        ${renderItems(pageRows)}
+        <div class="ledger-pager">
+          <span class="pager-meta">共 <strong class="mono">${total}</strong> 条 · 当前第 <strong class="mono">${startIdx + 1}–${endIdx}</strong> 条</span>
+          <div class="op-btns">
+            <select class="dim-select" data-dim-pagesize="${esc(viewKey)}" aria-label="每页条数">
+              ${(useGallery ? [12, 24, 48, 96] : [15, 30, 50, 100]).map((sz) => `<option value="${sz}" ${pageSize === sz ? "selected" : ""}>每页 ${sz} 条</option>`).join("")}
+            </select>
+            ${totalPages > 1 ? `
+              <button type="button" class="btn btn-outline btn-xs" data-dim-page="${page - 1}" data-dim-key="${esc(viewKey)}" ${page <= 1 ? "disabled" : ""}>← 上一页</button>
+              <span class="mono pager-page-num">${page} / ${totalPages}</span>
+              <button type="button" class="btn btn-outline btn-xs" data-dim-page="${page + 1}" data-dim-key="${esc(viewKey)}" ${page >= totalPages ? "disabled" : ""}>下一页 →</button>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    const map = new Map();
+    for (const r of rows) {
+      const rawKeys = groupDef.getKeys(r);
+      const keys = (Array.isArray(rawKeys) ? rawKeys : [rawKeys]).filter(Boolean);
+      const finalKeys = keys.length ? [...new Set(keys)] : [groupDef.emptyLabel || "未分配 / 其他"];
+      for (const k of finalKeys) {
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(r);
+      }
+    }
+
+    const fallbackName = groupDef.emptyLabel || "未分配 / 其他";
+    const entries = [...map.entries()].map(([key, items]) => {
+      const alertCnt = opts.isAlertFn ? items.filter(opts.isAlertFn).length : 0;
+      const isTail = key.startsWith("未") || key.startsWith("空闲") || key.startsWith("非店铺") || key === fallbackName;
+      return { key, items, alertCnt, isTail };
+    }).sort((a, b) => {
+      if (a.isTail !== b.isTail) return a.isTail ? 1 : -1;
+      if (a.alertCnt !== b.alertCnt) return b.alertCnt - a.alertCnt;
+      return b.items.length - a.items.length || a.key.localeCompare(b.key, "zh");
+    });
+
+    return `
+      <div class="dim-group-toolbar">
+        <span>按「<strong>${esc(groupDef.label)}</strong>」共分 <strong class="mono">${entries.length}</strong> 组 · 匹配 <strong class="mono">${total}</strong> 条（优先置顶含预警分组）</span>
+        <div class="op-btns">
+          <button type="button" class="btn btn-outline btn-xs" data-dim-grp-all="open" data-dim-key="${esc(viewKey)}">全部展开</button>
+          <button type="button" class="btn btn-outline btn-xs" data-dim-grp-all="close" data-dim-key="${esc(viewKey)}">全部收起</button>
+        </div>
+      </div>
+      <div class="dim-groups-stack">
+        ${entries.map((g, idx) => `
+          <details class="dim-group-card ${g.alertCnt > 0 ? "has-alert" : ""}" data-dim-grp-card="${esc(viewKey)}" ${idx < 2 || g.alertCnt > 0 ? "open" : ""}>
+            <summary class="dim-group-head">
+              <div class="dim-group-title-row">
+                <span class="dim-group-arrow">▸</span>
+                <strong>${esc(g.key)}</strong>
+                <span class="badge badge-gray mono">${g.items.length} 条</span>
+                ${g.alertCnt > 0 ? `<span class="badge badge-red">🚨 ${g.alertCnt} 项需关注</span>` : ""}
+              </div>
+              <span class="cell-sub">${groupDef.subLabel ? esc(groupDef.subLabel(g.key, g.items)) : "点此展开 / 收起本组明细"}</span>
+            </summary>
+            <div class="dim-group-body">
+              ${renderItems(g.items)}
+            </div>
+          </details>
+        `).join("")}
+      </div>
     `;
   }
 
@@ -533,15 +1017,17 @@
   function renderVaultTopbarBtn() {
     const btn = document.getElementById("btn-vault-status");
     if (!btn) return;
+    const hideCls = state.viewerRole !== "boss" ? " hidden" : "";
     const total = state.boot && state.boot.vault ? state.boot.vault.total_count : 0;
+    const gLogo = window.LedgerGallery ? window.LedgerGallery.assetUrl("/assets/brands/google_authenticator.webp") : "/assets/brands/google_authenticator.webp";
     if (isVaultUnlocked()) {
-      btn.className = "btn btn-vault-unlocked";
-      btn.textContent = `🔓 已解锁 ${formatMMSS(state.vaultTimerSec)} · 点此上锁`;
+      btn.className = `btn btn-vault-unlocked${hideCls}`;
+      btn.innerHTML = `<img src="${esc(gLogo)}" alt="Google Authenticator" class="gauth-icon-xs" /><span>已解锁 ${formatMMSS(state.vaultTimerSec)}</span>`;
       btn.title = "当前可按需解密查看密码，点击立即销毁内存令牌并重新上锁";
     } else {
-      btn.className = "btn btn-vault-locked";
-      btn.textContent = total ? `🔒 密码库已锁 (${total})` : `🔒 密码库已锁`;
-      btn.title = "点击通过 iPhone 扫码或 Authenticator 6位动态码解锁密码库";
+      btn.className = `btn btn-vault-locked${hideCls}`;
+      btn.innerHTML = `<img src="${esc(gLogo)}" alt="Google Authenticator" class="gauth-icon-xs" /><span>Google 密码库</span>`;
+      btn.title = total ? `Google Authenticator 保护 · 共 ${total} 条加密凭据，点击扫码解锁` : "点击使用 Google Authenticator 解锁密码库";
     }
   }
 
@@ -593,54 +1079,54 @@
     }
   }
 
-  // 精简纯净版徽章（不再塞冗长括号说明，逻辑归入 ? 气泡）
+  // 静谧中性类别标签（去掉花哨彩色和多余 emoji，告警才亮色）
   function roleBadge(role) {
-    if (role === "master_fund") return `<span class="badge badge-purple">🟣 主资金池</span>`;
-    if (role === "purchase_only") return `<span class="badge badge-amber">🟠 采购专用</span>`;
-    if (role === "sales_only") return `<span class="badge badge-green">🟢 销售专用</span>`;
-    if (role === "marketing_only") return `<span class="badge badge-cyan">🟣 社媒引流</span>`;
-    if (role === "host_cluster") return `<span class="badge badge-blue">🖥 集群宿主机</span>`;
+    if (role === "master_fund") return `<span class="badge badge-gray">主资金池</span>`;
+    if (role === "purchase_only") return `<span class="badge badge-gray">采购号</span>`;
+    if (role === "sales_only") return `<span class="badge badge-gray">销售店</span>`;
+    if (role === "marketing_only") return `<span class="badge badge-gray">引流号</span>`;
+    if (role === "host_cluster") return `<span class="badge badge-gray">集群主机</span>`;
     return `<span class="badge badge-gray">${esc(role)}</span>`;
   }
 
   function proxyCountdownBadge(daysLeft, expiresAt) {
     if (daysLeft === null || daysLeft === undefined) return `<span class="badge badge-gray">-</span>`;
-    if (daysLeft < 0) return `<span class="badge badge-red">🚨 过期 ${Math.abs(daysLeft)} 天</span>`;
-    if (daysLeft <= 7) return `<span class="badge badge-amber">⚠️ 剩 ${daysLeft} 天</span>`;
+    if (daysLeft < 0) return `<span class="badge badge-red">过期 ${Math.abs(daysLeft)} 天</span>`;
+    if (daysLeft <= 7) return `<span class="badge badge-amber">剩 ${daysLeft} 天</span>`;
     return `<span class="badge badge-green">剩 ${daysLeft} 天</span>`;
   }
 
   function simCategoryBadge(cat) {
     const map = {
-      company_master: `<span class="badge badge-blue">客户实名主卡</span>`,
-      company_sub: `<span class="badge badge-cyan">客户实名副卡</span>`,
-      personal_existing: `<span class="badge badge-gray">客户自用存量卡</span>`,
-      external_contract: `<span class="badge badge-amber">第三方授权卡</span>`,
+      company_master: `<span class="badge badge-gray">实名主卡</span>`,
+      company_sub: `<span class="badge badge-gray">实名副卡</span>`,
+      personal_existing: `<span class="badge badge-gray">自用存量卡</span>`,
+      external_contract: `<span class="badge badge-gray">第三方授权卡</span>`,
     };
     return map[cat] || `<span class="badge badge-gray">${esc(cat)}</span>`;
   }
 
   function settlementBadge(p) {
     const ch = p.settlement_channel || "alipay_direct";
-    const rateTxt = p.commission_rate_bps ? `·${(p.commission_rate_bps / 100).toFixed(1)}%` : "";
-    if (ch === "no_settlement") return `<span class="badge badge-gray">纯引流零收付</span>`;
-    if (ch === "corporate_pay_deduct") return `<span class="badge badge-amber">⚡因公扣主户</span>`;
-    if (ch === "wechat_pay_mch") return `<span class="badge badge-green">微信mch${rateTxt}</span>`;
-    if (ch === "douyin_pay_mch") return `<span class="badge badge-blue">抖音商户${rateTxt}</span>`;
-    if (ch === "xhs_merchant") return `<span class="badge badge-purple">千帆钱包${rateTxt}</span>`;
-    if (ch === "jd_wallet_mch") return `<span class="badge badge-blue">京东钱包${rateTxt}</span>`;
-    if (ch === "overseas_card_fx") return `<span class="badge badge-cyan">外币卡预留${rateTxt}</span>`;
-    return `<span class="badge badge-green">企支直连${rateTxt}</span>`;
+    const rateTxt = p.commission_rate_bps ? ` ${(p.commission_rate_bps / 100).toFixed(1)}%` : "";
+    if (ch === "no_settlement") return `<span class="badge badge-gray">纯引流</span>`;
+    if (ch === "corporate_pay_deduct") return `<span class="badge badge-gray">因公扣主户</span>`;
+    if (ch === "wechat_pay_mch") return `<span class="badge badge-gray">微信商户${rateTxt}</span>`;
+    if (ch === "douyin_pay_mch") return `<span class="badge badge-gray">抖音商户${rateTxt}</span>`;
+    if (ch === "xhs_merchant") return `<span class="badge badge-gray">千帆钱包${rateTxt}</span>`;
+    if (ch === "jd_wallet_mch") return `<span class="badge badge-gray">京东钱包${rateTxt}</span>`;
+    if (ch === "overseas_card_fx") return `<span class="badge badge-gray">外币卡${rateTxt}</span>`;
+    return `<span class="badge badge-gray">企支直连${rateTxt}</span>`;
   }
 
   function billDirectionBadge(dir, label) {
-    if (dir === "inflow_sales") return `<span class="badge badge-green">🟢 ${esc(label || "销售入账")}</span>`;
-    if (dir === "outflow_corporate_pay") return `<span class="badge badge-amber">⚡ ${esc(label || "因公代扣")}</span>`;
-    if (dir === "inflow_purchase_refund") return `<span class="badge badge-cyan">↩️ ${esc(label || "退券冲回主户")}</span>`;
-    if (dir === "outflow_sales_refund") return `<span class="badge badge-red">💸 ${esc(label || "售后退款")}</span>`;
-    if (dir === "outflow_deposit") return `<span class="badge badge-purple">🔒 ${esc(label || "缴纳保证金")}</span>`;
-    if (dir === "inflow_deposit_return") return `<span class="badge badge-blue">🔓 ${esc(label || "退回保证金")}</span>`;
-    if (dir === "inflow_topup") return `<span class="badge badge-green">➕ ${esc(label || "主户注资")}</span>`;
+    if (dir === "inflow_sales") return `<span class="badge badge-green">${esc(label || "销售入账")}</span>`;
+    if (dir === "outflow_corporate_pay") return `<span class="badge badge-gray">${esc(label || "因公代扣")}</span>`;
+    if (dir === "inflow_purchase_refund") return `<span class="badge badge-gray">${esc(label || "退券冲回")}</span>`;
+    if (dir === "outflow_sales_refund") return `<span class="badge badge-red">${esc(label || "售后退款")}</span>`;
+    if (dir === "outflow_deposit") return `<span class="badge badge-gray">${esc(label || "缴保证金")}</span>`;
+    if (dir === "inflow_deposit_return") return `<span class="badge badge-gray">${esc(label || "退保证金")}</span>`;
+    if (dir === "inflow_topup") return `<span class="badge badge-green">${esc(label || "主户注资")}</span>`;
     return `<span class="badge badge-gray">${esc(label || dir)}</span>`;
   }
 
@@ -648,11 +1134,10 @@
     const sel = document.getElementById("lp-filter");
     const lps = state.boot.legal_persons || [];
     const current = state.lpFilter;
-    let html = `<option value="ALL" ${current === "ALL" ? "selected" : ""}>全平台受托汇总（${lps.length}位委托客户 · ${state.boot.business_entities.length}个受托主体）</option>`;
+    let html = `<option value="ALL" ${current === "ALL" ? "selected" : ""}>全平台汇总（${lps.length}客户 · ${state.boot.business_entities.length}主体）</option>`;
     for (const lp of lps) {
       const entCnt = state.boot.business_entities.filter((e) => e.legal_person_id === lp.id).length;
-      const aliCnt = state.boot.alipay_accounts.filter((a) => a.legal_person_id === lp.id).length;
-      html += `<option value="${esc(lp.id)}" ${current === lp.id ? "selected" : ""}>${esc(lp.name)}（${entCnt}主体 · ${aliCnt}企支）</option>`;
+      html += `<option value="${esc(lp.id)}" ${current === lp.id ? "selected" : ""}>${esc(lp.name)}（${entCnt}主体）</option>`;
     }
     sel.innerHTML = html;
   }
@@ -701,48 +1186,67 @@
     const healthAlertCnt = (chSum.critical_host_count || 0) + (chSum.warning_host_count || 0) + (chSum.mobile_alert_count || 0) + locNetViolCnt;
 
     let items = BOSS_NAV_ITEMS;
-    if (state.viewerRole === "gm_office") items = GM_NAV_ITEMS;
-    else if (state.viewerRole === "supervisor") {
-      items = state.viewerStaff === "演示开店主管" ? SUP_NAV_ITEMS : OTHER_SUP_NAV_ITEMS;
-    } else if (state.viewerRole === "employee") items = EMP_NAV_ITEMS;
+    let reserveItems = BOSS_RESERVE_NAV_ITEMS;
+    if (state.viewerRole === "gm_office") {
+      items = GM_NAV_ITEMS;
+      reserveItems = GM_RESERVE_NAV_ITEMS;
+    } else if (state.viewerRole === "supervisor") {
+      items = state.viewerStaff === "周安" ? SUP_NAV_ITEMS : OTHER_SUP_NAV_ITEMS;
+      reserveItems = state.viewerStaff === "周安" ? SUP_RESERVE_NAV_ITEMS : OTHER_SUP_RESERVE_NAV_ITEMS;
+    } else if (state.viewerRole === "employee") {
+      items = EMP_NAV_ITEMS;
+      reserveItems = EMP_RESERVE_NAV_ITEMS;
+    }
 
     const counts = {
-      overview: { val: proxyWarn + simWarn + activeCasesCnt || "统筹", warn: proxyWarn + simWarn > 0 },
-      onboarding_hub: { val: activeCasesCnt + pendingTplCnt + pendingSkipCnt, warn: pendingTplCnt + pendingSkipCnt > 0 },
-      entities: { val: c.entities.length, warn: false },
-      alipay: { val: c.alipays.length, warn: false },
-      platforms: { val: c.platforms.length, warn: false },
-      network_ads: { val: proxyWarn || c.proxies.length, warn: proxyWarn > 0 },
-      ads_device_health: { val: healthAlertCnt ? `警${healthAlertCnt}` : `${chSum.mac_host_count || 10}机`, warn: healthAlertCnt > 0 },
-      devices: { val: locNetViolCnt ? `违${locNetViolCnt}` : c.devices.length, warn: locNetViolCnt > 0 },
-      sims: { val: simWarn || c.sims.length, warn: simWarn > 0 },
-      guardrails: { val: guardFail === 0 ? "OK" : guardFail, warn: guardFail > 0 },
-      vault: { val: isVaultUnlocked() ? "🔓" : `🔒${c.vaultItems.length}`, warn: false },
+      overview: { val: proxyWarn + simWarn, warn: proxyWarn + simWarn > 0, action: true },
+      onboarding_hub: { val: activeCasesCnt, warn: false, action: activeCasesCnt > 0 },
+      network_ads: { val: proxyWarn, warn: proxyWarn > 0, action: proxyWarn > 0 },
+      ads_device_health: { val: healthAlertCnt, warn: healthAlertCnt > 0, action: healthAlertCnt > 0 },
+      devices: { val: locNetViolCnt, warn: locNetViolCnt > 0, action: locNetViolCnt > 0 },
+      sims: { val: simWarn, warn: simWarn > 0, action: simWarn > 0 },
+      guardrails: { val: guardFail, warn: guardFail > 0, action: guardFail > 0 },
       gov_hub: {
-        val: state.viewerRole === "boss" ? (govPendingBoss ? `审${govPendingBoss}` : govTotalGaps) : (govPendingGm ? `审${govPendingGm}` : govTotalGaps),
-        warn: (state.viewerRole === "boss" ? govPendingBoss : govPendingGm) + govTotalGaps > 0,
+        val: state.viewerRole === "boss" ? govPendingBoss : govPendingGm,
+        warn: (state.viewerRole === "boss" ? govPendingBoss : govPendingGm) > 0,
+        action: (state.viewerRole === "boss" ? govPendingBoss : govPendingGm) > 0,
       },
-      gov_kpi_okr: { val: (gov.items || []).filter((x) => ["kpi", "okr"].includes(x.item_type)).length, warn: false },
-      gov_wiki_video: { val: (gov.items || []).filter((x) => ["wiki", "video"].includes(x.item_type)).length, warn: false },
-      gov_sup_my: { val: govMyOpen, warn: govMyOpen > 0 },
-      gov_sup_published: { val: govMyPub, warn: false },
-      sup_reviews: { val: pendingRevCnt || "0", warn: pendingRevCnt > 0 },
-      sup_authoring: { val: `缺${missTplCnt}`, warn: missTplCnt > 0 },
-      sup_dispatch: { val: activeCasesCnt, warn: false },
-      emp_tasks: { val: myEmpCases.length, warn: myEmpCases.some((x) => x.has_rejected) },
-      emp_adspower: { val: `${((state.boot.vault && state.boot.vault.items) || []).length}`, warn: false },
+      gov_sup_my: { val: govMyOpen, warn: govMyOpen > 0, action: govMyOpen > 0 },
+      sup_reviews: { val: pendingRevCnt, warn: pendingRevCnt > 0, action: pendingRevCnt > 0 },
+      sup_authoring: { val: missTplCnt, warn: missTplCnt > 0, action: missTplCnt > 0 },
+      emp_tasks: { val: myEmpCases.length, warn: myEmpCases.some((x) => x.has_rejected), action: myEmpCases.length > 0 },
+      emp_anomalies: {
+        val: ((state.boot.classified_anomalies || {}).summary || {}).mine_red || 0,
+        warn: (((state.boot.classified_anomalies || {}).summary || {}).mine_red || 0) > 0,
+        action: (((state.boot.classified_anomalies || {}).summary || {}).mine_red || 0) > 0,
+      },
     };
 
-    nav.innerHTML = items.map((item) => {
-      const badge = counts[item.key] || { val: "-", warn: false };
+    const renderNavBtn = (item) => {
+      const b = counts[item.key];
+      const badgeHtml = b && b.action && b.val
+        ? `<span class="nav-badge ${b.warn ? "warn" : ""}">${esc(b.val)}</span>`
+        : "";
       return `
-        ${item.sectionHeader ? `<div class="nav-section-divider">${esc(item.sectionHeader)}</div>` : ""}
         <button class="nav-item ${state.view === item.key ? "active" : ""}" data-nav="${item.key}">
+          ${navSvg(item.key)}
           <span class="nav-item-title">${esc(item.title)}</span>
-          <span class="nav-badge ${badge.warn ? "warn" : ""}">${esc(badge.val)}</span>
+          ${badgeHtml}
         </button>
       `;
-    }).join("");
+    };
+
+    const reserveActive = reserveItems.some((item) => item.key === state.view);
+    const reserveHtml = reserveItems.length > 0 ? `
+      <details class="nav-fold" ${reserveActive ? "open" : ""}>
+        <summary>后台预留 / 更多</summary>
+        <div class="nav-fold-body">
+          ${reserveItems.map(renderNavBtn).join("")}
+        </div>
+      </details>
+    ` : "";
+
+    nav.innerHTML = items.map(renderNavBtn).join("") + reserveHtml;
   }
 
   // ==================== 4. 思维导图 & 目录树数据构建器 ====================
@@ -751,7 +1255,7 @@
     const ch = state.boot.cluster_health || {};
     const chSum = ch.summary || {};
     const rootTitle = activeLp ? `👤 委托客户：${activeLp.name}` : `🏢 受托运营总览（${state.boot.legal_persons.length}位签约委托客户）`;
-    const rootSub = `${c.entities.length} 执照 · ${c.alipays.length} 企支 · ${c.platforms.length} 业务号 · ${chSum.mac_host_count || 10}台64G Mac Pro`;
+    const rootSub = `${c.entities.length} 执照 · ${c.alipays.length} 资金户 · ${c.platforms.length} 业务号 · ${chSum.mac_host_count || 10}台64G DDR3主机`;
 
     const entityBranches = c.entities.map((ent) => {
       const tax = ent.tax_registration;
@@ -1057,7 +1561,7 @@
       ]
     };
 
-    // 无执照归属的独立采购/个人号（如演示客户甲独立闲鱼买货号等）
+    // 无执照归属的独立采购/个人号（如林建国独立闲鱼买货号等）
     const unattachedPlats = c.platforms.filter((p) => !p.business_entity_id);
     const extraBranches = [];
     if (unattachedPlats.length > 0) {
@@ -1223,6 +1727,96 @@
     return out;
   }
 
+  /**
+   * Refresh only the mindmap / outline body inside `.mindmap-shell` without recreating
+   * `#view-container`, preserving horizontal `.mindmap-canvas` scroll and anchoring the
+   * clicked node's viewport position.
+   */
+  function refreshMindMapInPlace({ anchorId = null, isExpanding = false, resetScrollLeft = false } = {}) {
+    const shell = document.querySelector("#view-container .mindmap-shell");
+    if (state.view !== "overview" || !shell) {
+      renderCurrentView();
+      return;
+    }
+
+    const prevCanvas = shell.querySelector(".mindmap-canvas");
+    const prevScrollLeft = prevCanvas ? prevCanvas.scrollLeft : 0;
+    const anchorBtn = anchorId
+      ? [...shell.querySelectorAll("[data-mm-toggle]")].find((b) => b.dataset.mmToggle === anchorId)
+      : null;
+    const oldRect = anchorBtn ? anchorBtn.getBoundingClientRect() : null;
+    const prevWinY = window.scrollY;
+
+    shell.querySelectorAll("[data-home-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.homeMode === state.homeMode);
+    });
+
+    const tree = buildMindMapData(getFilteredCollections());
+    if (state.homeMode === "mindmap") {
+      const mmTree = shell.querySelector(".mindmap-canvas .mm-tree");
+      if (mmTree) {
+        mmTree.innerHTML = renderMindMapNodeHtml(tree);
+      } else {
+        const oldOutline = shell.querySelector(".dir-outline-wrap");
+        const canvasEl = document.createElement("div");
+        canvasEl.className = "mindmap-canvas";
+        canvasEl.innerHTML = `<div class="mm-tree">${renderMindMapNodeHtml(tree)}</div>`;
+        if (oldOutline) oldOutline.replaceWith(canvasEl);
+        else shell.appendChild(canvasEl);
+      }
+    } else {
+      const dirList = shell.querySelector(".dir-outline-wrap .dir-root-list");
+      if (dirList) {
+        dirList.innerHTML = renderDirectoryOutlineHtml(tree, true);
+      } else {
+        const oldCanvas = shell.querySelector(".mindmap-canvas");
+        const outlineEl = document.createElement("div");
+        outlineEl.className = "dir-outline-wrap";
+        outlineEl.innerHTML = `<ul class="dir-list dir-root-list">${renderDirectoryOutlineHtml(tree, true)}</ul>`;
+        if (oldCanvas) oldCanvas.replaceWith(outlineEl);
+        else shell.appendChild(outlineEl);
+      }
+    }
+
+    const canvas = shell.querySelector(".mindmap-canvas");
+    if (canvas) {
+      canvas.scrollLeft = resetScrollLeft ? 0 : prevScrollLeft;
+    }
+
+    if (anchorId && oldRect) {
+      const newBtn = [...shell.querySelectorAll("[data-mm-toggle]")].find((b) => b.dataset.mmToggle === anchorId);
+      if (newBtn) {
+        const newRect = newBtn.getBoundingClientRect();
+        if (canvas) {
+          const dx = newRect.left - oldRect.left;
+          if (Math.abs(dx) > 0.5) canvas.scrollLeft += dx;
+        }
+        const dy = newRect.top - oldRect.top;
+        if (Math.abs(dy) > 0.5) window.scrollBy(0, dy);
+
+        if (isExpanding && canvas) {
+          const branch = newBtn.closest(".mm-branch");
+          const childrenEl = branch ? branch.querySelector(":scope > .mm-children") : null;
+          if (childrenEl) {
+            const canvasRect = canvas.getBoundingClientRect();
+            const nodeEl = newBtn.closest(".mm-node");
+            const nodeRect = nodeEl ? nodeEl.getBoundingClientRect() : newBtn.getBoundingClientRect();
+            const firstChildNode = childrenEl.querySelector(".mm-node");
+            const targetRight = (firstChildNode || childrenEl).getBoundingClientRect().right;
+            if (targetRight > canvasRect.right - 20) {
+              const desiredShift = targetRight - (canvasRect.right - 28);
+              const maxShift = Math.max(0, nodeRect.left - (canvasRect.left + 28));
+              const shift = Math.min(desiredShift, maxShift);
+              if (shift > 4) canvas.scrollLeft += shift;
+            }
+          }
+        }
+      }
+    } else if (Math.abs(window.scrollY - prevWinY) > 1) {
+      window.scrollTo(window.scrollX, prevWinY);
+    }
+  }
+
   // ==================== 5. 视图 01：思维导图总目录 + 折叠预警与简表 ====================
   function renderOverview(c) {
     const tree = buildMindMapData(c);
@@ -1340,7 +1934,7 @@
     return `
       <div class="page-header">
         <div class="page-title-row">
-          <h2>全维缺口统筹雷达 & 全景思维导图总目录 ${qTip("gap_radar")} ${qTip("mindmap_arch")} ${qTip("role_3portals")}</h2>
+          <h2>统筹雷达 & 全景导图 ${qTip("mindmap_arch")}</h2>
         </div>
         <div class="op-btns">
           <span class="badge badge-gray mono">基准日 ${esc(state.boot.meta.today)}</span>
@@ -1379,13 +1973,12 @@
 
       <!-- 主视觉：交互式思维导图 / 目录大纲画布 -->
       <div class="mindmap-shell">
-        <div class="mindmap-toolbar">
+        <div class="mindmap-toolbar" title="点节点右侧 +数字 逐级展开，点名称查看详情，点 ? 看衍生逻辑">
           <div class="op-btns">
             <div class="subtabs">
               <button class="subtab-btn ${state.homeMode === "mindmap" ? "active" : ""}" data-home-mode="mindmap">🗺 横向思维导图</button>
               <button class="subtab-btn ${state.homeMode === "outline" ? "active" : ""}" data-home-mode="outline">📂 树状目录大纲</button>
             </div>
-            <span class="mindmap-hint">点节点右侧 <b>+数字</b> 逐级展开，点名称查看详情，点 <b>?</b> 看衍生逻辑</span>
           </div>
           <div class="op-btns">
             <button class="btn btn-outline btn-xs" data-mm-preset="trunk">折叠至主干</button>
@@ -1408,577 +2001,1055 @@
     `;
   }
 
-  // ==================== 6. 视图 02：法人·执照·4税务·4年报（折叠手风琴） ====================
+  // ==================== 6. 视图：执照与税务（多维视角 + 分页） ====================
   function renderEntitiesView(c) {
+    const idx = buildLedgerLinkIndex(state.boot);
     const lps = state.boot.legal_persons.filter((lp) => matchLP(lp.id) && matchSearch(lp));
     const warnTaxCnt = c.taxRegs.filter((t) => t.quota_usage_pct >= 80).length;
+    const tabs = [
+      { k: "licenses", label: "1. 营业执照", cnt: c.entities.length },
+      { k: "tax", label: "2. 税务申报", cnt: c.taxRegs.length, warn: warnTaxCnt > 0 },
+      { k: "annual", label: "3. 工商年报", cnt: c.annuals.length },
+      { k: "lps", label: "4. 委托客户", cnt: lps.length },
+    ];
+    const tab = state.entTab || "licenses";
+    const createTbl = tab === "tax" ? "tax_registrations" : tab === "annual" ? "annual_reports" : tab === "lps" ? "legal_persons" : "business_entities";
+    const createLbl = tab === "tax" ? "+ 新增税务" : tab === "annual" ? "+ 新增年报" : tab === "lps" ? "+ 新增客户" : "+ 新增执照";
 
-    const foldIds = ["ent:licenses", "ent:tax", "ent:annual", "ent:lps"];
+    const dimKey = `entities:${tab}`;
+    const dim = getViewDim(dimKey);
+    const lpOpts = (state.boot.legal_persons || []).map((lp) => ({ value: lp.id, label: lp.name }));
+    const entStaffsMap = {};
+    for (const p of c.platforms) {
+      if (p.business_entity_id && p.operator_staff) (entStaffsMap[p.business_entity_id] ||= new Set()).add(p.operator_staff);
+    }
+    for (const t of c.taxRegs) {
+      if (t.business_entity_id && t.tax_officer_name) (entStaffsMap[t.business_entity_id] ||= new Set()).add(t.tax_officer_name);
+    }
+    for (const ar of c.annuals) {
+      if (ar.business_entity_id && ar.liaison_name) (entStaffsMap[ar.business_entity_id] ||= new Set()).add(ar.liaison_name);
+    }
+    const staffOfEnt = (bid) => {
+      const s = entStaffsMap[bid];
+      return s && s.size ? [...s] : ["未分配"];
+    };
 
-    return `
-      <div class="page-header">
-        <h2>签约委托客户 · 受托营业执照 · 税务登记 · 工商年报 ${qTip("entity_4shop")}</h2>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="open">展开全部</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="business_entities">+ 新增营业执照</button>
-        </div>
-      </div>
-
-      ${renderFoldCard({
-        id: "ent:licenses",
-        title: `🏛 受托客户营业执照主体 (${c.entities.length})`,
-        tipKey: "entity_4shop",
-        pillsHtml: `<span class="badge badge-blue">每约 4 店 1 照</span>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>编号</th>
-                  <th>营业执照全称</th>
-                  <th>统一社会信用代码</th>
-                  <th>主体性质 / 委托客户法人</th>
-                  <th>登记机关</th>
-                  <th>下挂企支 / 店铺</th>
-                  <th>状态</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+    let mainBody = "";
+    if (tab === "licenses") {
+      const rows = c.entities.filter((e) => {
+        if (dim.extra !== "ALL" && e.legal_person_id !== dim.extra) return false;
+        if (dim.staff !== "ALL" && !staffOfEnt(e.id).includes(dim.staff)) return false;
+        if (dim.status === "warn" && !(e.tax_registration && e.tax_registration.quota_usage_pct >= 80)) return false;
+        if (dim.status === "ok" && (e.tax_registration && e.tax_registration.quota_usage_pct >= 80)) return false;
+        return dimMatchSearch(e, dim.q, staffOfEnt(e.id));
+      });
+      const warnCnt = c.entities.filter((e) => e.tax_registration && e.tax_registration.quota_usage_pct >= 80).length;
+      mainBody = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_lp", label: "按委托客户" },
+            { key: "by_staff", label: "按负责人员" },
+          ],
+          selects: [
+            { field: "extra", label: "委托客户", options: lpOpts },
+            { field: "staff", label: "负责人员", options: idx.allStaffs },
+          ],
+          chips: [
+            { value: "ALL", label: "全部执照", count: c.entities.length },
+            { value: "warn", label: "季税≥80%关注", count: warnCnt, dot: warnCnt ? "amb" : "" },
+            { value: "ok", label: "正常申报", count: c.entities.length - warnCnt, dot: "grn" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, rows, {
+          dim,
+          isAlertFn: (e) => e.tax_registration && e.tax_registration.quota_usage_pct >= 80,
+          groupDefs: {
+            by_lp: { label: "委托客户", getKeys: (e) => [e.legal_person_name || "未归属"] },
+            by_staff: { label: "负责/关联人员", getKeys: (e) => staffOfEnt(e.id) },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderEntitiesGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>编号</th><th>营业执照名称</th><th>主营赛道（三大类）</th><th>统一信用代码</th><th>委托人与店铺</th><th>状态</th><th>操作</th></tr></thead>
               <tbody>
-                ${c.entities.map((e) => `
+                ${subRows.map((e) => `
                   <tr>
                     <td class="mono"><strong>${esc(e.entity_code)}</strong></td>
-                    <td><strong>${esc(e.entity_name)}</strong></td>
-                    <td class="mono">${esc(e.uscc)}</td>
-                    <td>${e.entity_type === "company" ? "有限公司" : "个体工商户"} · ${esc(e.legal_person_name)}</td>
-                    <td>${esc(e.registration_authority)}</td>
-                    <td><span class="badge badge-purple">${e.alipay_count} 企支</span> <span class="badge badge-green">${e.sales_store_count} 店</span></td>
-                    <td><span class="badge badge-green">${esc(e.license_status)}</span></td>
+                    <td><strong>${esc(e.entity_name)}</strong><span class="cell-sub">${esc(e.registration_authority)}</span></td>
                     <td>
-                      <div class="op-btns">
-                        <button class="btn btn-outline btn-xs" data-detail-entity="${esc(e.id)}">穿透</button>
-                        <button class="btn btn-outline btn-xs" data-edit-table="business_entities" data-edit-id="${esc(e.id)}">编辑</button>
-                      </div>
+                      <div class="op-btns">${majorBadgeHtml(e.biz_major_type)}<strong>${esc(e.biz_sub_category || "-")}</strong></div>
+                      <span class="cell-sub">同执照专营 · 共 ${e.sales_store_count} 家在售店</span>
                     </td>
-                  </tr>
-                `).join("")}
+                    <td class="mono">${esc(e.uscc)}</td>
+                    <td><strong>${esc(e.legal_person_name)}</strong><span class="cell-sub">${e.entity_type === "company" ? "有限公司·API转账" : "个体户·资金管家"} · ${e.alipay_count}户</span></td>
+                    <td><span class="badge badge-green">${esc(e.license_status)}</span></td>
+                    <td>${renderRowActions(`<button class="btn btn-outline btn-xs" data-detail-entity="${esc(e.id)}">穿透</button>`, [`<button type="button" data-edit-table="business_entities" data-edit-id="${esc(e.id)}">✏️ 编辑主体</button>`])}</td>
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-
-      ${renderFoldCard({
-        id: "ent:tax",
-        title: `🧾 电子税务局登记 (${c.taxRegs.length})`,
-        tipKey: "tax_30w",
-        variant: warnTaxCnt > 0 ? "warn" : "",
-        pillsHtml: warnTaxCnt > 0
-          ? `<span class="badge badge-amber">⚠️ ${warnTaxCnt} 个主体季开票 ≥ 80%</span>`
-          : `<span class="badge badge-green">额度健康</span>`,
-        actionHtml: `<button class="btn btn-outline btn-xs" data-open-create="tax_registrations">+ 新增税务</button>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>所属执照</th>
-                  <th>主管税务局</th>
-                  <th>纳税资质</th>
-                  <th>办税员 & 绑定手机</th>
-                  <th>季度销售额 / 30万法定阈值 ${qTip("tax_30w")}</th>
-                  <th>申报状态</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+            </table></div></div>`,
+        })}
+      `;
+    } else if (tab === "tax") {
+      const rows = c.taxRegs.filter((t) => {
+        if (dim.staff !== "ALL" && t.tax_officer_name !== dim.staff) return false;
+        if (dim.status === "warn" && t.quota_usage_pct < 80) return false;
+        if (dim.status === "ok" && t.quota_usage_pct >= 80) return false;
+        return dimMatchSearch(t, dim.q);
+      });
+      mainBody = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_staff", label: "按办税人" },
+          ],
+          selects: [{ field: "staff", label: "办税人", options: idx.allStaffs }],
+          chips: [
+            { value: "ALL", label: "全部税户", count: c.taxRegs.length },
+            { value: "warn", label: "≥80%额度预警", count: warnTaxCnt, dot: warnTaxCnt ? "amb" : "" },
+            { value: "ok", label: "安全水位", count: c.taxRegs.length - warnTaxCnt, dot: "grn" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, rows, {
+          dim,
+          isAlertFn: (t) => t.quota_usage_pct >= 80,
+          groupDefs: { by_staff: { label: "办税人", getKeys: (t) => [t.tax_officer_name || "未分配"] } },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderTaxGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>所属执照</th><th>主管税务局</th><th>资质</th><th>办税人</th><th>季度申报额度 ${qTip("tax_30w")}</th><th>状态</th><th>操作</th></tr></thead>
               <tbody>
-                ${c.taxRegs.map((t) => `
+                ${subRows.map((t) => `
                   <tr class="${t.quota_usage_pct >= 80 ? "row-warn" : ""}">
                     <td class="mono"><strong>${esc(t.entity_code)}</strong></td>
                     <td>${esc(t.tax_bureau_name)}</td>
                     <td>${esc(t.taxpayer_type)} · ${esc(t.filing_cycle)}</td>
-                    <td>
-                      ${esc(t.tax_officer_name)}
-                      ${t.bound_sim_id ? `<span class="link-chip mono" data-detail-sim="${esc(t.bound_sim_id)}">📱 ${maskStr(t.bound_phone, "phone")}</span>` : ""}
-                    </td>
-                    <td>
-                      <span class="mono"><strong>${fenToShortYuan(t.quarter_sales_fen)}</strong> / 30万 (${t.quota_usage_pct}%)</span>
-                      <div class="progress-bar"><div class="progress-fill ${t.quota_usage_pct >= 80 ? "warn" : ""}" style="width:${Math.min(100, t.quota_usage_pct)}%"></div></div>
-                    </td>
-                    <td><span class="badge badge-green">${esc(t.current_period)} · 已报</span></td>
+                    <td>${esc(t.tax_officer_name)}${t.bound_sim_id ? ` <span class="link-chip mono" data-detail-sim="${esc(t.bound_sim_id)}">${maskStr(t.bound_phone, "phone")}</span>` : ""}</td>
+                    <td><span class="mono"><strong>${fenToShortYuan(t.quarter_sales_fen)}</strong> / 30万 (${t.quota_usage_pct}%)</span><div class="progress-bar"><div class="progress-fill ${t.quota_usage_pct >= 80 ? "warn" : ""}" style="width:${Math.min(100, t.quota_usage_pct)}%"></div></div></td>
+                    <td><span class="badge ${t.quota_usage_pct >= 80 ? "badge-amber" : "badge-green"}">${esc(t.current_period)} · 已报</span></td>
                     <td><button class="btn btn-outline btn-xs" data-edit-table="tax_registrations" data-edit-id="${esc(t.id)}">编辑</button></td>
-                  </tr>
-                `).join("")}
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-
-      ${renderFoldCard({
-        id: "ent:annual",
-        title: `📋 工商管理局年报公示 (${c.annuals.length})`,
-        tipKey: "annual_report",
-        pillsHtml: `<span class="badge badge-green">全部已公示</span>`,
-        actionHtml: `<button class="btn btn-outline btn-xs" data-open-create="annual_reports">+ 新增年报</button>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>所属执照</th>
-                  <th>报告年度</th>
-                  <th>管辖市场监管局</th>
-                  <th>联络员 & 备案手机</th>
-                  <th>公示状态</th>
-                  <th>提交日期</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+            </table></div></div>`,
+        })}
+      `;
+    } else if (tab === "annual") {
+      const rows = c.annuals.filter((ar) => {
+        if (dim.staff !== "ALL" && ar.liaison_name !== dim.staff) return false;
+        if (dim.status === "pending" && ar.report_status === "publicized") return false;
+        if (dim.status === "ok" && ar.report_status !== "publicized") return false;
+        return dimMatchSearch(ar, dim.q);
+      });
+      const pendCnt = c.annuals.filter((a) => a.report_status !== "publicized").length;
+      mainBody = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_staff", label: "按联络员" },
+          ],
+          selects: [{ field: "staff", label: "联络员", options: idx.allStaffs }],
+          chips: [
+            { value: "ALL", label: "全部年报", count: c.annuals.length },
+            { value: "pending", label: "待填报", count: pendCnt, dot: pendCnt ? "amb" : "" },
+            { value: "ok", label: "已公示", count: c.annuals.length - pendCnt, dot: "grn" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, rows, {
+          dim,
+          isAlertFn: (ar) => ar.report_status !== "publicized",
+          groupDefs: { by_staff: { label: "工商联络员", getKeys: (ar) => [ar.liaison_name || "未分配"] } },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderAnnualGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>所属执照</th><th>年度</th><th>监管局</th><th>联络员</th><th>状态</th><th>提交日期</th><th>操作</th></tr></thead>
               <tbody>
-                ${c.annuals.map((ar) => `
+                ${subRows.map((ar) => `
                   <tr>
                     <td class="mono"><strong>${esc(ar.entity_code)}</strong></td>
-                    <td class="mono">${ar.report_year} 年度</td>
+                    <td class="mono">${ar.report_year}</td>
                     <td>${esc(ar.aic_bureau_name)}</td>
-                    <td>
-                      ${esc(ar.liaison_name)}
-                      ${ar.liaison_sim_id ? `<span class="link-chip mono" data-detail-sim="${esc(ar.liaison_sim_id)}">📱 ${maskStr(ar.liaison_phone, "phone")}</span>` : ""}
-                    </td>
-                    <td><span class="badge ${ar.report_status === "publicized" ? "badge-green" : "badge-amber"}">${ar.report_status === "publicized" ? "✓ 已公示" : "待填报"}</span></td>
+                    <td>${esc(ar.liaison_name)}${ar.liaison_sim_id ? ` <span class="link-chip mono" data-detail-sim="${esc(ar.liaison_sim_id)}">${maskStr(ar.liaison_phone, "phone")}</span>` : ""}</td>
+                    <td><span class="badge ${ar.report_status === "publicized" ? "badge-green" : "badge-amber"}">${ar.report_status === "publicized" ? "已公示" : "待填报"}</span></td>
                     <td class="mono">${esc(ar.submitted_date || "-")}</td>
                     <td><button class="btn btn-outline btn-xs" data-edit-table="annual_reports" data-edit-id="${esc(ar.id)}">编辑</button></td>
-                  </tr>
-                `).join("")}
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-
-      ${renderFoldCard({
-        id: "ent:lps",
-        title: `👤 签约委托客户档案与托管运营合同 (${lps.length})`,
-        pillsHtml: `<span class="badge badge-gray">身份证 · 刷脸配合SLA</span>`,
-        actionHtml: `<button class="btn btn-outline btn-xs" data-open-create="legal_persons">+ 新增委托客户</button>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>委托客户 / 法人姓名</th>
-                  <th>身份证号</th>
-                  <th>本人主手机</th>
-                  <th>刷脸响应SLA</th>
-                  <th>托管运营合同号 & 到期</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+            </table></div></div>`,
+        })}
+      `;
+    } else {
+      const rows = lps.filter((lp) => dimMatchSearch(lp, dim.q));
+      mainBody = `
+        ${renderLedgerDimBar(dimKey, { dim, supportsGallery: true, searchPlaceholder: "搜委托客户姓名 / 合同号..." })}
+        ${renderGroupedOrPagedRows(dimKey, rows, {
+          dim,
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderClientsGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>委托客户</th><th>年龄与个人采购配额</th><th>主手机</th><th>响应时效</th><th>托管合同</th><th>操作</th></tr></thead>
               <tbody>
-                ${lps.map((lp) => `
+                ${subRows.map((lp) => `
                   <tr>
-                    <td><strong>${esc(lp.name)}</strong></td>
-                    <td class="mono">${maskStr(lp.id_card_no, "idcard")}</td>
+                    <td><strong>${esc(lp.name)}</strong><span class="cell-sub mono">${maskStr(lp.id_card_no, "idcard")}</span></td>
+                    <td>
+                      <span class="badge ${lp.is_senior_60_plus ? "badge-purple" : "badge-gray"}">${lp.client_age || "-"}岁${lp.is_senior_60_plus ? "(≥60可满3个)" : "(<60常规2个)"}</span>
+                      <span class="cell-sub">个人采购户：已绑 ${lp.personal_alipay_used_count || 0}/${lp.personal_alipay_quota || 2} 个</span>
+                    </td>
                     <td class="mono">${maskStr(lp.primary_phone, "phone")}</td>
                     <td><span class="badge badge-green">${esc(lp.face_verify_sla)}</span></td>
-                    <td class="mono">${esc(lp.agency_contract_no)} (至 ${esc(lp.contract_expires_at)})</td>
+                    <td class="mono">${esc(lp.agency_contract_no)} · 至 ${esc(lp.contract_expires_at)}</td>
                     <td><button class="btn btn-outline btn-xs" data-edit-table="legal_persons" data-edit-id="${esc(lp.id)}">编辑</button></td>
-                  </tr>
-                `).join("")}
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
+            </table></div></div>`,
+        })}
+      `;
+    }
+
+    return `
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>执照税务 ${qTip("entity_4shop")}</h2>
+          <p class="vi-sub">${c.entities.length} 本受托执照 · ${c.taxRegs.length} 税局登记 · 按客户/人员分组透视，支持千级分页检索</p>
+        </div>
+        <div class="vi-actions">
+          <button class="btn btn-primary btn-sm" data-open-create="${createTbl}">${createLbl}</button>
+        </div>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          ${tabs.map((t) => `<button type="button" class="sn-tab ${tab === t.k ? "on" : ""}" data-ent-tab="${t.k}"><span>${t.label}</span><em>${t.cnt}</em></button>`).join("")}
+        </div>
+      </nav>
+      ${mainBody}
     `;
   }
 
-  // ==================== 7. 视图 03：企业支付宝（按营业执照分组折叠） ====================
+  // ==================== 7. 视图：资金账户（多维透视 + 分页） ====================
   function renderAlipayView(c) {
-    const filteredAlis = c.alipays.filter((a) => state.alipayRole === "ALL" || a.trade_direction === state.alipayRole);
-    const entFoldIds = c.entities.map((e) => `ali_ent:${e.id}`);
+    const idx = buildLedgerLinkIndex(state.boot);
+    const sub = state.alipaySubTab || "accounts";
+    const dimKey = `alipay:${sub}`;
+    const dim = getViewDim(dimKey);
+    const entOpts = c.entities.map((e) => ({ value: e.id, label: `${e.entity_code}` }));
+    const storeOpts = idx.allStores.map((s) => ({ value: s.id, label: s.label }));
 
-    const groupedByEntHtml = c.entities.map((ent) => {
-      const rows = filteredAlis.filter((a) => a.business_entity_id === ent.id);
-      if (rows.length === 0) return "";
-      const master = rows.find((a) => a.is_entity_master_fund === 1) || ent.master_alipay;
-      const buyCnt = rows.filter((a) => a.trade_direction === "purchase_only").length;
-      const sellCnt = rows.filter((a) => a.trade_direction === "sales_only").length;
-
-      return renderFoldCard({
-        id: `ali_ent:${ent.id}`,
-        title: `🏛 ${ent.entity_code} · ${ent.entity_name}`,
-        pillsHtml: `
-          ${master ? `<span class="badge badge-purple">🟣 主池 ${esc(master.account_code)} (${fenToShortYuan(master.balance_fen)})</span>` : ""}
-          <span class="badge badge-amber">⚡ ${buyCnt} 因公采购</span>
-          <span class="badge badge-green">🟢 ${sellCnt} 销售</span>
-        `,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>编号</th>
-                  <th>账户名称 & 登录邮箱</th>
-                  <th>角色定位 ${qTip("buy_sell_split")}</th>
-                  <th>因公支付关系 ${qTip("corporate_pay")}</th>
-                  <th>15步开户教程进度 ${qTip("dual_track_gate")}</th>
-                  <th>安全手机</th>
-                  <th>当前余额</th>
-                  <th>挂载店铺/买券号</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+    let bodyHtml = "";
+    if (sub === "accounts") {
+      const base = c.alipays.filter((a) => {
+        const m = idx.alipayMeta(a);
+        if (dim.staff !== "ALL" && !m.staffs.includes(dim.staff)) return false;
+        if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+        if (dim.entity !== "ALL" && a.business_entity_id !== dim.entity) return false;
+        return dimMatchSearch(a, dim.q, [...m.staffs, ...m.storeNames]);
+      });
+      const rows = dim.extra === "ALL"
+        ? base
+        : dim.extra === "personal_procurement"
+        ? base.filter((a) => a.account_ownership === "personal_procurement")
+        : base.filter((a) => a.trade_direction === dim.extra);
+      bodyHtml = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_entity", label: "按营业执照" },
+            { key: "by_staff", label: "按负责人员" },
+            { key: "by_store", label: "按店铺视角" },
+          ],
+          selects: [
+            { field: "staff", label: "负责人员", options: idx.allStaffs },
+            { field: "store", label: "关联店铺", options: storeOpts },
+            { field: "entity", label: "营业执照", options: entOpts },
+          ],
+          chips: [
+            { field: "extra", value: "ALL", label: "全部", count: base.length },
+            { field: "extra", value: "master_fund", label: "主池", count: base.filter((x) => x.trade_direction === "master_fund").length },
+            { field: "extra", value: "purchase_only", label: "采购", count: base.filter((x) => x.trade_direction === "purchase_only").length },
+            { field: "extra", value: "personal_procurement", label: "个人采购", count: base.filter((x) => x.account_ownership === "personal_procurement").length },
+            { field: "extra", value: "sales_only", label: "销售", count: base.filter((x) => x.trade_direction === "sales_only").length },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, rows, {
+          dim,
+          groupDefs: {
+            by_entity: { label: "营业执照主体", getKeys: (a) => [idx.alipayMeta(a).entityLabel] },
+            by_staff: { label: "负责人员", getKeys: (a) => idx.alipayMeta(a).staffs },
+            by_store: { label: "关联店铺视角", getKeys: (a) => idx.alipayMeta(a).storeNames },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderAlipayGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>账户名称 / 性质</th><th>主体 & 归集机制</th><th>角色 ${qTip("buy_sell_split")}</th><th>扣款 / 因公付关系 ${qTip("corporate_pay")}</th><th>安全手机</th><th>余额</th><th>操作</th></tr></thead>
               <tbody>
-                ${rows.map((a) => {
+                ${subRows.map((a) => {
                   const aliCase = window.LedgerPortals ? window.LedgerPortals.getCaseForTarget("alipay", a.id) : null;
+                  const isPersonal = a.account_ownership === "personal_procurement";
+                  const poolTag = a.pooling_mode === "api_transfer" ? "有限公司·API转账" : "个体户·资金管家归集";
                   return `
-                  <tr>
-                    <td class="mono"><strong>${esc(a.account_code)}</strong></td>
-                    <td><strong>${esc(a.account_name)}</strong><span class="cell-sub mono">${esc(a.login_email)}</span></td>
-                    <td>${roleBadge(a.trade_direction)}</td>
-                    <td>
-                      ${
+                    <tr>
+                      <td>
+                        <strong>${esc(a.account_name)}</strong>
+                        <span class="cell-sub mono">${isPersonal ? `<span class="badge badge-gray">个人采购户</span> ` : ""}${esc(a.account_code)} · ${esc(a.login_email)}</span>
+                      </td>
+                      <td>
+                        <strong class="mono">${esc(a.entity_code || "-")}</strong>
+                        <span class="cell-sub">${esc(poolTag)}</span>
+                      </td>
+                      <td>${roleBadge(a.trade_direction)}</td>
+                      <td>${
                         a.is_entity_master_fund
-                          ? `<span class="badge badge-purple">★ 3选1唯一主资金池</span>`
+                          ? `<span class="badge badge-gray">同执照主池 · 供${(a.corporate_pay_sub_accounts || []).length}个采购因公扣款</span>`
+                          : isPersonal
+                          ? `<span class="badge badge-gray">个人户因公扣 ${esc(a.master_account_code)}</span><span class="cell-sub">${esc(a.legal_person_name)}(${a.legal_person_age}岁) ${a.legal_person_personal_used}/${a.legal_person_personal_quota}个</span>`
                           : a.corporate_pay_enabled
-                          ? `<span class="badge badge-amber">⚡ 因公扣 ${esc(a.master_account_code)}</span>`
-                          : `<span class="cell-sub">独立收款结算</span>`
-                      }
-                    </td>
-                    <td>${window.LedgerPortals ? window.LedgerPortals.caseSummaryBadge(aliCase) : "-"}</td>
-                    <td>${a.bound_sim_id ? `<span class="link-chip mono" data-detail-sim="${esc(a.bound_sim_id)}">📱 ${maskStr(a.bound_phone, "phone")}</span>` : "-"}</td>
-                    <td class="mono"><strong>${fenToYuan(a.balance_fen)}</strong></td>
-                    <td>
-                      ${
-                        a.bound_platform_accounts.length === 0
-                          ? `<span class="cell-sub">资金池蓄水</span>`
-                          : `<span class="badge badge-gray">${a.bound_platform_accounts.length} 个账号</span> <span class="cell-sub">${a.bound_platform_accounts.slice(0, 2).map((p) => p.display_name).join("、")}${a.bound_platform_accounts.length > 2 ? "…" : ""}</span>`
-                      }
-                    </td>
-                    <td>
-                      <div class="op-btns">
-                        ${aliCase ? `<button class="btn btn-primary btn-xs" data-open-wizard="${esc(aliCase.id)}">教程</button>` : ""}
-                        <button class="btn btn-outline btn-xs" data-detail-alipay="${esc(a.id)}">详情</button>
-                        ${state.viewerRole === "boss" ? `<button class="btn btn-outline btn-xs" data-edit-table="alipay_accounts" data-edit-id="${esc(a.id)}">编辑</button>` : ""}
-                      </div>
-                    </td>
-                  </tr>
-                `;}).join("")}
+                          ? `<span class="badge badge-gray">因公扣 ${esc(a.master_account_code)}</span>`
+                          : `<span class="cell-sub">独立收款(${a.pooling_mode === "api_transfer" ? "API汇主池" : "资金管家汇主池"})</span>`
+                      }</td>
+                      <td>${a.bound_sim_id ? `<span class="link-chip mono" data-detail-sim="${esc(a.bound_sim_id)}">${maskStr(a.bound_phone, "phone")}</span>` : "-"}</td>
+                      <td class="mono"><strong>${fenToYuan(a.balance_fen)}</strong></td>
+                      <td>${renderRowActions(
+                        aliCase && aliCase.status !== "completed"
+                          ? `<button class="btn btn-primary btn-xs" data-open-wizard="${esc(aliCase.id)}">开户步骤</button>`
+                          : `<button class="btn btn-outline btn-xs" data-detail-alipay="${esc(a.id)}">详情</button>`,
+                        [
+                          aliCase ? `<button type="button" data-open-wizard="${esc(aliCase.id)}">📖 查看开户清单</button>` : "",
+                          state.viewerRole === "boss" ? `<button type="button" data-edit-table="alipay_accounts" data-edit-id="${esc(a.id)}">✏️ 编辑账户</button>` : "",
+                        ]
+                      )}</td>
+                    </tr>`;
+                }).join("")}
               </tbody>
-            </table>
-          </div>
-        `
+            </table></div></div>`,
+        })}
+      `;
+    } else if (sub === "finance") {
+      const pas = c.platforms.filter((p) => {
+        if (dim.staff !== "ALL" && (p.operator_staff || "未分配") !== dim.staff) return false;
+        if (dim.entity !== "ALL" && p.business_entity_id !== dim.entity) return false;
+        if (dim.extra !== "ALL" && (p.settlement_channel_label || "-") !== dim.extra) return false;
+        return dimMatchSearch(p, dim.q);
       });
-    }).join("");
-
-    const finFoldIds = c.entities.map((e) => `fin_ent:${e.id}`);
-    const accountFinanceByEntHtml = c.entities.map((ent) => {
-      const pas = c.platforms.filter((p) => p.business_entity_id === ent.id);
-      if (pas.length === 0) return "";
-      const totalGmv = pas.reduce((s, x) => s + (x.month_gmv_fen || 0), 0);
-      const totalNetMargin = pas.reduce((s, x) => s + (x.net_margin_fen || 0), 0);
-      const totalDep = pas.reduce((s, x) => s + (x.deposit_fen || 0), 0);
-      return renderFoldCard({
-        id: `fin_ent:${ent.id}`,
-        title: `💰 ${ent.entity_code} · ${ent.entity_name}（单号财务与损益槽）`,
-        tipKey: "account_finance_slot",
-        pillsHtml: `
-          <span class="badge badge-blue">${pas.length} 个商业号</span>
-          <span class="badge badge-green">月GMV ${fenToShortYuan(totalGmv)}</span>
-          <span class="badge badge-purple">预估净毛利 ${fenToShortYuan(totalNetMargin)}</span>
-          <span class="badge badge-gray">在押保证金 ${fenToShortYuan(totalDep)}</span>
-        `,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>账号 / 平台</th>
-                  <th>清算/扣款通道 ${qTip("account_finance_slot")}</th>
-                  <th>商户号 & 落账卡/主户</th>
-                  <th>平台费率</th>
-                  <th>保证金 / 冻结</th>
-                  <th>当月GMV / 成本 / 退单</th>
-                  <th>净毛利 / ERP财务槽</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+      const channels = [...new Set(c.platforms.map((p) => p.settlement_channel_label).filter(Boolean))].sort();
+      bodyHtml = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_staff", label: "按负责人员" },
+            { key: "by_entity", label: "按营业执照" },
+            { key: "by_platform", label: "按平台" },
+          ],
+          selects: [
+            { field: "staff", label: "负责人员", options: idx.allStaffs },
+            { field: "entity", label: "营业执照", options: entOpts },
+            { field: "extra", label: "清算通道", options: channels },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, pas, {
+          dim,
+          groupDefs: {
+            by_staff: { label: "负责人员", getKeys: (p) => [p.operator_staff || "未分配"] },
+            by_entity: { label: "营业执照", getKeys: (p) => [p.entity_code || "独立非执照"] },
+            by_platform: { label: "平台类型", getKeys: (p) => [p.platform_label] },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderFinanceSlotGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>账号 / 平台</th><th>清算通道 ${qTip("account_finance_slot")}</th><th>费率</th><th>保证金</th><th>月销售 / 成本</th><th>预估净毛利</th><th>操作</th></tr></thead>
               <tbody>
-                ${pas.map((p) => `
+                ${subRows.map((p) => `
                   <tr>
-                    <td>
-                      <strong>${esc(p.display_name)}</strong>
-                      <span class="cell-sub mono">${esc(p.account_code)} · ${esc(p.platform_label)}</span>
-                    </td>
-                    <td>
-                      ${settlementBadge(p)}
-                      <span class="cell-sub">${esc(p.settlement_cycle || "-")}</span>
-                    </td>
-                    <td>
-                      <span class="mono">${esc(p.merchant_account_no || "-")}</span>
-                      <span class="cell-sub">${esc(p.settlement_bank_ref || "-")}</span>
-                    </td>
+                    <td><strong>${esc(p.display_name)}</strong><span class="cell-sub mono">${esc(p.account_code)} · ${esc(p.platform_label)} · 负责:${esc(p.operator_staff || "-")}</span></td>
+                    <td>${settlementBadge(p)}<span class="cell-sub mono">${esc(p.merchant_account_no || "-")}</span></td>
                     <td class="mono">${p.commission_rate_bps ? `${(p.commission_rate_bps / 100).toFixed(2)}%` : "-"}</td>
-                    <td class="mono">
-                      ${p.deposit_fen ? fenToYuan(p.deposit_fen) : "-"}
-                      ${p.frozen_balance_fen ? `<span class="cell-sub">冻 ${fenToYuan(p.frozen_balance_fen)}</span>` : ""}
-                    </td>
-                    <td class="mono">
-                      ${
-                        p.account_role === "sales_only"
-                          ? `销 ${fenToShortYuan(p.month_gmv_fen)}<span class="cell-sub">本 ${fenToShortYuan(p.month_cost_fen)} · 退 ${fenToShortYuan(p.month_refund_fen)}</span>`
-                          : p.account_role === "purchase_only"
-                          ? `采 ${fenToShortYuan(p.month_cost_fen)}<span class="cell-sub">退券冲回 ${fenToShortYuan(p.month_refund_fen)}</span>`
-                          : `<span class="cell-sub">纯引流不碰钱</span>`
-                      }
-                    </td>
-                    <td>
-                      ${
-                        p.account_role === "sales_only"
-                          ? `<strong class="mono" style="color:var(--green)">${fenToYuan(p.net_margin_fen)}</strong>`
-                          : p.account_role === "purchase_only"
-                          ? `<span class="mono">净采 ${fenToYuan(p.net_purchase_fen)}</span>`
-                          : `<span class="cell-sub">-</span>`
-                      }
-                      <span class="cell-sub mono">${esc(p.finance_book_code || "待映射")}</span>
-                    </td>
-                    <td>
-                      <button class="btn btn-outline btn-xs" data-detail-plat="${esc(p.id)}">财务详情</button>
-                    </td>
-                  </tr>
-                `).join("")}
+                    <td class="mono">${p.deposit_fen ? fenToYuan(p.deposit_fen) : "-"}</td>
+                    <td class="mono">${p.account_role === "sales_only" ? `${fenToShortYuan(p.month_gmv_fen)} / ${fenToShortYuan(p.month_cost_fen)}` : p.account_role === "purchase_only" ? `采 ${fenToShortYuan(p.month_cost_fen)}` : `<span class="cell-sub">纯引流</span>`}</td>
+                    <td>${p.account_role === "sales_only" ? `<strong class="mono" style="color:var(--green)">${fenToYuan(p.net_margin_fen)}</strong>` : `<span class="cell-sub">-</span>`}</td>
+                    <td><button class="btn btn-outline btn-xs" data-detail-plat="${esc(p.id)}">详情</button></td>
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
+            </table></div></div>`,
+        })}
+      `;
+    } else {
+      const bills = c.bills.filter((b) => {
+        if (dim.entity !== "ALL" && b.entity_code !== dim.entity) return false;
+        if (dim.store !== "ALL" && b.related_platform_account_id !== dim.store) return false;
+        if (dim.status === "matched" && b.reconcile_status !== "matched") return false;
+        if (dim.status === "pending" && b.reconcile_status === "matched") return false;
+        return dimMatchSearch(b, dim.q);
       });
-    }).join("");
+      const entCodes = c.entities.map((e) => e.entity_code);
+      const pendCnt = c.bills.filter((b) => b.reconcile_status !== "matched").length;
+      bodyHtml = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_entity", label: "按营业执照" },
+            { key: "by_store", label: "按关联店铺" },
+          ],
+          selects: [
+            { field: "entity", label: "营业执照", options: entCodes },
+            { field: "store", label: "关联店铺", options: storeOpts },
+          ],
+          chips: [
+            { value: "ALL", label: "全部流水", count: c.bills.length },
+            { value: "pending", label: "待核销", count: pendCnt, dot: pendCnt ? "amb" : "" },
+            { value: "matched", label: "已核销", count: c.bills.length - pendCnt, dot: "grn" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, bills, {
+          dim,
+          isAlertFn: (b) => b.reconcile_status !== "matched",
+          groupDefs: {
+            by_entity: { label: "营业执照", getKeys: (b) => [b.entity_code || "其他"] },
+            by_store: { label: "关联店铺", getKeys: (b) => [b.related_account_name || "主池内部划转"] },
+          },
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>日期</th><th>主体</th><th>发起账户</th><th>流向 ${qTip("refund_deposit_flow")}</th><th>业务摘要</th><th>金额</th><th>状态</th></tr></thead>
+              <tbody>
+                ${subRows.map((b) => `
+                  <tr>
+                    <td class="mono">${esc(b.bill_date)}</td>
+                    <td class="mono">${esc(b.entity_code)}</td>
+                    <td><strong>${esc(b.alipay_code)}</strong>${b.related_platform_account_id ? `<span class="cell-sub">${esc(b.related_account_name)}</span>` : ""}</td>
+                    <td>${billDirectionBadge(b.flow_direction, b.flow_direction_label)}</td>
+                    <td>${esc(b.biz_scene)}<span class="cell-sub mono">${esc(b.platform_order_ref || "-")}</span></td>
+                    <td class="mono"><strong>${fenToYuan(b.amount_fen)}</strong></td>
+                    <td><span class="badge ${b.reconcile_status === "matched" ? "badge-green" : "badge-amber"}">${b.reconcile_status === "matched" ? "已核销" : "待核销"}</span></td>
+                  </tr>`).join("")}
+              </tbody>
+            </table></div></div>`,
+        })}
+      `;
+    }
 
     return `
-      <div class="page-header">
-        <h2>资金账户 · 全账号财务预留 · 账单流水 ${qTip("master_3in1")} ${qTip("account_finance_slot")}</h2>
-        <div class="subtabs">
-          <button class="subtab-btn ${state.alipaySubTab === "accounts" ? "active" : ""}" data-ali-sub="accounts">企业支付宝分组 (${c.alipays.length})</button>
-          <button class="subtab-btn ${state.alipaySubTab === "finance" ? "active" : ""}" data-ali-sub="finance">全账号财务预留总表 (${c.platforms.length})</button>
-          <button class="subtab-btn ${state.alipaySubTab === "bills" ? "active" : ""}" data-ali-sub="bills">收支·退券·保证金流水 (${c.bills.length})</button>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>资金账户 ${qTip("master_3in1")}</h2>
+          <p class="vi-sub">${c.alipays.length} 个资金账户 · 有限公司用转账 API / 个体户用资金管家归集，实物类配个人采购因公付</p>
         </div>
-      </div>
+        <div class="vi-actions">
+          ${sub === "finance" ? `<a class="btn btn-outline btn-sm" href="/api/export/account_finance.csv" target="_blank">⬇ 导出财务CSV</a>` : ""}
+          <button class="btn btn-primary btn-sm" data-open-create="${sub === "bills" ? "alipay_bills" : "alipay_accounts"}">${sub === "bills" ? "+ 登记流水" : "+ 新增企业支付宝"}</button>
+        </div>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          <button type="button" class="sn-tab ${sub === "accounts" ? "on" : ""}" data-ali-sub="accounts"><span>1. 企业支付宝</span><em>${c.alipays.length}</em></button>
+          <button type="button" class="sn-tab ${sub === "finance" ? "on" : ""}" data-ali-sub="finance"><span>2. 单号财务槽</span><em>${c.platforms.length}</em></button>
+          <button type="button" class="sn-tab ${sub === "bills" ? "on" : ""}" data-ali-sub="bills"><span>3. 资金流水</span><em>${c.bills.length}</em></button>
+        </div>
+      </nav>
+      ${bodyHtml}
+    `;
+  }
 
-      ${state.alipaySubTab === "accounts" ? `
-      <div class="filter-bar">
-        <div class="pill-group">
-          <button class="pill ${state.alipayRole === "ALL" ? "active" : ""}" data-ali-role="ALL">全部 (${c.alipays.length})</button>
-          <button class="pill ${state.alipayRole === "master_fund" ? "active" : ""}" data-ali-role="master_fund">🟣 3选1主户 (${c.alipays.filter((x) => x.trade_direction === "master_fund").length})</button>
-          <button class="pill ${state.alipayRole === "purchase_only" ? "active" : ""}" data-ali-role="purchase_only">🟠 因公采购号 (${c.alipays.filter((x) => x.trade_direction === "purchase_only").length})</button>
-          <button class="pill ${state.alipayRole === "sales_only" ? "active" : ""}" data-ali-role="sales_only">🟢 纯销售号 (${c.alipays.filter((x) => x.trade_direction === "sales_only").length})</button>
-        </div>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${entFoldIds.join(",")}" data-batch-dir="open">展开全部主体</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${entFoldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="alipay_accounts">+ 新增企业支付宝</button>
-        </div>
-      </div>
-      ${groupedByEntHtml}
-      ` : state.alipaySubTab === "finance" ? `
-      <div class="filter-bar">
-        <div class="pill-group">
-          <span class="cell-sub">已按主体折叠收纳每个商业账号的清算通道（企支/微信mch/抖音/千帆/京东钱包/因公代扣）、平台佣金费率、保证金原路退回与 ERP/OA 核算槽位</span>
-        </div>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${finFoldIds.join(",")}" data-batch-dir="open">展开全部主体</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${finFoldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <a class="btn btn-outline btn-sm" href="/api/export/account_finance.csv" target="_blank">⬇ 导出全账号财务CSV</a>
-        </div>
-      </div>
-      ${accountFinanceByEntHtml}
-      ` : `
+  // ==================== 8. 视图：账号矩阵（对照图2双层维度 · 零多余折叠框） ====================
+  function renderPlatTableRows(rows) {
+    return `
       <div class="panel-card">
-        <div class="panel-head">
-          <h3>📑 收支结算 · 因公代扣 · 采购退券冲回 · 保证金流水 ${qTip("alipay_bill_ledger")} ${qTip("refund_deposit_flow")}</h3>
-          <button class="btn btn-primary btn-sm" data-open-create="alipay_bills">+ 登记资金流水</button>
-        </div>
         <div class="table-wrap">
           <table class="ledger-table">
             <thead>
               <tr>
-                <th>日期</th>
-                <th>所属主体</th>
-                <th>发起账户 & 关联账号</th>
-                <th>因公实扣/冲回主户</th>
-                <th>资金流向 ${qTip("refund_deposit_flow")}</th>
-                <th>业务场景 & 外部凭证槽</th>
-                <th>金额 / 手续费</th>
-                <th>状态</th>
+                <th>账号 / 店铺</th>
+                <th>平台与在卖什么 ${qTip("buy_sell_split")}</th>
+                <th>归属主体</th>
+                <th>结算与费率 ${qTip("account_finance_slot")}</th>
+                <th>网络与手机 ${qTip("proxy_reuse")}</th>
+                <th>状态与操作</th>
               </tr>
             </thead>
             <tbody>
-              ${c.bills.map((b) => `
-                <tr>
-                  <td class="mono">${esc(b.bill_date)}</td>
-                  <td class="mono">${esc(b.entity_code)}</td>
+              ${rows.map((p) => {
+                const platCase = window.LedgerPortals ? window.LedgerPortals.getCaseForTarget("platform", p.id) : null;
+                const roleZh = p.account_role === "sales_only" ? "销售店" : p.account_role === "purchase_only" ? "采购号" : "引流号";
+                const isAlert = (p.proxy_days_left !== null && p.proxy_days_left <= 7) || (platCase && platCase.has_rejected);
+                const statusDotCls = isAlert ? "red" : (platCase && platCase.status !== "completed") ? "amb" : "grn";
+                const statusTxt = (p.proxy_days_left !== null && p.proxy_days_left < 0)
+                  ? `代理过期${Math.abs(p.proxy_days_left)}天`
+                  : (platCase && platCase.has_rejected) ? "待重交"
+                  : (platCase && platCase.status !== "completed") ? `${platCase.completed_steps}/5 步开店`
+                  : "正常在用";
+                const sellingSummary = (p.selling_items || p.virtual_biz_usage || "").trim();
+                const crawlBadge = p.homepage_crawl_status === "ok"
+                  ? `<span class="sell-snap-tag ok" title="已抓到主页">主页已抓</span>`
+                  : p.homepage_crawl_status === "login_required"
+                  ? `<span class="sell-snap-tag warn" title="平台要求登录">需登录</span>`
+                  : "";
+                const priBtn = platCase && platCase.status !== "completed"
+                  ? `<button class="btn btn-primary btn-xs" data-open-wizard="${esc(platCase.id)}">继续开店</button>`
+                  : `<button class="btn btn-outline btn-xs" data-detail-plat="${esc(p.id)}">详情</button>`;
+                return `
+                <tr class="${isAlert ? "row-danger" : ""}">
                   <td>
-                    <strong>${esc(b.alipay_code)}</strong>
-                    ${b.related_platform_account_id ? `<span class="cell-sub"><span class="link-chip mono" data-detail-plat="${esc(b.related_platform_account_id)}">${esc(b.related_account_code)}</span> ${esc(b.related_account_name)}</span>` : ""}
+                    <div class="store-name-line">
+                      <strong>${esc(p.display_name)}</strong>
+                      ${p.store_url ? `<a class="store-link-inline" href="${esc(p.store_url)}" target="_blank" rel="noopener noreferrer" title="打开店铺主页">🔗 主页↗</a>` : ""}
+                    </div>
+                    <span class="cell-sub mono">${esc(p.account_code)} · 负责：${esc(p.operator_staff || "-")}</span>
                   </td>
-                  <td>${b.master_alipay_name ? `<span class="badge badge-purple">${b.flow_direction === "inflow_purchase_refund" ? "冲回" : "扣"} ${esc(b.master_alipay_code || b.master_alipay_name)}</span>` : `-`}</td>
-                  <td>${billDirectionBadge(b.flow_direction, b.flow_direction_label)}</td>
                   <td>
-                    ${esc(b.biz_scene)}
-                    <span class="cell-sub mono">${esc(b.platform_order_ref || "-")} · ${esc(b.oa_finance_voucher_no || "待接凭证")}</span>
+                    <div class="sell-plat-top">
+                      ${majorBadgeHtml(p.biz_major_type)}
+                      <span class="badge badge-gray">${esc(p.platform_label)} · ${roleZh}</span>
+                      ${p.selling_category && p.account_role === "sales_only" ? `<span class="sell-cat-sub">${esc(p.selling_category)}</span>` : ""}
+                      ${crawlBadge}
+                    </div>
+                    <div class="sell-inline-row">
+                      <span class="sell-inline-txt" title="${esc(sellingSummary || "未登记在卖商品")}">${esc(sellingSummary || "暂未登记卖什么")}</span>
+                      <button type="button" class="sell-quick-btn" data-quick-catalog="${esc(p.id)}" title="快捷登记卖什么和抓店铺主页">${sellingSummary ? "✎ 记卖什么" : "+ 记卖什么"}</button>
+                    </div>
                   </td>
-                  <td class="mono">
-                    <strong>${fenToYuan(b.amount_fen)}</strong>
-                    ${b.fee_fen ? `<span class="cell-sub">扣佣 ${fenToYuan(b.fee_fen)}</span>` : ""}
+                  <td>
+                    ${p.business_entity_id
+                      ? `<span class="link-chip mono" data-detail-entity="${esc(p.business_entity_id)}">${esc(p.entity_code)}</span>`
+                      : `<span class="cell-sub">独立非执照</span>`}
                   </td>
-                  <td><span class="badge ${b.reconcile_status === "matched" ? "badge-green" : "badge-amber"}">${b.reconcile_status === "matched" ? "已核销" : "待核销"}</span></td>
+                  <td>
+                    ${settlementBadge(p)}
+                    ${p.alipay_account_id ? `<span class="cell-sub mono link-chip" data-detail-alipay="${esc(p.alipay_account_id)}">${esc(p.alipay_code)}</span>` : ""}
+                  </td>
+                  <td>
+                    <div>${p.proxy_ip_id ? `<span class="link-chip mono" data-detail-proxy="${esc(p.proxy_ip_id)}">${esc(p.proxy_code)}</span>` : `<span class="cell-sub">真机/待绑</span>`}${p.proxy_days_left !== null && p.proxy_days_left <= 7 ? ` <span class="badge badge-red">剩${p.proxy_days_left}天</span>` : ""}</div>
+                    ${p.bound_sim_id ? `<span class="cell-sub mono link-chip" data-detail-sim="${esc(p.bound_sim_id)}">${maskStr(p.bound_phone, "phone")}</span>` : ""}
+                  </td>
+                  <td>
+                    ${renderRowActions(
+                      `<span class="inline-stat" style="margin-right:8px;"><i class="sem-dot ${statusDotCls}"></i>${esc(statusTxt)}</span>${priBtn}`,
+                      [
+                        `<button type="button" data-quick-catalog="${esc(p.id)}">🏷️ 记卖什么 / 抓主页</button>`,
+                        p.store_url ? `<a class="row-menu-link" href="${esc(p.store_url)}" target="_blank" rel="noopener noreferrer">🌐 打开店铺主页 ↗</a>` : "",
+                        `<button type="button" data-detail-plat="${esc(p.id)}">🔍 查看账号穿透</button>`,
+                        platCase ? `<button type="button" data-open-wizard="${esc(platCase.id)}">⚡ 打开 5 步开店清单</button>` : "",
+                        state.viewerRole === "boss" ? `<button type="button" data-edit-table="platform_accounts" data-edit-id="${esc(p.id)}">✏️ 编辑账号</button>` : "",
+                      ]
+                    )}
+                  </td>
                 </tr>
-              `).join("")}
+              `;}).join("")}
             </tbody>
           </table>
         </div>
-      </div>`}
-    `;
-  }
-
-  // ==================== 8. 视图 04：全平台账号矩阵（按平台大类或主体折叠） ====================
-  function renderPlatTableRows(rows) {
-    return `
-      <div class="table-wrap">
-        <table class="ledger-table">
-          <thead>
-            <tr>
-              <th>编号 / 账号名称</th>
-              <th>平台</th>
-              <th>角色 ${qTip("buy_sell_split")}</th>
-              <th>开店流程与教程 ${qTip("dual_track_gate")}</th>
-              <th>归属执照</th>
-              <th>清算通道 & 财务槽 ${qTip("account_finance_slot")}</th>
-              <th>绑定手机</th>
-              <th>家宽代理 IP ${qTip("proxy_reuse")}</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((p) => {
-              const platCase = window.LedgerPortals ? window.LedgerPortals.getCaseForTarget("platform", p.id) : null;
-              return `
-              <tr class="${(p.proxy_days_left !== null && p.proxy_days_left < 0) || (platCase && platCase.has_rejected) ? "row-danger" : (platCase && platCase.cross_blocked_msg) ? "row-warn" : ""}">
-                <td>
-                  <strong>${esc(p.display_name)}</strong>
-                  <span class="cell-sub mono">${esc(p.account_code)} · 员工:${esc(p.operator_staff || "-")}</span>
-                </td>
-                <td><span class="badge badge-blue">${esc(p.platform_label)}</span></td>
-                <td>${roleBadge(p.account_role)}</td>
-                <td>${window.LedgerPortals ? window.LedgerPortals.caseSummaryBadge(platCase) : "-"}</td>
-                <td>${p.business_entity_id ? `<span class="link-chip mono" data-detail-entity="${esc(p.business_entity_id)}">${esc(p.entity_code)}</span>` : `<span class="cell-sub">非执照号</span>`}</td>
-                <td>
-                  ${settlementBadge(p)}
-                  <span class="cell-sub">
-                    ${p.alipay_account_id ? `<span class="link-chip mono" data-detail-alipay="${esc(p.alipay_account_id)}">${esc(p.alipay_code)}</span>${p.alipay_corporate_pay ? `→${esc(p.alipay_master_code)}` : ""}` : esc(p.merchant_account_no || "零收付")}
-                    ${p.deposit_fen ? ` · 保${fenToShortYuan(p.deposit_fen)}` : ""}
-                  </span>
-                </td>
-                <td>${p.bound_sim_id ? `<span class="link-chip mono" data-detail-sim="${esc(p.bound_sim_id)}">📱 ${maskStr(p.bound_phone, "phone")}</span>` : "-"}</td>
-                <td>
-                  ${p.proxy_ip_id ? `<span class="link-chip mono" data-detail-proxy="${esc(p.proxy_ip_id)}">🌐 ${esc(p.proxy_code)}</span>${p.proxy_days_left <= 7 ? ` <span class="badge badge-red">剩${p.proxy_days_left}天</span>` : ""}` : `<span class="cell-sub">待绑家宽/真机</span>`}
-                </td>
-                <td>
-                  <div class="op-btns">
-                    ${platCase ? `<button class="btn btn-primary btn-xs" data-open-wizard="${esc(platCase.id)}">教程</button>` : `<button class="btn btn-outline btn-xs" data-start-author-plat="${esc(p.platform)}">补教程</button>`}
-                    <button class="btn btn-outline btn-xs" data-detail-plat="${esc(p.id)}">详情</button>
-                    ${state.viewerRole === "boss" ? `<button class="btn btn-outline btn-xs" data-edit-table="platform_accounts" data-edit-id="${esc(p.id)}">编辑</button>` : ""}
-                  </div>
-                </td>
-              </tr>
-            `;}).join("")}
-          </tbody>
-        </table>
       </div>
     `;
   }
 
   function renderPlatformsView(c) {
-    const filtered = c.platforms.filter((p) => state.platRole === "ALL" || p.account_role === state.platRole);
+    const idx = buildLedgerLinkIndex(state.boot);
+    const dim = getViewDim("platforms");
+    const catBuckets = {
+      xianyu: ["xianyu"],
+      xhs: ["xiaohongshu_mkt", "xiaohongshu_shop"],
+      wx: ["wechat", "wechat_shop"],
+      voucher: ["dianping", "douyin", "doushengsheng"],
+      shops: ["doudian", "taobao_store", "taobao_buyer", "jd_store", "jd_buyer"],
+    };
+    const isPlatAlert = (p) => {
+      const pc = window.LedgerPortals ? window.LedgerPortals.getCaseForTarget("platform", p.id) : null;
+      return (p.proxy_days_left !== null && p.proxy_days_left <= 7) || (pc && pc.has_rejected);
+    };
+    const roleFiltered = c.platforms.filter((p) => {
+      if (state.platRole !== "ALL" && p.account_role !== state.platRole) return false;
+      if (dim.staff !== "ALL" && (p.operator_staff || "未分配") !== dim.staff) return false;
+      if (dim.extra !== "ALL" && (p.selling_category || "未分类") !== dim.extra) return false;
+      if (dim.entity !== "ALL" && (p.business_entity_id || "none") !== dim.entity) return false;
+      if (dim.status !== "ALL") {
+        const pc = window.LedgerPortals ? window.LedgerPortals.getCaseForTarget("platform", p.id) : null;
+        if (dim.status === "alert" && !isPlatAlert(p)) return false;
+        if (dim.status === "opening" && !(pc && pc.status !== "completed")) return false;
+        if (dim.status === "no_catalog" && (p.selling_items || "").trim()) return false;
+        if (dim.status === "ok" && (isPlatAlert(p) || (pc && pc.status !== "completed"))) return false;
+      }
+      return dimMatchSearch(p, dim.q);
+    });
+    const platCat = state.platCat || "ALL";
+    const rows = platCat === "ALL" ? roleFiltered : roleFiltered.filter((p) => (catBuckets[platCat] || []).includes(p.platform));
 
-    const BUCKETS = [
-      { key: "xhs", title: "📕 小红书社媒 & 小红书小店", tip: "social_lead", plats: ["xiaohongshu_mkt", "xiaohongshu_shop"] },
-      { key: "wx", title: "💬 微信私域 & 微信小店", tip: "social_lead", plats: ["wechat", "wechat_shop"] },
-      { key: "voucher", title: "🎫 虚拟卡券采购专号（大众点评 / 抖音 / 抖省省）", tip: "buy_sell_split", plats: ["dianping", "douyin", "doushengsheng"] },
-      { key: "shops", title: "🛍 综合电商网店 & 采购号（抖店 / 淘宝 / 京东）", tip: "virtual_matrix", plats: ["doudian", "taobao_store", "taobao_buyer", "jd_store", "jd_buyer"] },
-      { key: "xianyu", title: "🐟 闲鱼店铺矩阵 & 独立买货号", tip: "entity_4shop", plats: ["xianyu"] },
-    ];
+    const sellTotal = c.platforms.filter((x) => x.account_role === "sales_only").length;
+    const buyTotal = c.platforms.filter((x) => x.account_role === "purchase_only").length;
+    const mktTotal = c.platforms.filter((x) => x.account_role === "marketing_only").length;
+    const cntOf = (k) => roleFiltered.filter((p) => catBuckets[k].includes(p.platform)).length;
 
-    let groupsHtml = "";
-    let foldIds = [];
+    const sellingCats = [...new Set(c.platforms.map((p) => p.selling_category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh"));
+    const entOpts = [...c.entities.map((e) => ({ value: e.id, label: e.entity_code })), { value: "none", label: "独立非执照" }];
 
-    if (state.platGroupBy === "category") {
-      foldIds = BUCKETS.map((b) => `plat_grp:${b.key}`);
-      groupsHtml = BUCKETS.map((b) => {
-        const rows = filtered.filter((p) => b.plats.includes(p.platform));
-        if (rows.length === 0) return "";
-        const sellN = rows.filter((x) => x.account_role === "sales_only").length;
-        const buyN = rows.filter((x) => x.account_role === "purchase_only").length;
-        const mktN = rows.filter((x) => x.account_role === "marketing_only").length;
-        return renderFoldCard({
-          id: `plat_grp:${b.key}`,
-          title: `${b.title} (${rows.length})`,
-          tipKey: b.tip,
-          pillsHtml: `
-            ${sellN ? `<span class="badge badge-green">${sellN} 销售店</span>` : ""}
-            ${buyN ? `<span class="badge badge-amber">${buyN} 采购买券</span>` : ""}
-            ${mktN ? `<span class="badge badge-cyan">${mktN} 社媒引流</span>` : ""}
-          `,
-          bodyHtml: renderPlatTableRows(rows)
-        });
-      }).join("");
-    } else {
-      const ents = [...c.entities.map((e) => ({ id: e.id, title: `🏛 ${e.entity_code} · ${e.entity_name}` })), { id: "", title: "🛒 独立非执照采购号" }];
-      foldIds = ents.map((e) => `plat_ent:${e.id || "none"}`);
-      groupsHtml = ents.map((e) => {
-        const rows = filtered.filter((p) => (p.business_entity_id || "") === e.id);
-        if (rows.length === 0) return "";
-        return renderFoldCard({
-          id: `plat_ent:${e.id || "none"}`,
-          title: `${e.title} (${rows.length})`,
-          pillsHtml: `<span class="badge badge-blue">共 ${rows.length} 个账号</span>`,
-          bodyHtml: renderPlatTableRows(rows)
-        });
-      }).join("");
-    }
+    const subTabsHtml = `
+      <nav class="vi-subnav" aria-label="账号分组维度">
+        <div class="subnav-tabs">
+          <button type="button" class="sn-tab ${state.platGroupBy === "category" && state.platRole === "ALL" ? "on" : ""}" data-plat-grp="category" data-plat-role="ALL"><span>1. 全部账号</span><em>${c.platforms.length}</em></button>
+          <button type="button" class="sn-tab ${state.platGroupBy === "category" && state.platRole === "sales_only" ? "on" : ""}" data-plat-grp="category" data-plat-role="sales_only"><span>2. 销售小店</span><em>${sellTotal}</em></button>
+          <button type="button" class="sn-tab ${state.platGroupBy === "category" && state.platRole === "purchase_only" ? "on" : ""}" data-plat-grp="category" data-plat-role="purchase_only"><span>3. 采购买券</span><em>${buyTotal}</em></button>
+          <button type="button" class="sn-tab ${state.platGroupBy === "category" && state.platRole === "marketing_only" ? "on" : ""}" data-plat-grp="category" data-plat-role="marketing_only"><span>4. 社媒引流</span><em>${mktTotal}</em></button>
+          <button type="button" class="sn-tab ${state.platGroupBy === "entity" ? "on" : ""}" data-plat-grp="entity" data-plat-role="ALL"><span>5. 按主体分组</span><em>${c.entities.length}</em></button>
+        </div>
+      </nav>
+    `;
+
+    const effectiveGroup = state.platGroupBy === "entity" && dim.groupBy === "flat" ? "by_entity" : dim.groupBy;
+    const effectiveDim = { ...dim, groupBy: effectiveGroup };
+    const isDimDirty = Boolean(
+      dim.q || dim.staff !== "ALL" || dim.extra !== "ALL" || dim.entity !== "ALL" || dim.status !== "ALL" || effectiveGroup !== "flat"
+    );
+
+    const dimBarHtml = `
+      <div class="ledger-dim-wrap compact-top" data-dim-wrap="platforms">
+        <div class="dim-bar">
+          <div class="dim-seg-group" role="group" aria-label="视角切换">
+            <span class="dim-label">视角</span>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "flat" ? "on" : ""}" data-dim-group="flat" data-dim-key="platforms">平铺</button>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "by_major" ? "on" : ""}" data-dim-group="by_major" data-dim-key="platforms">三大类</button>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "by_staff" ? "on" : ""}" data-dim-group="by_staff" data-dim-key="platforms">按人</button>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "by_category" ? "on" : ""}" data-dim-group="by_category" data-dim-key="platforms">按品类</button>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "by_entity" ? "on" : ""}" data-dim-group="by_entity" data-dim-key="platforms">按执照</button>
+            <button type="button" class="dim-seg-btn ${effectiveGroup === "by_platform" ? "on" : ""}" data-dim-group="by_platform" data-dim-key="platforms">按平台</button>
+          </div>
+          <div class="dim-select-row">
+            <select class="dim-select ${dim.staff !== "ALL" ? "active" : ""}" data-dim-select="staff" data-dim-key="platforms">
+              <option value="ALL">全部人员</option>
+              ${idx.allStaffs.map((s) => `<option value="${esc(s)}" ${dim.staff === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+            </select>
+            <select class="dim-select ${dim.extra !== "ALL" ? "active" : ""}" data-dim-select="extra" data-dim-key="platforms">
+              <option value="ALL">全部在卖类目</option>
+              ${sellingCats.map((sc) => `<option value="${esc(sc)}" ${dim.extra === sc ? "selected" : ""}>${esc(sc)}</option>`).join("")}
+            </select>
+            <select class="dim-select ${dim.entity !== "ALL" ? "active" : ""}" data-dim-select="entity" data-dim-key="platforms">
+              <option value="ALL">全部营业执照</option>
+              ${entOpts.map((eo) => `<option value="${esc(eo.value)}" ${dim.entity === eo.value ? "selected" : ""}>${esc(eo.label)}</option>`).join("")}
+            </select>
+            <select class="dim-select ${dim.status !== "ALL" ? "active" : ""}" data-dim-select="status" data-dim-key="platforms">
+              <option value="ALL">全部状态</option>
+              <option value="alert" ${dim.status === "alert" ? "selected" : ""}>🔴 代理临期/待重交</option>
+              <option value="opening" ${dim.status === "opening" ? "selected" : ""}>🟡 开店进行中</option>
+              <option value="no_catalog" ${dim.status === "no_catalog" ? "selected" : ""}>⚪ 未记卖什么</option>
+              <option value="ok" ${dim.status === "ok" ? "selected" : ""}>🟢 正常在用</option>
+            </select>
+            <input type="search" class="dim-search" data-dim-search="platforms" value="${esc(dim.q || "")}" placeholder="搜店名/商品/人..." />
+            ${isDimDirty ? `<button type="button" class="dim-reset-btn" data-dim-reset="platforms">✕ 重置</button>` : ""}
+          </div>
+        </div>
+        <div class="pills-row">
+          <button type="button" class="fchip ${platCat === "ALL" ? "on" : ""}" data-plat-cat="ALL">全部平台 (${roleFiltered.length})</button>
+          <button type="button" class="fchip ${platCat === "xianyu" ? "on" : ""}" data-plat-cat="xianyu">闲鱼 (${cntOf("xianyu")})</button>
+          <button type="button" class="fchip ${platCat === "xhs" ? "on" : ""}" data-plat-cat="xhs">小红书 (${cntOf("xhs")})</button>
+          <button type="button" class="fchip ${platCat === "wx" ? "on" : ""}" data-plat-cat="wx">微信 (${cntOf("wx")})</button>
+          <button type="button" class="fchip ${platCat === "voucher" ? "on" : ""}" data-plat-cat="voucher">团购买券 (${cntOf("voucher")})</button>
+          <button type="button" class="fchip ${platCat === "shops" ? "on" : ""}" data-plat-cat="shops">抖店 / 淘宝 / 京东 (${cntOf("shops")})</button>
+          ${renderViewModeSwitch("platforms", effectiveDim.viewMode)}
+        </div>
+      </div>
+    `;
+
+    const mainBody = renderGroupedOrPagedRows("platforms", rows, {
+      dim: effectiveDim,
+      isAlertFn: isPlatAlert,
+      groupDefs: {
+        by_major: { label: "三大主营大类", getKeys: (p) => [p.biz_major_label || "未分类"] },
+        by_staff: { label: "负责人员", getKeys: (p) => [p.operator_staff || "未分配人员"] },
+        by_category: { label: "在卖品类/业务", getKeys: (p) => [p.selling_category || "暂未记在卖类目"] },
+        by_entity: { label: "归属营业执照", getKeys: (p) => [p.business_entity_id ? `${p.entity_code} · ${(p.entity_name || "").replace(/^杭州市?/, "")}` : "独立非执照采购/引流号"] },
+        by_platform: { label: "所属平台", getKeys: (p) => [p.platform_label] },
+      },
+      renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderPlatformGallery(subRows) : renderPlatTableRows(subRows),
+      renderTableFn: (subRows) => renderPlatTableRows(subRows),
+    });
 
     return `
-      <div class="page-header">
-        <h2>全平台商业账号与小店矩阵 ${qTip("virtual_matrix")}</h2>
-        <div class="subtabs">
-          <button class="subtab-btn ${state.platGroupBy === "category" ? "active" : ""}" data-plat-grp="category">按平台分组折叠</button>
-          <button class="subtab-btn ${state.platGroupBy === "entity" ? "active" : ""}" data-plat-grp="entity">按营业执照折叠</button>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>账号矩阵 ${qTip("virtual_matrix")}</h2>
+          <p class="vi-sub">${c.platforms.length} 个托管账号 · ${sellTotal} 家销售小店 · ${buyTotal} 个买券采购号 · ${mktTotal} 个社媒引流号</p>
         </div>
-      </div>
-
-      <div class="filter-bar">
-        <div class="pill-group">
-          <button class="pill ${state.platRole === "ALL" ? "active" : ""}" data-plat-role="ALL">全部 (${c.platforms.length})</button>
-          <button class="pill ${state.platRole === "sales_only" ? "active" : ""}" data-plat-role="sales_only">🟢 销售店铺</button>
-          <button class="pill ${state.platRole === "purchase_only" ? "active" : ""}" data-plat-role="purchase_only">🟠 采购买卡券号</button>
-          <button class="pill ${state.platRole === "marketing_only" ? "active" : ""}" data-plat-role="marketing_only">🟣 社媒引流号</button>
+        <div class="vi-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-jump-view="store_directory">🏪 店铺大全分类</button>
+          <button class="btn btn-primary btn-sm" data-open-create="platform_accounts">+ 新增账号</button>
         </div>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="open">展开全部</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="platform_accounts">+ 新增平台账号</button>
-        </div>
-      </div>
-
-      ${groupsHtml}
+      </header>
+      ${subTabsHtml}
+      ${dimBarHtml}
+      ${mainBody}
     `;
   }
 
-  // ==================== 9. 视图 05：家宽代理 IP 与 AdsPower（临期置顶 + 正常池默认折叠） ====================
+  // ==================== 8B. 视图：店铺大全（极简两栏三级画廊：三大类 -> 12子品类实景 -> 官方品牌Logo钻取 -> 在售店铺） ====================
+  const dirFoldState = { entity: false, item: false };
+
+  function renderStoreDirectoryView(c) {
+    const dim = getViewDim("store_directory", { groupBy: "by_category", pageSize: 12 });
+    const allSales = c.platforms.filter((p) => p.account_role === "sales_only");
+    const LG = window.LedgerGallery;
+    const subcatVisualMap = (LG && LG.SUBCAT_VISUAL_MAP) || {};
+
+    const itemTagsOf = (p) => {
+      if (Array.isArray(p.selling_item_tags) && p.selling_item_tags.length) return p.selling_item_tags;
+      const raw = (p.selling_items || p.virtual_biz_usage || "").trim();
+      return raw ? raw.split(/[、,，/;\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+    };
+
+    const majorDefs = [
+      { key: "ALL", label: "全部" },
+      { key: "virtual", label: "虚拟" },
+      { key: "physical", label: "实物" },
+      { key: "service", label: "服务" },
+    ];
+    const majorCounts = {
+      ALL: allSales.length,
+      virtual: allSales.filter((p) => p.biz_major_type === "virtual").length,
+      physical: allSales.filter((p) => p.biz_major_type === "physical").length,
+      service: allSales.filter((p) => p.biz_major_type === "service").length,
+    };
+
+    // 构建左侧 3 大类 -> 12 子品类树（按预设顺序 + 统计实有在售店铺）
+    const catCountAll = new Map();
+    const catMajorByName = new Map();
+    for (const p of allSales) {
+      const cat = p.selling_category || "未分类";
+      catCountAll.set(cat, (catCountAll.get(cat) || 0) + 1);
+      if (!catMajorByName.has(cat)) catMajorByName.set(cat, p.biz_major_type || "virtual");
+    }
+
+    const subCatGroups = [
+      { major: "virtual", label: "虚拟卡券与票务" },
+      { major: "physical", label: "实物数码与家电" },
+      { major: "service", label: "技术与 AI 服务" },
+    ].map((grp) => {
+      const ordered = Object.entries(subcatVisualMap)
+        .filter(([, meta]) => meta.major === grp.major)
+        .map(([name]) => name);
+      const extra = [...catCountAll.keys()].filter(
+        (cat) => !ordered.includes(cat) && (catMajorByName.get(cat) || "virtual") === grp.major
+      );
+      const items = [...ordered, ...extra]
+        .map((cat) => [cat, catCountAll.get(cat) || 0])
+        .filter(([, cnt]) => cnt > 0);
+      return { ...grp, items };
+    }).filter((g) => g.items.length > 0);
+
+    // 执照列表（折叠栏内）
+    const entCounts = new Map();
+    for (const p of allSales) {
+      if (!p.business_entity_id) continue;
+      if (!entCounts.has(p.business_entity_id)) {
+        entCounts.set(p.business_entity_id, {
+          id: p.business_entity_id,
+          code: p.entity_code || "-",
+          lp: p.legal_person_name || "-",
+          subCat: p.selling_category || "-",
+          cnt: 0,
+        });
+      }
+      entCounts.get(p.business_entity_id).cnt += 1;
+    }
+    const entityList = [...entCounts.values()].sort((a, b) => a.code.localeCompare(b.code));
+
+    // 具体商品列表（折叠栏内）
+    const itemCountMap = new Map();
+    for (const p of allSales) {
+      for (const tg of itemTagsOf(p)) {
+        itemCountMap.set(tg, (itemCountMap.get(tg) || 0) + 1);
+      }
+    }
+    const itemEntries = [...itemCountMap.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh"));
+
+    // 先按 大类 + 子品类 + 执照 + 搜索 过滤（用于构建当前层级可见的官方品牌墙）
+    const preBrandRows = allSales.filter((p) => {
+      if (dim.status !== "ALL" && p.biz_major_type !== dim.status) return false;
+      if (dim.extra !== "ALL" && (p.selling_category || "未分类") !== dim.extra) return false;
+      if (dim.entity !== "ALL" && p.business_entity_id !== dim.entity) return false;
+      return dimMatchSearch(p, dim.q, [p.biz_major_label || "", p.legal_person_name || "", ...itemTagsOf(p)]);
+    });
+
+    // 品牌筛选（点击品牌官方 Logo 后只保留匹配该品牌的在售店铺）
+    const activeBrandObj = dim.store && dim.store !== "ALL" && LG && LG.BRAND_BY_ID ? LG.BRAND_BY_ID[dim.store] : null;
+    const rows = activeBrandObj
+      ? preBrandRows.filter((p) => LG.detectStoreBrands(p).some((b) => b.id === activeBrandObj.id))
+      : preBrandRows;
+
+    // 分页参数（12 / 24 / 48）
+    const pageSize = Math.max(12, Number(dim.pageSize || 12));
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const page = Math.min(Math.max(1, Number(dim.page || 1)), totalPages);
+    dim.page = page;
+    const pagedRows = rows.slice((page - 1) * pageSize, page * pageSize);
+
+    const isFiltered =
+      dim.status !== "ALL" ||
+      dim.extra !== "ALL" ||
+      dim.entity !== "ALL" ||
+      (dim.store && dim.store !== "ALL") ||
+      Boolean((dim.q || "").trim());
+
+    // L1 子品类实景卡片（未锁定单个子品类时展示）
+    let categoryShowcaseHtml = "";
+    if (dim.extra === "ALL" && dim.entity === "ALL" && !(dim.q || "").trim() && LG && LG.renderCategoryShowcase) {
+      const visibleGroups = dim.status === "ALL" ? subCatGroups : subCatGroups.filter((g) => g.major === dim.status);
+      const subcatCards = visibleGroups.flatMap((grp) =>
+        grp.items.map(([name, count]) => ({
+          name,
+          major: grp.major,
+          count,
+        }))
+      );
+      if (subcatCards.length > 0) {
+        categoryShowcaseHtml = `
+          <div class="dir-stage-block">
+            <div class="dir-stage-head">
+              <strong>按细分子品类查看（点卡片进品牌官方 Logo 与在售店铺）</strong>
+              <span class="cell-sub mono">${subcatCards.length} 个子类</span>
+            </div>
+            ${LG.renderCategoryShowcase(subcatCards, dim.extra)}
+          </div>
+        `;
+      }
+    }
+
+    // L2 品牌/平台官方 Logo 钻取墙（进入具体子品类，或筛选品牌时展示）
+    let brandWallHtml = "";
+    if (LG && LG.renderBrandLogoWall && dim.extra !== "ALL") {
+      const brandMap = new Map();
+      const presetBrandIds = (subcatVisualMap[dim.extra] && subcatVisualMap[dim.extra].brands) || [];
+      for (const p of preBrandRows) {
+        for (const br of LG.detectStoreBrands(p)) {
+          if (!brandMap.has(br.id)) brandMap.set(br.id, { brand: br, count: 0 });
+          brandMap.get(br.id).count += 1;
+        }
+      }
+      // 保持预设品牌顺序优先，随后按店铺数排序
+      const orderedBrands = [];
+      for (const bid of presetBrandIds) {
+        if (brandMap.has(bid)) orderedBrands.push(brandMap.get(bid));
+      }
+      for (const item of brandMap.values()) {
+        if (!presetBrandIds.includes(item.brand.id)) orderedBrands.push(item);
+      }
+      if (orderedBrands.length > 0) {
+        brandWallHtml = `
+          <div class="dir-stage-block">
+            <div class="dir-stage-head">
+              <strong>选择品牌 / 平台筛选</strong>
+              ${activeBrandObj
+                ? `<button type="button" class="btn btn-ghost btn-xs" data-dir-brand="ALL">显示本类全部 ${preBrandRows.length} 家店铺</button>`
+                : `<span class="cell-sub">点下方官方 Logo 看该品牌在售店铺</span>`}
+            </div>
+            ${LG.renderBrandLogoWall(orderedBrands, activeBrandObj ? activeBrandObj.id : "")}
+          </div>
+        `;
+      }
+    }
+
+    const activeEntityObj = dim.entity !== "ALL" ? entityList.find((e) => e.id === dim.entity) : null;
+    const majorLabelNow = majorDefs.find((m) => m.key === dim.status)?.label || "全部";
+    const breadcrumbParts = [
+      `<button type="button" class="dir-crumb-btn ${!isFiltered ? "on" : ""}" data-dim-reset="store_directory">全部品类</button>`,
+    ];
+    if (dim.status !== "ALL") {
+      breadcrumbParts.push(`<span class="dir-crumb-sep">›</span>`);
+      breadcrumbParts.push(`<button type="button" class="dir-crumb-btn ${dim.extra === "ALL" && !activeBrandObj ? "on" : ""}" data-dir-major="${esc(dim.status)}">${esc(majorLabelNow)}</button>`);
+    }
+    if (dim.extra !== "ALL") {
+      breadcrumbParts.push(`<span class="dir-crumb-sep">›</span>`);
+      breadcrumbParts.push(`<button type="button" class="dir-crumb-btn ${!activeBrandObj ? "on" : ""}" data-dir-brand="ALL">${esc(dim.extra)}</button>`);
+    }
+    if (activeBrandObj) {
+      breadcrumbParts.push(`<span class="dir-crumb-sep">›</span>`);
+      breadcrumbParts.push(`<span class="dir-crumb-cur">${esc(activeBrandObj.name)}</span>`);
+    }
+    if (activeEntityObj) {
+      breadcrumbParts.push(`<span class="dir-crumb-sep">›</span>`);
+      breadcrumbParts.push(`<span class="dir-crumb-cur">${esc(activeEntityObj.code)} (${esc(activeEntityObj.lp)})</span>`);
+    }
+
+    const renderDirTable = (subRows) => `
+      <div class="panel-card"><div class="table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>店铺与网址</th>
+              <th>平台</th>
+              <th>细分子品类</th>
+              <th>主打商品 / 品牌</th>
+              <th>营业执照</th>
+              <th>委托人 / 运营</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${subRows.map((p) => {
+              const tags = itemTagsOf(p).slice(0, 3);
+              return `
+                <tr>
+                  <td>
+                    <div class="store-name-line">
+                      <strong>${esc(p.display_name)}</strong>
+                      ${p.store_url ? `<a class="store-link-inline" href="${esc(p.store_url)}" target="_blank" rel="noopener noreferrer">主页↗</a>` : ""}
+                    </div>
+                  </td>
+                  <td><span class="badge badge-gray">${esc(p.platform_label)}</span></td>
+                  <td><strong>${esc(p.selling_category || "未分类")}</strong></td>
+                  <td>${esc(tags.join(" · ") || "暂未登记")}</td>
+                  <td>${p.business_entity_id ? `<span class="link-chip mono" data-detail-entity="${esc(p.business_entity_id)}">${esc(p.entity_code)}</span>` : "-"}</td>
+                  <td>${esc(p.legal_person_name || "-")} <span class="cell-sub">${esc(p.operator_staff || "-")}</span></td>
+                  <td>
+                    ${renderRowActions(
+                      `<button type="button" class="btn btn-outline btn-xs" data-quick-catalog="${esc(p.id)}">🏷 卖什么</button>`,
+                      [
+                        `<button type="button" data-detail-plat="${esc(p.id)}">🔍 店铺档案穿透</button>`,
+                        p.store_url ? `<a class="row-menu-link" href="${esc(p.store_url)}" target="_blank" rel="noopener noreferrer">🌐 打开店铺主页 ↗</a>` : "",
+                      ]
+                    )}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div></div>
+    `;
+
+    const entFoldOpen = dirFoldState.entity || dim.entity !== "ALL";
+    const itemFoldOpen = dirFoldState.item || Boolean((dim.q || "").trim() && itemCountMap.has(dim.q));
+
+    const pagerHtml = rows.length > pageSize || totalPages > 1 ? `
+      <div class="ledger-pager" style="margin-top:14px;">
+        <span class="pager-meta">共 <strong class="mono">${rows.length}</strong> 家店铺 · 第 <strong class="mono">${page}</strong>/${totalPages} 页</span>
+        <div class="op-btns">
+          <select class="dim-select" data-dim-pagesize="store_directory">
+            ${[12, 24, 48].map((sz) => `<option value="${sz}" ${pageSize === sz ? "selected" : ""}>每页 ${sz} 店</option>`).join("")}
+          </select>
+          <button type="button" class="btn btn-outline btn-xs" data-dim-page="${page - 1}" data-dim-key="store_directory" ${page <= 1 ? "disabled" : ""}>← 上一页</button>
+          <button type="button" class="btn btn-outline btn-xs" data-dim-page="${page + 1}" data-dim-key="store_directory" ${page >= totalPages ? "disabled" : ""}>下一页 →</button>
+        </div>
+      </div>
+    ` : "";
+
+    const mainBody = rows.length === 0
+      ? `
+        <div class="panel-card" style="padding:40px 24px;text-align:center;color:var(--ink-muted);">
+          <div style="font-size:15px;font-weight:700;color:var(--ink-primary);margin-bottom:6px;">当前筛选下暂无在售店铺</div>
+          <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" data-dim-reset="store_directory">查看全部店铺</button>
+        </div>
+      `
+      : `
+        ${dim.viewMode !== "table" && LG ? LG.renderPlatformGallery(pagedRows, { compactDirectory: true }) : renderDirTable(pagedRows)}
+        ${pagerHtml}
+      `;
+
+    return `
+      <header class="vi-head" style="margin-bottom:14px;">
+        <div class="vi-title-row">
+          <h2>店铺大全 ${qTip("virtual_matrix")}</h2>
+        </div>
+        <div class="vi-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-open-create="platform_accounts">+ 新增店铺</button>
+        </div>
+      </header>
+
+      <div class="dir-topbar">
+        <div class="dir-major-tabs">
+          ${majorDefs.map((md) => `
+            <button type="button"
+              class="dir-major-tab ${dim.status === md.key ? "active" : ""}"
+              data-dir-major="${md.key}">
+              ${esc(md.label)} <span class="mono">${majorCounts[md.key]}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div class="dir-topbar-right">
+          <input type="search" class="dim-search dir-search" data-dim-search="store_directory" value="${esc(dim.q)}" placeholder="搜品牌、商品、店铺或委托人..." />
+          <div class="gal-view-switch">
+            <button type="button" class="gal-sw-btn ${dim.viewMode !== "table" ? "on" : ""}" data-dim-viewmode="gallery" data-dim-key="store_directory">⊞ 画廊</button>
+            <button type="button" class="gal-sw-btn ${dim.viewMode === "table" ? "on" : ""}" data-dim-viewmode="table" data-dim-key="store_directory">≡ 表格</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dir-layout">
+        <aside class="dir-rail">
+          <div class="dir-rail-section">
+            <button type="button" class="dir-rail-btn ${!isFiltered ? "active" : ""}" data-dim-reset="store_directory">
+              <span>全部品类</span>
+              <span class="dir-rail-cnt mono">${allSales.length}</span>
+            </button>
+            ${subCatGroups.map((grp) => `
+              <div class="dir-rail-group">
+                <div class="dir-rail-gtitle">${esc(grp.label)}</div>
+                ${grp.items.map(([subCat, cnt]) => `
+                  <button type="button"
+                    class="dir-rail-btn ${dim.extra === subCat ? "active" : ""}"
+                    data-dir-subcat="${esc(subCat)}"
+                    data-dir-submajor="${esc(grp.major)}">
+                    <span>${esc(subCat)}</span>
+                    <span class="dir-rail-cnt mono">${cnt}</span>
+                  </button>
+                `).join("")}
+              </div>
+            `).join("")}
+          </div>
+
+          <details class="dir-rail-fold" data-dir-fold="entity" ${entFoldOpen ? "open" : ""}>
+            <summary>按营业执照 / 委托人 <span class="mono">${entityList.length}</span></summary>
+            <div class="dir-rail-fold-body">
+              ${entityList.map((ent) => `
+                <button type="button"
+                  class="dir-rail-btn sm ${dim.entity === ent.id ? "active" : ""}"
+                  data-dir-entity="${esc(ent.id)}"
+                  title="${esc(ent.subCat)}">
+                  <span>${esc(ent.code)} · ${esc(ent.lp)}</span>
+                  <span class="dir-rail-cnt mono">${ent.cnt}</span>
+                </button>
+              `).join("")}
+            </div>
+          </details>
+
+          <details class="dir-rail-fold" data-dir-fold="item" ${itemFoldOpen ? "open" : ""}>
+            <summary>按具体商品/品牌反查 <span class="mono">${itemEntries.length}</span></summary>
+            <div class="dir-rail-fold-body">
+              ${itemEntries.map(([tg, cnt]) => `
+                <button type="button"
+                  class="dir-rail-btn sm ${dim.q === tg ? "active" : ""}"
+                  data-dir-pick-item="${esc(tg)}">
+                  <span>${esc(tg)}</span>
+                  <span class="dir-rail-cnt mono">${cnt}</span>
+                </button>
+              `).join("")}
+            </div>
+          </details>
+        </aside>
+
+        <section class="dir-main">
+          <div class="dir-main-meta">
+            <nav class="dir-breadcrumb">${breadcrumbParts.join("")}</nav>
+            <div class="op-btns">
+              <span class="cell-sub">共 <b class="mono">${rows.length}</b> 家店铺</span>
+              ${isFiltered ? `<button type="button" class="btn btn-ghost btn-xs" data-dim-reset="store_directory">✕ 重置</button>` : ""}
+            </div>
+          </div>
+          ${categoryShowcaseHtml}
+          ${brandWallHtml}
+          ${categoryShowcaseHtml ? `<div class="dir-stage-head" style="margin-top:6px;"><strong>在售店铺画廊</strong><span class="cell-sub mono">${rows.length} 家</span></div>` : ""}
+          ${mainBody}
+        </section>
+      </div>
+    `;
+  }
+
+  // ==================== 9. 视图：家宽代理与专窗（多维透视 + 分页） ====================
   function renderProxyTable(rows) {
     return `
-      <div class="table-wrap">
+      <div class="panel-card"><div class="table-wrap">
         <table class="ledger-table">
           <thead>
             <tr>
@@ -1986,9 +3057,8 @@
               <th>地区线路</th>
               <th>出口家宽 IP</th>
               <th>到期倒计时</th>
-              <th>月费</th>
-              <th>跨平台复用情况 ${qTip("proxy_reuse")}</th>
-              <th>绑定Ads窗</th>
+              <th>窗内不同平台账号 ${qTip("proxy_reuse")}</th>
+              <th>独占绑定窗口</th>
               <th>操作 ${qTip("proxy_anti_direct")}</th>
             </tr>
           </thead>
@@ -1996,588 +3066,509 @@
             ${rows.map((px) => `
               <tr class="${px.days_left < 0 ? "row-danger" : px.days_left <= 7 ? "row-warn" : ""}">
                 <td class="mono"><strong>${esc(px.proxy_code)}</strong></td>
-                <td>${esc(px.isp_region)}</td>
+                <td>${esc(px.isp_region)}<span class="cell-sub mono">${fenToYuan(px.monthly_cost_fen)}/月</span></td>
                 <td class="mono"><strong>${esc(px.exit_ip)}</strong></td>
                 <td>${proxyCountdownBadge(px.days_left, px.expires_at)} <span class="cell-sub mono">${esc(px.expires_at)}</span></td>
-                <td class="mono">${fenToYuan(px.monthly_cost_fen)}</td>
                 <td>
-                  <div class="matrix-tags">
-                    ${
-                      px.reused_accounts.length === 0
-                        ? `<span class="badge badge-gray">空闲备用</span>`
-                        : px.reused_accounts.slice(0, 2).map((r) => `<span class="badge badge-blue">${esc(r.platform_label)}:${esc(r.display_name)}</span>`).join("") +
-                          (px.reused_accounts.length > 2 ? `<span class="badge badge-gray">+${px.reused_accounts.length - 2}个异平台号</span>` : "")
-                    }
-                  </div>
+                  ${window.LedgerGallery && window.LedgerGallery.renderProxyBoundStoresChips
+                    ? window.LedgerGallery.renderProxyBoundStoresChips(px.reused_accounts)
+                    : `<div class="matrix-tags">${px.reused_accounts.length === 0 ? `<span class="badge badge-gray">空闲备用</span>` : px.reused_accounts.slice(0, 2).map((r) => `<span class="badge badge-gray">${esc(r.platform_label)}:${esc(r.display_name)}</span>`).join("")}</div>`}
                 </td>
                 <td class="mono">${px.bound_window_count} 窗</td>
                 <td>
-                  <div class="op-btns">
-                    <button class="btn btn-success btn-xs" data-renew-proxy="${esc(px.id)}">+续1月</button>
-                    <button class="btn btn-outline btn-xs" data-detail-proxy="${esc(px.id)}">穿透</button>
-                    <button class="btn btn-outline btn-xs" data-edit-table="proxy_ips" data-edit-id="${esc(px.id)}">编辑</button>
-                    <button class="btn btn-danger btn-xs" data-del-table="proxy_ips" data-del-id="${esc(px.id)}">删</button>
-                  </div>
+                  ${renderRowActions(
+                    px.days_left <= 7 ? `<button class="btn btn-success btn-xs" data-renew-proxy="${esc(px.id)}">+续1月</button>` : `<button class="btn btn-outline btn-xs" data-detail-proxy="${esc(px.id)}">穿透</button>`,
+                    [
+                      `<button type="button" data-detail-proxy="${esc(px.id)}">🔍 查看详情</button>`,
+                      `<button type="button" data-renew-proxy="${esc(px.id)}">➕ 续费 1 个月</button>`,
+                      `<button type="button" data-edit-table="proxy_ips" data-edit-id="${esc(px.id)}">✏️ 编辑代理</button>`,
+                      `<button type="button" class="kebab-danger" data-del-table="proxy_ips" data-del-id="${esc(px.id)}">🗑 删除代理</button>`,
+                    ]
+                  )}
                 </td>
               </tr>
             `).join("")}
           </tbody>
         </table>
-      </div>
+      </div></div>
     `;
   }
 
   function renderNetworkAdsView(c) {
-    const alertPx = c.proxies.filter((p) => p.days_left !== null && p.days_left <= 7).sort((a, b) => a.days_left - b.days_left);
-    const okPx = c.proxies.filter((p) => p.days_left === null || p.days_left > 7);
-    const hosts = c.devices.filter((d) => d.device_kind === "adspower_pc_host");
-    const hostFoldIds = hosts.map((h) => `ads_host:${h.id}`);
+    const idx = buildLedgerLinkIndex(state.boot);
+    const storeOpts = idx.allStores.map((s) => ({ value: s.id, label: s.label }));
+    let bodyHtml = "";
+
+    if (state.netSubTab === "proxies") {
+      const pxSorted = [...c.proxies].sort((a, b) => (a.days_left ?? 999) - (b.days_left ?? 999));
+      const dim = getViewDim("net_proxies");
+      const regions = [...new Set(pxSorted.map((p) => idx.proxyMeta(p).region))].sort((a, b) => a.localeCompare(b, "zh"));
+      const base = pxSorted.filter((px) => {
+        const m = idx.proxyMeta(px);
+        if (dim.staff !== "ALL" && !m.staffs.includes(dim.staff)) return false;
+        if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+        if (dim.extra !== "ALL" && m.region !== dim.extra) return false;
+        return dimMatchSearch(px, dim.q, [...m.staffs, ...m.storeNames]);
+      });
+      const rows = base.filter((px) => {
+        if (dim.status === "expired") return px.days_left !== null && px.days_left < 0;
+        if (dim.status === "soon") return px.days_left !== null && px.days_left >= 0 && px.days_left <= 7;
+        if (dim.status === "ok") return px.days_left === null || px.days_left > 7;
+        if (dim.status === "idle") return !px.reused_accounts || px.reused_accounts.length === 0;
+        return true;
+      });
+      bodyHtml = `
+        ${renderLedgerDimBar("net_proxies", {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_store", label: "按店铺视角" },
+            { key: "by_staff", label: "按负责人员" },
+            { key: "by_region", label: "按地区线路" },
+          ],
+          selects: [
+            { field: "staff", label: "负责人员", options: idx.allStaffs },
+            { field: "store", label: "关联店铺", options: storeOpts },
+            { field: "extra", label: "地区线路", options: regions },
+          ],
+          chips: [
+            { value: "ALL", label: "全部家宽", count: base.length },
+            { value: "expired", label: "已过期", count: base.filter((p) => p.days_left !== null && p.days_left < 0).length, dot: "red" },
+            { value: "soon", label: "7天内临期", count: base.filter((p) => p.days_left !== null && p.days_left >= 0 && p.days_left <= 7).length, dot: "amb" },
+            { value: "ok", label: "正常在用", count: base.filter((p) => p.days_left === null || p.days_left > 7).length, dot: "grn" },
+            { value: "idle", label: "空闲备用", count: base.filter((p) => !p.reused_accounts || p.reused_accounts.length === 0).length },
+          ],
+        })}
+        ${renderGroupedOrPagedRows("net_proxies", rows, {
+          dim,
+          isAlertFn: (px) => px.days_left !== null && px.days_left <= 7,
+          groupDefs: {
+            by_store: { label: "店铺视角", getKeys: (px) => idx.proxyMeta(px).storeNames },
+            by_staff: { label: "负责人员", getKeys: (px) => idx.proxyMeta(px).staffs },
+            by_region: { label: "地区线路", getKeys: (px) => [idx.proxyMeta(px).region] },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderProxiesGallery(subRows) : renderProxyTable(subRows),
+          renderTableFn: (subRows) => renderProxyTable(subRows),
+        })}
+      `;
+    } else {
+      const dim = getViewDim("net_ads");
+      const hosts = [...new Set(c.ads.map((w) => idx.adsMeta(w).host))].sort();
+      const base = c.ads.filter((w) => {
+        const m = idx.adsMeta(w);
+        if (dim.staff !== "ALL" && !m.staffs.includes(dim.staff)) return false;
+        if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+        if (dim.extra !== "ALL" && m.host !== dim.extra) return false;
+        return dimMatchSearch(w, dim.q, [...m.staffs, ...m.storeNames]);
+      });
+      const rows = dim.status === "ALL" ? base : base.filter((w) => w.role_isolation === dim.status);
+      bodyHtml = `
+        ${renderLedgerDimBar("net_ads", {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_host", label: "按宿主机" },
+            { key: "by_staff", label: "按负责人员" },
+            { key: "by_store", label: "按店铺视角" },
+          ],
+          selects: [
+            { field: "staff", label: "负责人员", options: idx.allStaffs },
+            { field: "extra", label: "宿主机", options: hosts },
+            { field: "store", label: "关联店铺", options: storeOpts },
+          ],
+          chips: [
+            { value: "ALL", label: "全部专窗", count: base.length },
+            { value: "sales_only", label: "销售专窗", count: base.filter((w) => w.role_isolation === "sales_only").length, dot: "grn" },
+            { value: "purchase_only", label: "采购专窗", count: base.filter((w) => w.role_isolation === "purchase_only").length, dot: "amb" },
+            { value: "marketing_only", label: "社媒专窗", count: base.filter((w) => w.role_isolation === "marketing_only").length },
+          ],
+        })}
+        ${renderGroupedOrPagedRows("net_ads", rows, {
+          dim,
+          groupDefs: {
+            by_host: { label: "宿主机（DDR3 集群）", getKeys: (w) => [idx.adsMeta(w).host] },
+            by_staff: { label: "负责人员", getKeys: (w) => idx.adsMeta(w).staffs },
+            by_store: { label: "店铺视角", getKeys: (w) => idx.adsMeta(w).storeNames },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderAdsWindowsGallery(subRows) : "",
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>窗口码</th><th>窗口名称</th><th>宿主与隔离</th><th>绑定家宽</th><th>登录账号 ${qTip("adspower_blind_custody")}</th><th>操作</th></tr></thead>
+              <tbody>
+                ${subRows.map((w) => `
+                  <tr>
+                    <td class="mono"><strong>${esc(w.profile_code)}</strong></td>
+                    <td><strong>${esc(w.window_name)}</strong><span class="cell-sub mono">${esc(w.ads_user_id)}</span></td>
+                    <td>${roleBadge(w.role_isolation)}<span class="cell-sub mono">${esc(w.host_device_code || "-")}</span></td>
+                    <td><span class="link-chip mono" data-detail-proxy="${esc(w.proxy_ip_id)}">${esc(w.proxy_code)} (${esc(w.proxy_exit_ip)})</span></td>
+                    <td>${w.bound_accounts.map((a) => `<span class="badge badge-gray">${esc(a.platform_label)}:${esc(a.display_name)}</span>`).join(" ") || "-"}</td>
+                    <td>${renderRowActions(`<button type="button" class="btn btn-outline btn-xs" data-open-adspower-win="${esc(w.id)}">启动</button>`, [`<button type="button" data-edit-table="adspower_profiles" data-edit-id="${esc(w.id)}">✏️ 编辑窗口</button>`])}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table></div></div>`,
+        })}
+      `;
+    }
 
     return `
-      <div class="page-header">
-        <h2>¥10/月家宽代理 IP & AdsPower 指纹窗口 ${qTip("proxy_reuse")} ${qTip("adspower_bind")}</h2>
-        <div class="subtabs">
-          <button class="subtab-btn ${state.netSubTab === "proxies" ? "active" : ""}" data-net-sub="proxies">🌐 家宽代理 IP (${c.proxies.length})</button>
-          <button class="subtab-btn ${state.netSubTab === "adspower" ? "active" : ""}" data-net-sub="adspower">🪟 AdsPower 窗口 (${c.ads.length})</button>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>家宽代理 ${qTip("proxy_reuse")}</h2>
+          <p class="vi-sub">${c.proxies.length} 条独享家宽 · ${c.ads.length} 个指纹专窗 · 支持按店铺 / 人员 / 地区分组穿透</p>
         </div>
-      </div>
-
-      ${state.netSubTab === "proxies" ? `
-      <div class="filter-bar">
-        <div class="op-btns">
-          <span class="badge badge-blue">月度总成本 ${fenToYuan(c.proxies.reduce((s, x) => s + x.monthly_cost_fen, 0))}/月</span>
+        <div class="vi-actions">
+          <button class="btn btn-primary btn-sm" data-open-create="${state.netSubTab === "adspower" ? "adspower_profiles" : "proxy_ips"}">${state.netSubTab === "adspower" ? "+ 新增专窗" : "+ 新增家宽"}</button>
         </div>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="px:alerts,px:healthy" data-batch-dir="open">展开全部</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="px:alerts,px:healthy" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="proxy_ips">+ 新增家宽代理</button>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          <button type="button" class="sn-tab ${state.netSubTab === "proxies" ? "on" : ""}" data-net-sub="proxies"><span>1. 家宽代理</span><em>${c.proxies.length}</em></button>
+          <button type="button" class="sn-tab ${state.netSubTab === "adspower" ? "on" : ""}" data-net-sub="adspower"><span>2. 店铺专窗</span><em>${c.ads.length}</em></button>
         </div>
-      </div>
-
-      ${renderFoldCard({
-        id: "px:alerts",
-        title: `🚨 7天内临期 / 已过期家宽代理 (${alertPx.length})`,
-        variant: alertPx.length ? "danger" : "",
-        pillsHtml: alertPx.length ? `<span class="badge badge-red">请优先续费</span>` : `<span class="badge badge-green">无临期</span>`,
-        bodyHtml: alertPx.length ? renderProxyTable(alertPx) : `<div class="panel-body">当前无临期或过期家宽代理。</div>`
-      })}
-
-      ${renderFoldCard({
-        id: "px:healthy",
-        title: `✅ 健康在用家宽代理池 (${okPx.length})`,
-        tipKey: "proxy_reuse",
-        pillsHtml: `<span class="badge badge-green">同平台独占 · 跨平台安全复用</span>`,
-        bodyHtml: renderProxyTable(okPx)
-      })}
-      ` : `
-      <div class="filter-bar">
-        <span class="badge badge-blue">按电脑宿主机分组折叠</span>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${hostFoldIds.join(",")}" data-batch-dir="open">展开全部宿主机</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${hostFoldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="adspower_profiles">+ 新增 AdsPower 窗口</button>
-        </div>
-      </div>
-
-      ${hosts.map((h) => {
-        const hWins = c.ads.filter((w) => w.host_device_id === h.id);
-        const mh = ((state.boot.cluster_health && state.boot.cluster_health.mac_hosts) || []).find((m) => m.device_id === h.id) || {};
-        return renderFoldCard({
-          id: `ads_host:${h.id}`,
-          title: `🖥 ${h.device_code} · ${h.brand_model} (${hWins.length} 窗 · 槽位 ${mh.occupied_slots ?? hWins.length}/${mh.max_account_quota || 50})`,
-          tipKey: "macpro_50_health",
-          variant: mh.effective_health_grade === "critical" ? "danger" : mh.effective_health_grade === "warning" ? "warn" : "",
-          pillsHtml: `<span class="badge badge-gray">工位：${esc(h.workstation_loc)}</span> <span class="link-chip mono" data-detail-machost="${esc(h.id)}">🩺 64G内存 ${mh.ram_used_gb || 0}G/64G</span>`,
-          bodyHtml: `
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr>
-                    <th>窗口码 / 序号</th>
-                    <th>窗口名称</th>
-                    <th>环境隔离</th>
-                    <th>绑定家宽代理 IP</th>
-                    <th>窗口内登录账号 & Authenticator 衔接 ${qTip("adspower_blind_custody")}</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${hWins.map((w) => `
-                    <tr>
-                      <td class="mono"><strong>${esc(w.profile_code)}</strong> (#${esc(w.ads_serial_no)})</td>
-                      <td><strong>${esc(w.window_name)}</strong><span class="cell-sub mono">user_id: ${esc(w.ads_user_id)}</span></td>
-                      <td>${roleBadge(w.role_isolation)}</td>
-                      <td><span class="link-chip mono" data-detail-proxy="${esc(w.proxy_ip_id)}">🌐 ${esc(w.proxy_code)} (${esc(w.proxy_exit_ip)})</span></td>
-                      <td>
-                        <div>${w.bound_accounts.map((a) => `<span class="badge badge-blue">${esc(a.platform_label)}:${esc(a.display_name)}</span>`).join(" ") || "-"}</div>
-                        <span class="cell-sub" style="color:var(--green);">✓ 已开启免明文密码填充 + AdsPower Authenticator (fakey)</span>
-                      </td>
-                      <td>
-                        <div class="op-btns">
-                          <button type="button" class="btn btn-primary btn-xs" data-open-adspower-win="${esc(w.id)}">🚀 启动专窗</button>
-                          <button class="btn btn-outline btn-xs" data-edit-table="adspower_profiles" data-edit-id="${esc(w.id)}">编辑</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          `
-        });
-      }).join("")}
-      `}
+      </nav>
+      ${bodyHtml}
     `;
   }
 
-  // ==================== 10. 视图 08：固定资产·设备·负载温度·定位与公司网·插卡 ====================
+  // ==================== 10. 视图：设备号卡（多维透视 + 分页） ====================
   function renderDeviceGroupTable(rows) {
     return `
-      <div class="table-wrap">
+      <div class="panel-card"><div class="table-wrap">
         <table class="ledger-table">
           <thead>
             <tr>
-              <th>固定资产码 / 设备</th>
-              <th>型号 & 采购原值 ${qTip("asset_retire_guard")}</th>
-              <th>负载 & 温度</th>
-              <th>📍定位(在司/居家) × 公司网 ${qTip("loc_corp_net_policy")}</th>
-              <th>卡槽1 / 卡槽2</th>
-              <th>承载账号 / 窗口</th>
-              <th>责任人 & 受控协议</th>
+              <th>资产码 / 设备</th>
+              <th>型号与原值 ${qTip("asset_retire_guard")}</th>
+              <th>负载温度</th>
+              <th>在岗网络状态 ${qTip("loc_corp_net_policy")}</th>
+              <th>插卡槽位</th>
+              <th>负责与协议</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody>
             ${rows.map((d) => {
               const lvl = d.loc_net_compliance_level || "green";
-              const bCls = lvl === "red" ? "badge-red" : lvl === "blue" ? "badge-blue" : lvl === "amber" ? "badge-amber" : "badge-green";
+              const bCls = lvl === "red" ? "badge-red" : lvl === "amber" ? "badge-amber" : "badge-green";
               const trCls = lvl === "red" || (d.temp_c >= 75) || (d.device_kind !== "adspower_pc_host" && d.temp_c >= 40) ? "row-danger" : "";
               return `
                 <tr class="${trCls}">
-                  <td class="mono">
-                    <strong>${esc(d.asset_no || "-")}</strong>
-                    <span class="cell-sub mono">${esc(d.device_code)} · ${d.asset_lifecycle_status === "retired_disposed" ? "已核减退役" : d.asset_lifecycle_status === "standby" ? "在库待派" : "在用中"}</span>
-                  </td>
-                  <td>
-                    <strong>${esc(d.brand_model)}</strong>
-                    <span class="cell-sub mono">原值 ${fenToYuan(d.purchase_cost_fen || 0)} · SN:${esc(d.serial_number)}</span>
-                  </td>
-                  <td class="mono">
-                    CPU <strong>${d.cpu_load_pct ?? 15}%</strong> · <strong style="color:${(d.device_kind === "adspower_pc_host" ? d.temp_c >= 75 : d.temp_c >= 40) ? "var(--red-ink)" : "var(--green)"}">🌡${d.temp_c ?? 34}℃</strong>
-                    <span class="cell-sub mono">${esc(d.ram_summary_text || "-")}</span>
-                  </td>
-                  <td>
-                    <span class="badge ${bCls}">${esc(d.loc_net_compliance_label || "🟢 在司·已连公司网")}</span>
-                    <span class="cell-sub mono">📍${esc(d.geo_location_label || d.workstation_loc)} · ${esc(d.connected_ssid_or_nic || "")}</span>
-                  </td>
-                  <td>
-                    ${d.sim_slot_1_id ? `<span class="link-chip mono" data-detail-sim="${esc(d.sim_slot_1_id)}">📶 ${maskStr(d.slot_1_phone, "phone")}</span>` : `<span class="cell-sub">卡1空</span>`}
-                    ${d.sim_slot_2_id ? ` <span class="link-chip mono" data-detail-sim="${esc(d.sim_slot_2_id)}">📶 ${maskStr(d.slot_2_phone, "phone")}</span>` : ""}
-                  </td>
-                  <td>
-                    ${d.hosted_ads_count > 0 ? `<span class="badge badge-blue">${d.hosted_ads_count} 个 AdsPower 窗口</span>` : ""}
-                    ${d.app_accounts.slice(0, 2).map((a) => `<span class="badge badge-gray">${esc(a.platform_label)}:${esc(a.display_name)}</span>`).join(" ")}
-                    ${d.app_accounts.length > 2 ? `<span class="badge badge-gray">+${d.app_accounts.length - 2}</span>` : ""}
-                    ${d.hosted_ads_count === 0 && d.app_accounts.length === 0 ? `<span class="cell-sub">空闲未绑号</span>` : ""}
-                  </td>
-                  <td>
-                    <strong>${esc(d.custodian_staff)}</strong>
-                    <span class="cell-sub mono">✓ ${esc(d.control_agreement_no || "已签受控协议")}</span>
-                  </td>
-                  <td>
-                    <div class="op-btns">
-                      <button class="btn btn-primary btn-xs" data-detail-device="${esc(d.id)}">资产/定位/核减</button>
-                      <button class="btn btn-outline btn-xs" data-edit-table="physical_devices" data-edit-id="${esc(d.id)}">编辑</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
+                  <td class="mono"><strong>${esc(d.asset_no || "-")}</strong><span class="cell-sub mono">${esc(d.device_code)}</span></td>
+                  <td><strong>${esc(d.brand_model)}</strong><span class="cell-sub mono">原值 ${fenToYuan(d.purchase_cost_fen || 0)}</span></td>
+                  <td class="mono">CPU ${d.cpu_load_pct ?? 15}% · <strong style="color:${(d.device_kind === "adspower_pc_host" ? d.temp_c >= 75 : d.temp_c >= 40) ? "var(--red-ink)" : "var(--green)"}">${d.temp_c ?? 34}℃</strong><span class="cell-sub mono">${esc(d.ram_summary_text || "-")}</span></td>
+                  <td><span class="badge ${bCls}">${esc(d.loc_net_compliance_label || "在司·公司网")}</span><span class="cell-sub mono">${esc(d.geo_location_label || d.workstation_loc)}</span></td>
+                  <td>${d.sim_slot_1_id ? `<span class="link-chip mono" data-detail-sim="${esc(d.sim_slot_1_id)}">${maskStr(d.slot_1_phone, "phone")}</span>` : `<span class="cell-sub">卡1空</span>`}${d.sim_slot_2_id ? ` <span class="link-chip mono" data-detail-sim="${esc(d.sim_slot_2_id)}">${maskStr(d.slot_2_phone, "phone")}</span>` : ""}</td>
+                  <td><strong>${esc(d.custodian_staff)}</strong><span class="cell-sub mono">${esc(d.control_agreement_no || "已签")}</span></td>
+                  <td>${renderRowActions(`<button type="button" class="btn btn-outline btn-xs" data-detail-device="${esc(d.id)}">详情</button>`, [`<button type="button" data-edit-table="physical_devices" data-edit-id="${esc(d.id)}">✏️ 编辑设备</button>`])}</td>
+                </tr>`;
             }).join("")}
           </tbody>
         </table>
-      </div>
+      </div></div>
     `;
   }
 
   function renderDevicesView(c) {
+    const idx = buildLedgerLinkIndex(state.boot);
+    const dim = getViewDim("devices");
     const hosts = c.devices.filter((d) => d.device_kind === "adspower_pc_host");
     const buyPhones = c.devices.filter((d) => d.device_kind === "procurement_phone");
     const sellPhones = c.devices.filter((d) => d.device_kind !== "adspower_pc_host" && d.device_kind !== "procurement_phone");
     const violDevices = c.devices.filter((d) => d.loc_net_compliance_level === "red" || d.loc_net_compliance_level === "amber");
-    const chSum = (state.boot.cluster_health && state.boot.cluster_health.summary) || {};
-    const foldIds = ["dev:violations", "dev:hosts", "dev:buy_phones", "dev:sell_phones"];
-    if (violDevices.length > 0) state.openFolds.add("dev:violations");
+    const tab = state.devTab || "all";
+    const tabBase = tab === "hosts" ? hosts : tab === "sell" ? sellPhones : tab === "buy" ? buyPhones : tab === "alerts" ? violDevices : c.devices;
+
+    const isDevAlert = (d) => d.loc_net_compliance_level === "red" || (d.temp_c >= 75) || (d.device_kind !== "adspower_pc_host" && d.temp_c >= 40);
+    const storeOpts = idx.allStores.map((s) => ({ value: s.id, label: s.label }));
+
+    const filteredBase = tabBase.filter((d) => {
+      const m = idx.deviceMeta(d);
+      if (dim.staff !== "ALL" && m.staff !== dim.staff) return false;
+      if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+      return dimMatchSearch(d, dim.q, [m.staff, ...m.storeNames]);
+    });
+    const shown = filteredBase.filter((d) => {
+      if (dim.status === "red") return isDevAlert(d);
+      if (dim.status === "amber") return d.loc_net_compliance_level === "amber";
+      if (dim.status === "ok") return !isDevAlert(d) && d.loc_net_compliance_level !== "amber";
+      return true;
+    });
 
     return `
-      <div class="page-header">
-        <div>
-          <h2>固定资产总账 · 受控设备定位与公司网 · 手机插卡台账 ${qTip("asset_retire_guard")} ${qTip("loc_corp_net_policy")}</h2>
-          <span class="cell-sub">固定资产账 + 账号/SIM卡防关联账 + 实时负载/温度/定位(在司vs居家)/公司受控网三账合一；带号带卡严禁报废核减或转二手变卖</span>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>设备号卡 ${qTip("asset_retire_guard")}</h2>
+          <p class="vi-sub">${c.devices.length} 台受控设备 · 按领用员工 / 关联店铺 / 合规状态分层管控</p>
         </div>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-jump-view="ads_device_health">🖥 10台Mac Pro机柜视图</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="open">展开全部</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="physical_devices">+ 新增资产设备</button>
+        <div class="vi-actions">
+          <button class="btn btn-outline btn-sm" data-jump-view="sims">号卡台账</button>
+          <button class="btn btn-primary btn-sm" data-open-create="physical_devices">+ 新增设备</button>
         </div>
-      </div>
-
-      <div class="stat-strip" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
-        <div class="stat-pill-card">
-          <div class="stat-pill-top"><span>受控固定资产总数</span>${qTip("asset_retire_guard")}</div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:18px;">${chSum.total_asset_devices || c.devices.length} 台</strong>
-            <span class="badge badge-blue">10台Mac Pro + 15部真机</span>
-          </div>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          <button type="button" class="sn-tab ${tab === "all" ? "on" : ""}" data-dev-tab="all"><span>1. 全部设备</span><em>${c.devices.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "hosts" ? "on" : ""}" data-dev-tab="hosts"><span>2. DDR3 主机</span><em>${hosts.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "sell" ? "on" : ""}" data-dev-tab="sell"><span>3. 业务/群控机</span><em>${sellPhones.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "buy" ? "on" : ""}" data-dev-tab="buy"><span>4. 采购群控机</span><em>${buyPhones.length}</em></button>
+          ${violDevices.length > 0 ? `<button type="button" class="sn-tab ${tab === "alerts" ? "on" : ""}" data-dev-tab="alerts"><span>5. 异常告警</span><em>${violDevices.length}</em></button>` : ""}
         </div>
-        <div class="stat-pill-card">
-          <div class="stat-pill-top"><span>硬件采购总原值</span></div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:18px;">${fenToShortYuan(chSum.total_asset_cost_fen || 0)}</strong>
-            <span class="badge badge-gray">残值 ${fenToShortYuan(chSum.total_salvage_value_fen || 0)}</span>
-          </div>
-        </div>
-        <div class="stat-pill-card">
-          <div class="stat-pill-top"><span>受控知情协议 & 盘点</span></div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:18px;">${chSum.agreement_signed_count || c.devices.length}/${chSum.total_asset_devices || c.devices.length} 已签</strong>
-            <span class="badge badge-green">账实相符 ${chSum.inventory_verified_count || c.devices.length}台</span>
-          </div>
-        </div>
-        <div class="stat-pill-card">
-          <div class="stat-pill-top"><span>📍在岗定位 × 公司网合规</span>${qTip("loc_corp_net_policy")}</div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:18px;">${chSum.in_office_compliant_count || 0}司 · ${chSum.wfh_compliant_count || 0}家</strong>
-            <span class="badge ${(chSum.loc_net_violation_count || 0) ? "badge-red" : "badge-green"}">${(chSum.loc_net_violation_count || 0) ? `🚨 ${chSum.loc_net_violation_count}台违规` : "100%合规"}</span>
-          </div>
-        </div>
-      </div>
-
-      ${violDevices.length > 0 ? renderFoldCard({
-        id: "dev:violations",
-        title: `🚨 上班时间「定位 × 公司受控网」违规告警设备 (${violDevices.length} 台 · 需立即处置)`,
-        tipKey: "loc_corp_net_policy",
-        variant: "danger",
-        pillsHtml: `<span class="badge badge-red">在公司未连公司网 / 未报备离司</span>`,
-        bodyHtml: renderDeviceGroupTable(violDevices)
-      }) : ""}
-
-      ${renderFoldCard({
-        id: "dev:hosts",
-        title: `🖥 10 台 64GB Mac Pro 算力机柜资产 (${hosts.length} 台 · 单价 ¥32,999)`,
-        tipKey: "macpro_50_health",
-        pillsHtml: `<span class="badge badge-blue">中控机房千兆有线受控内网</span>`,
-        bodyHtml: renderDeviceGroupTable(hosts)
+      </nav>
+      ${renderLedgerDimBar("devices", {
+        dim,
+        supportsGallery: true,
+        groups: [
+          { key: "flat", label: "平铺分页" },
+          { key: "by_staff", label: "按领用人员" },
+          { key: "by_store", label: "按店铺视角" },
+          { key: "by_status", label: "按合规状态" },
+        ],
+        selects: [
+          { field: "staff", label: "领用人员", options: idx.allStaffs },
+          { field: "store", label: "关联店铺", options: storeOpts },
+        ],
+        chips: [
+          { value: "ALL", label: "全部", count: filteredBase.length },
+          { value: "red", label: "违规/高温", count: filteredBase.filter(isDevAlert).length, dot: "red" },
+          { value: "amber", label: "待巡检", count: filteredBase.filter((d) => d.loc_net_compliance_level === "amber").length, dot: "amb" },
+          { value: "ok", label: "在岗正常", count: filteredBase.filter((d) => !isDevAlert(d) && d.loc_net_compliance_level !== "amber").length, dot: "grn" },
+        ],
       })}
-
-      ${renderFoldCard({
-        id: "dev:buy_phones",
-        title: `🛒 采购买卡券专用真机资产 (${buyPhones.length} 台)`,
-        tipKey: "device_isolation",
-        pillsHtml: `<span class="badge badge-amber">连公司采购隔离网 / 报备居家VPN · 禁混登销售店</span>`,
-        bodyHtml: renderDeviceGroupTable(buyPhones)
-      })}
-
-      ${renderFoldCard({
-        id: "dev:sell_phones",
-        title: `📱 销售工作手机集群资产 (${sellPhones.length} 台)`,
-        pillsHtml: `<span class="badge badge-green">在司强制连 Demo-Office-WiFi 公司网</span>`,
-        bodyHtml: renderDeviceGroupTable(sellPhones)
+      ${renderGroupedOrPagedRows("devices", shown, {
+        dim,
+        isAlertFn: isDevAlert,
+        groupDefs: {
+          by_staff: { label: "领用人员", getKeys: (d) => [idx.deviceMeta(d).staff] },
+          by_store: { label: "店铺视角", getKeys: (d) => idx.deviceMeta(d).storeNames },
+          by_status: { label: "在岗合规状态", getKeys: (d) => [isDevAlert(d) ? "🔴 违规或高温预警" : d.loc_net_compliance_level === "amber" ? "🟡 居家/待核查" : "🟢 在岗正常合规"] },
+        },
+        renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderDevicesGallery(subRows) : renderDeviceGroupTable(subRows),
+        renderTableFn: (subRows) => renderDeviceGroupTable(subRows),
       })}
     `;
   }
 
-  // ==================== 11. 视图 07：手机卡·配额·合约·话费（5段式渐进折叠） ====================
+  // ==================== 11. 视图：号卡话费（多维透视 + 分页） ====================
   function renderSimRowsTable(rows) {
     return `
-      <div class="table-wrap">
+      <div class="panel-card"><div class="table-wrap">
         <table class="ledger-table">
-          <thead>
-            <tr>
-              <th>手机号码</th>
-              <th>运营商 / 性质 ${qTip("sim_1m4s")}</th>
-              <th>实名人</th>
-              <th>插入设备卡槽</th>
-              <th>月租 / 话费余额 ${qTip("sim_fee_oa")}</th>
-              <th>外部合约倒计时 ${qTip("external_sim")}</th>
-              <th>关联对象</th>
-              <th>操作</th>
-            </tr>
-          </thead>
+          <thead><tr><th>手机号</th><th>运营商 / 类型 ${qTip("sim_1m4s")}</th><th>实名与保管人</th><th>插槽</th><th>余额 ${qTip("sim_fee_oa")}</th><th>合约到期 ${qTip("external_sim")}</th><th>操作</th></tr></thead>
           <tbody>
             ${rows.map((s) => `
               <tr class="${s.is_low_balance ? "row-danger" : s.is_contract_expiring ? "row-warn" : ""}">
                 <td class="mono"><strong>${maskStr(s.phone_number, "phone")}</strong></td>
                 <td>${esc(s.carrier)} · ${simCategoryBadge(s.card_category)}</td>
-                <td>${esc(s.real_name_holder)}</td>
+                <td><strong>${esc(s.real_name_holder)}</strong><span class="cell-sub">保管：${esc(s.custodian_staff || "-")}</span></td>
                 <td class="mono">${esc(s.device_slot_label)}</td>
-                <td class="mono">
-                  ${fenToYuan(s.monthly_rent_fen)}/月 ·
-                  <strong style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">${s.billing_mode === "shared_master" ? `共享池 ${fenToYuan(s.effective_balance_fen)}` : fenToYuan(s.balance_fen)}</strong>
-                </td>
-                <td>
-                  ${s.is_external ? `<span class="badge ${s.is_contract_expiring ? "badge-amber" : "badge-gray"}">剩 ${s.contract_days_left} 天 (${esc(s.contract_end_date)})</span>` : `<span class="cell-sub">长期自有</span>`}
-                </td>
-                <td><span class="link-chip" data-detail-sim="${esc(s.id)}">🔗 ${s.bound_count} 个对象</span></td>
-                <td>
-                  <div class="op-btns">
-                    <button class="btn btn-primary btn-xs" data-detail-sim="${esc(s.id)}">详情/充话费/换绑</button>
-                    <button class="btn btn-outline btn-xs" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">编辑</button>
-                  </div>
-                </td>
-              </tr>
-            `).join("")}
+                <td class="mono"><strong style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">${fenToYuan(s.billing_mode === "shared_master" ? s.effective_balance_fen : s.balance_fen)}</strong><span class="cell-sub">${fenToYuan(s.monthly_rent_fen)}/月</span></td>
+                <td>${s.is_external ? `<span class="badge ${s.is_contract_expiring ? "badge-amber" : "badge-gray"}">剩 ${s.contract_days_left} 天</span>` : `<span class="cell-sub">长期自有</span>`}</td>
+                <td>${renderRowActions(`<button type="button" class="btn btn-outline btn-xs" data-detail-sim="${esc(s.id)}">详情</button>`, [`<button type="button" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">✏️ 编辑号卡</button>`])}</td>
+              </tr>`).join("")}
           </tbody>
         </table>
-      </div>
+      </div></div>
     `;
   }
 
   function renderSimsView(c) {
+    const idx = buildLedgerLinkIndex(state.boot);
     const alertSims = c.sims.filter((s) => s.is_low_balance || s.is_contract_expiring);
-    const normalSims = c.sims.filter((s) => !s.is_low_balance && !s.is_contract_expiring);
     const allBindings = (state.boot.phone_bindings || []).filter((b) => matchSearch(b));
-    const foldIds = ["sim:alerts", "sim:quotas", "sim:normal", "sim:fees", "sim:bindings"];
+    const tab = state.simTab || "all";
+    const storeOpts = idx.allStores.map((s) => ({ value: s.id, label: s.label }));
+    const carriers = [...new Set(c.sims.map((s) => s.carrier).filter(Boolean))].sort();
 
-    return `
-      <div class="page-header">
-        <h2>手机卡 · 一主4副配额 · 外部合约 · 话费总账 ${qTip("sim_1m4s")} ${qTip("sim_fee_oa")}</h2>
-        <div class="op-btns">
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="open">展开全部</button>
-          <button class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button class="btn btn-primary btn-sm" data-open-create="sim_cards">+ 新增手机卡</button>
-        </div>
-      </div>
-
-      ${renderFoldCard({
-        id: "sim:alerts",
-        title: `🚨 话费低余额 & 外部合约临期预警卡 (${alertSims.length})`,
-        tipKey: "external_sim",
-        variant: alertSims.length ? "danger" : "",
-        pillsHtml: alertSims.length ? `<span class="badge badge-red">需充值或提前换绑</span>` : `<span class="badge badge-green">全部正常</span>`,
-        bodyHtml: alertSims.length ? renderSimRowsTable(alertSims) : `<div class="panel-body">当前无话费告警或临期外部卡。</div>`
-      })}
-
-      ${renderFoldCard({
-        id: "sim:quotas",
-        title: `🔢 运营商「一主4副」动态占坑配额表 (${c.quotas.length})`,
-        tipKey: "sim_1m4s",
-        pillsHtml: `<span class="badge badge-blue">5张上限 - 个人原有卡 = 可开上限</span>`,
-        actionHtml: `<button class="btn btn-outline btn-xs" data-open-create="carrier_quotas">+ 登记配额</button>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>实名人</th>
-                  <th>运营商</th>
-                  <th>法定上限</th>
-                  <th>原有个人卡</th>
-                  <th>公司最多可开</th>
-                  <th>当前已开</th>
-                  <th>剩余槽位</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
+    let bodyHtml = "";
+    if (tab === "quotas") {
+      const dim = getViewDim("sims:quotas");
+      const rows = c.quotas.filter((q) => dimMatchSearch(q, dim.q));
+      bodyHtml = `
+        ${renderLedgerDimBar("sims:quotas", { dim, searchPlaceholder: "搜实名人 / 运营商..." })}
+        ${renderGroupedOrPagedRows("sims:quotas", rows, {
+          dim,
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>实名人</th><th>运营商</th><th>上限</th><th>原自用</th><th>公司可开</th><th>已开</th><th>余量</th><th>操作</th></tr></thead>
               <tbody>
-                ${c.quotas.map((q) => `
+                ${subRows.map((q) => `
                   <tr>
                     <td><strong>${esc(q.holder_name)}</strong></td>
-                    <td><span class="badge badge-blue">${esc(q.carrier)}</span></td>
+                    <td><span class="badge badge-gray">${esc(q.carrier)}</span></td>
                     <td class="mono">${q.statutory_limit} 张</td>
-                    <td class="mono"><strong style="color:var(--amber-ink)">${q.existing_personal_cards} 张</strong></td>
+                    <td class="mono">${q.existing_personal_cards} 张</td>
                     <td class="mono"><strong>${q.max_company_openable} 张</strong></td>
                     <td class="mono">${q.opened_company_cards} 张</td>
-                    <td>${q.remaining_slots <= 0 ? `<span class="badge badge-amber">已满 · 走外部卡</span>` : `<span class="badge badge-green">余 ${q.remaining_slots} 张</span>`}</td>
+                    <td>${q.remaining_slots <= 0 ? `<span class="badge badge-amber">已满</span>` : `<span class="badge badge-green">余 ${q.remaining_slots} 张</span>`}</td>
                     <td><button class="btn btn-outline btn-xs" data-edit-table="carrier_quotas" data-edit-id="${esc(q.id)}">编辑</button></td>
-                  </tr>
-                `).join("")}
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-
-      ${renderFoldCard({
-        id: "sim:normal",
-        title: `📶 其余正常在用手机卡 (${normalSims.length})`,
-        pillsHtml: `<span class="badge badge-green">主副卡池 & 长期外部卡</span>`,
-        bodyHtml: renderSimRowsTable(normalSims)
-      })}
-
-      ${renderFoldCard({
-        id: "sim:fees",
-        title: `💰 话费充值与月租扣费流水 (${c.simFees.length})`,
-        tipKey: "sim_fee_oa",
-        pillsHtml: `<span class="badge badge-gray">OA/钉钉充值单号列已预留</span>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr><th>日期</th><th>手机号</th><th>变动类型</th><th>金额</th><th>变动后余额</th><th>OA预留单号</th><th>备注</th></tr>
-              </thead>
+            </table></div></div>`,
+        })}`;
+    } else if (tab === "fees") {
+      const dim = getViewDim("sims:fees");
+      const rows = c.simFees.filter((f) => dimMatchSearch(f, dim.q));
+      bodyHtml = `
+        ${renderLedgerDimBar("sims:fees", { dim, searchPlaceholder: "搜手机号 / 单号 / 备注..." })}
+        ${renderGroupedOrPagedRows("sims:fees", rows, {
+          dim,
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>日期</th><th>手机号</th><th>类型</th><th>金额</th><th>余额</th><th>单号</th><th>备注</th></tr></thead>
               <tbody>
-                ${c.simFees.map((f) => `
+                ${subRows.map((f) => `
                   <tr>
                     <td class="mono">${esc(f.occurred_date)}</td>
-                    <td class="mono">${maskStr(f.phone_number, "phone")} (${esc(f.carrier)})</td>
-                    <td><span class="badge ${f.amount_fen >= 0 ? "badge-green" : "badge-amber"}">${f.change_type === "recharge" ? "话费充值" : "月租扣减"}</span></td>
+                    <td class="mono">${maskStr(f.phone_number, "phone")}</td>
+                    <td><span class="badge ${f.amount_fen >= 0 ? "badge-green" : "badge-gray"}">${f.change_type === "recharge" ? "充值" : "扣费"}</span></td>
                     <td class="mono"><strong>${f.amount_fen >= 0 ? "+" : ""}${fenToYuan(f.amount_fen)}</strong></td>
                     <td class="mono">${fenToYuan(f.balance_after_fen)}</td>
                     <td><span class="badge badge-gray">${esc(f.oa_approval_ref)}</span></td>
                     <td>${esc(f.notes)}</td>
-                  </tr>
-                `).join("")}
+                  </tr>`).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-
-      ${renderFoldCard({
-        id: "sim:bindings",
-        title: `🔗 号码关联对象 N:N 总索引 (${allBindings.length})`,
-        tipKey: "external_sim",
-        pillsHtml: `<span class="badge badge-gray">税局 · 年报 · 企支 · 全平台账号</span>`,
-        bodyHtml: `
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr><th>手机号</th><th>平台 / 机构</th><th>关联对象</th><th>承担角色</th><th>换绑紧急度</th></tr>
-              </thead>
+            </table></div></div>`,
+        })}`;
+    } else if (tab === "bindings") {
+      const dim = getViewDim("sims:bindings");
+      const rows = allBindings.filter((b) => dimMatchSearch(b, dim.q));
+      bodyHtml = `
+        ${renderLedgerDimBar("sims:bindings", { dim, searchPlaceholder: "搜平台 / 关联对象 / 角色..." })}
+        ${renderGroupedOrPagedRows("sims:bindings", rows, {
+          dim,
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>手机号</th><th>平台</th><th>关联对象</th><th>角色</th><th>紧急度</th></tr></thead>
               <tbody>
-                ${allBindings.map((b) => {
+                ${subRows.map((b) => {
                   const sim = state.boot.sim_cards.find((s) => s.id === b.sim_card_id) || {};
-                  return `
-                    <tr>
-                      <td><span class="link-chip mono" data-detail-sim="${esc(b.sim_card_id)}">📱 ${maskStr(sim.phone_number || "", "phone")}</span></td>
-                      <td><strong>${esc(b.platform_or_org)}</strong></td>
-                      <td>${esc(b.target_name_snapshot)}</td>
-                      <td>${esc(b.binding_role)}</td>
-                      <td><span class="badge ${b.rebind_priority === "critical" ? "badge-red" : "badge-amber"}">${esc(b.rebind_priority)}</span></td>
-                    </tr>
-                  `;
+                  return `<tr><td><span class="link-chip mono" data-detail-sim="${esc(b.sim_card_id)}">${maskStr(sim.phone_number || "", "phone")}</span></td><td><strong>${esc(b.platform_or_org)}</strong></td><td>${esc(b.target_name_snapshot)}</td><td>${esc(b.binding_role)}</td><td><span class="badge ${b.rebind_priority === "critical" ? "badge-red" : "badge-amber"}">${esc(b.rebind_priority)}</span></td></tr>`;
                 }).join("")}
               </tbody>
-            </table>
-          </div>
-        `
-      })}
-    `;
-  }
+            </table></div></div>`,
+        })}`;
+    } else {
+      const dim = getViewDim("sims:cards");
+      const simBase = (tab === "alerts" ? alertSims : c.sims).filter((s) => {
+        const m = idx.simMeta(s);
+        if (dim.staff !== "ALL" && !m.staffs.includes(dim.staff)) return false;
+        if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+        if (dim.extra !== "ALL" && s.carrier !== dim.extra) return false;
+        return dimMatchSearch(s, dim.q, [...m.staffs, ...m.storeNames]);
+      });
+      const shownSims = simBase.filter((s) => {
+        if (dim.status === "low") return s.is_low_balance;
+        if (dim.status === "expiring") return s.is_contract_expiring;
+        if (dim.status === "ok") return !s.is_low_balance && !s.is_contract_expiring;
+        return true;
+      }).sort((a, b) => Number(b.is_low_balance || b.is_contract_expiring) - Number(a.is_low_balance || a.is_contract_expiring));
 
-  // ==================== 12. 视图 08：税法与风控规则实测台（清爽条目 + ? 气泡） ====================
-  function renderGuardrailsView() {
-    const ruleTipMap = {
-      RULE_TAX_ENTITY_ISOLATION: "corporate_pay",
-      RULE_BUY_SELL_SEGREGATION: "buy_sell_split",
-      RULE_PROXY_ONE_PER_PLATFORM: "proxy_reuse",
-      RULE_SIM_QUOTA_AND_REBIND: "sim_1m4s",
-      RULE_FOUR_TAX_FOUR_ANNUAL: "entity_4shop",
-      RULE_MACPRO_50_QUOTA: "macpro_50_health",
-      RULE_ASSET_RETIRE_UNBIND: "asset_retire_guard",
-    };
+      bodyHtml = `
+        ${renderLedgerDimBar("sims:cards", {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_staff", label: "按保管/人员" },
+            { key: "by_store", label: "按店铺视角" },
+            { key: "by_carrier", label: "按运营商" },
+          ],
+          selects: [
+            { field: "staff", label: "保管/人员", options: idx.allStaffs },
+            { field: "store", label: "关联店铺", options: storeOpts },
+            { field: "extra", label: "运营商", options: carriers },
+          ],
+          chips: [
+            { value: "ALL", label: "全部号卡", count: simBase.length },
+            { value: "low", label: "低余额", count: simBase.filter((s) => s.is_low_balance).length, dot: "red" },
+            { value: "expiring", label: "合约临期", count: simBase.filter((s) => s.is_contract_expiring).length, dot: "amb" },
+            { value: "ok", label: "正常在用", count: simBase.filter((s) => !s.is_low_balance && !s.is_contract_expiring).length, dot: "grn" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows("sims:cards", shownSims, {
+          dim,
+          isAlertFn: (s) => s.is_low_balance || s.is_contract_expiring,
+          groupDefs: {
+            by_staff: { label: "保管人与使用员工", getKeys: (s) => idx.simMeta(s).staffs },
+            by_store: { label: "店铺视角", getKeys: (s) => idx.simMeta(s).storeNames },
+            by_carrier: { label: "运营商", getKeys: (s) => [s.carrier || "其他"] },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderSimsGallery(subRows) : renderSimRowsTable(subRows),
+          renderTableFn: (subRows) => renderSimRowsTable(subRows),
+        })}
+      `;
+    }
 
     return `
-      <div class="page-header">
-        <h2>税法与风控硬约束巡检 & 阻断实测台</h2>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-head">
-          <h3>✅ 7 大核心红线实时巡检状态（点击 ? 查看衍生逻辑）</h3>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2>号卡话费 ${qTip("sim_1m4s")}</h2>
+          <p class="vi-sub">${c.sims.length} 张手机卡 · ${alertSims.length} 张需充值或续期 · 支持按人员 / 店铺 / 运营商分组</p>
         </div>
-        <div class="panel-body">
-          <div class="alert-list">
-            ${(state.boot.guardrails || []).map((g) => `
-              <div class="alert-row">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="badge ${g.passed ? "badge-green" : "badge-red"}">${g.passed ? "✓ 合规通过" : "✕ 异常"}</span>
-                  <strong>${esc(g.title)}</strong>
-                  ${qTip(ruleTipMap[g.code] || "mindmap_arch")}
-                </div>
-                <span class="cell-sub">${esc(g.summary)}</span>
-              </div>
-            `).join("")}
-          </div>
+        <div class="vi-actions">
+          <button class="btn btn-primary btn-sm" data-open-create="${tab === "quotas" ? "carrier_quotas" : "sim_cards"}">${tab === "quotas" ? "+ 登记配额" : "+ 新增号卡"}</button>
         </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-head">
-          <h3>🧪 模拟违规写入实时阻断演练</h3>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          <button type="button" class="sn-tab ${tab === "all" ? "on" : ""}" data-sim-tab="all"><span>1. 全部号卡</span><em>${c.sims.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "alerts" ? "on" : ""}" data-sim-tab="alerts"><span>2. 欠费与临期</span><em>${alertSims.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "quotas" ? "on" : ""}" data-sim-tab="quotas"><span>3. 开卡配额</span><em>${c.quotas.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "fees" ? "on" : ""}" data-sim-tab="fees"><span>4. 话费流水</span><em>${c.simFees.length}</em></button>
+          <button type="button" class="sn-tab ${tab === "bindings" ? "on" : ""}" data-sim-tab="bindings"><span>5. 关联索引</span><em>${allBindings.length}</em></button>
         </div>
-        <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="op-btns" style="flex-wrap:wrap;gap:8px;">
-            <button class="btn btn-amber" data-drill="cross_entity_tax">演练1：跨营业执照因公支付串户阻断</button>
-            <button class="btn btn-amber" data-drill="buy_sell_mix">演练2：销售支付宝绑买卡券号阻断</button>
-            <button class="btn btn-amber" data-drill="same_platform_proxy">演练3：同平台共用家宽IP阻断</button>
-            <button class="btn btn-amber" data-drill="delete_active_proxy">演练4：误删在用家宽防直连阻断</button>
-            <button class="btn btn-amber" data-drill="carrier_quota_exceed">演练5：超一主4副实名上限阻断</button>
-          </div>
-          <div id="drill-console" style="background:#0f172a;color:#e2e8f0;padding:13px 16px;border-radius:9px;min-height:110px;font-family:monospace;font-size:12.5px;line-height:1.6;">
-            ${
-              state.drillLogs.length === 0
-                ? `<span style="color:#94a3b8;">点击上方任一演练按钮，向真实后端发起模拟违规请求，验证拦截返回...</span>`
-                : state.drillLogs.map((l) => `<div>${esc(l)}</div>`).join("")
-            }
-          </div>
-        </div>
-      </div>
+      </nav>
+      ${bodyHtml}
     `;
   }
 
-  // ==================== 12B. 视图 09：全量加密密码保险箱 & iPhone 扫码 2FA ====================
+  // ==================== 12B. 视图：密码专窗（双层极简平铺） ====================
   const VAULT_CAT_META = [
-    { key: "gov_tax", title: "🏛 电子税务局 & 工商年报公示密码", badge: "税务 / 工商联络员" },
-    { key: "alipay", title: "💳 企业支付宝登录密码 & 6位支付盾密 & 子邮箱", badge: "资金核心密钥" },
-    { key: "platform", title: "🛍 13类全平台店铺 / 买卡券号 / 社媒密码 & 子号2FA", badge: "经营与提现口令" },
-    { key: "network_ads", title: "🌐 AdsPower 超管总控 & 家宽代理总后台 / SOCKS5密钥", badge: "环境与网络底层" },
-    { key: "device_sim", title: "📱 实体手机锁屏/Apple&小米云ID & 手机卡6位服务密码", badge: "硬件与运营商PIN" },
+    { key: "platform", label: "1. 店铺与平台" },
+    { key: "alipay", label: "2. 企业支付宝" },
+    { key: "network_ads", label: "3. 专窗与代理" },
+    { key: "gov_tax", label: "4. 税局与年报" },
+    { key: "device_sim", label: "5. 手机与号卡" },
   ];
 
   function renderVaultSecretRowActions(v) {
     const unlocked = isVaultUnlocked();
     const sec = state.revealedSecrets[v.id];
-    const syncBtn = v.adspower_profile_id
-      ? `<button type="button" class="btn btn-outline btn-xs" data-sync-adspower-cred="${esc(v.id)}" data-ads-profile-id="${esc(v.adspower_profile_id)}" title="将密文解密后直接推送至 AdsPower 自动填充与 Authenticator fakey（员工免明文）">🔄 同步Ads</button>`
+    const syncMenuBtn = v.adspower_profile_id
+      ? `<button type="button" data-sync-adspower-cred="${esc(v.id)}" data-ads-profile-id="${esc(v.adspower_profile_id)}">🔄 同步专窗</button>`
       : "";
     if (!unlocked) {
-      return `
-        <div class="op-btns">
-          <button type="button" class="btn btn-amber btn-xs" data-vault-reveal="${esc(v.id)}">🔓 扫码解锁查看</button>
-          ${syncBtn}
-        </div>
-      `;
+      return renderRowActions(
+        `<button type="button" class="btn btn-amber btn-xs" data-vault-reveal="${esc(v.id)}">扫码查看</button>`,
+        [syncMenuBtn]
+      );
     }
-    return `
-      <div class="op-btns">
-        ${
-          sec
-            ? `<button type="button" class="btn btn-outline btn-xs" data-vault-hide="${esc(v.id)}">🙈 隐藏</button>`
-            : `<button type="button" class="btn btn-primary btn-xs" data-vault-reveal="${esc(v.id)}">👁 显密</button>`
-        }
-        ${v.has_login_pwd ? `<button type="button" class="btn btn-outline btn-xs" data-vault-copy="${esc(v.id)}" data-copy-field="login_password">📋 登录密</button>` : ""}
-        ${v.has_secondary_pwd ? `<button type="button" class="btn btn-outline btn-xs" data-vault-copy="${esc(v.id)}" data-copy-field="secondary_password">📋 二级密</button>` : ""}
-        ${syncBtn}
-        <button type="button" class="btn btn-outline btn-xs" data-vault-edit="${esc(v.id)}">编辑</button>
-      </div>
-    `;
+    const primaryBtn = sec
+      ? `<button type="button" class="btn btn-outline btn-xs" data-vault-hide="${esc(v.id)}">隐藏</button>`
+      : `<button type="button" class="btn btn-primary btn-xs" data-vault-reveal="${esc(v.id)}">显密</button>`;
+    return renderRowActions(primaryBtn, [
+      v.has_login_pwd ? `<button type="button" data-vault-copy="${esc(v.id)}" data-copy-field="login_password">📋 复制登录密码</button>` : "",
+      v.has_secondary_pwd ? `<button type="button" data-vault-copy="${esc(v.id)}" data-copy-field="secondary_password">📋 复制二级密码</button>` : "",
+      syncMenuBtn,
+      `<button type="button" data-vault-edit="${esc(v.id)}">✏️ 编辑条目</button>`,
+    ]);
   }
 
   function renderVaultRowsTable(rows) {
     const unlocked = isVaultUnlocked();
     return `
-      <div class="table-wrap">
+      <div class="panel-card"><div class="table-wrap">
         <table class="ledger-table">
           <thead>
             <tr>
-              <th>业务对象 / 员工受限领用</th>
-              <th>登录账号 / ID</th>
+              <th>业务对象</th>
+              <th>登录账号</th>
               <th>登录密码 ${qTip("vault_envelope")}</th>
-              <th>二级密码 / 支付盾密</th>
-              <th>AdsPower & Authenticator ${qTip("adspower_blind_custody")}</th>
-              <th>最近轮换</th>
+              <th>二级密码</th>
+              <th>专窗与动态码 ${qTip("adspower_blind_custody")}</th>
+              <th>轮换日期</th>
               <th>操作 ${qTip("vault_2fa")}</th>
             </tr>
           </thead>
@@ -2588,158 +3579,141 @@
                 <tr>
                   <td>
                     <strong>${esc(v.title)}</strong>
-                    <span class="cell-sub">
-                      ${v.assigned_staff ? `<span class="badge badge-green">员工免明文授权：${esc(v.assigned_staff)}</span>` : `<span class="badge badge-gray">仅老板可见</span>`}
-                    </span>
-                    ${sec && sec.recovery_note ? `<span class="cell-sub" style="color:var(--blue-dark);">📝 ${esc(sec.recovery_note)}</span>` : ""}
+                    <span class="cell-sub">${v.assigned_staff ? `授权员工：${esc(v.assigned_staff)}` : "仅老板可见"}</span>
+                    ${sec && sec.recovery_note ? `<span class="cell-sub" style="color:var(--blue-dark);">${esc(sec.recovery_note)}</span>` : ""}
                   </td>
-                  <td class="mono">
-                    <strong>${esc(v.login_account)}</strong>
-                    <button type="button" class="btn btn-ghost btn-xs" data-copy-raw="${esc(v.login_account)}" title="复制账号">复制</button>
-                  </td>
-                  <td class="mono">
-                    ${
-                      sec
-                        ? `<span class="secret-pill"><code>${esc(sec.login_password || "-")}</code></span>`
-                        : `<span class="cell-sub mono">••••••••••</span>`
-                    }
-                  </td>
-                  <td class="mono">
-                    <span class="cell-sub">${esc(v.secondary_label)}：</span>
-                    ${
-                      !v.has_secondary_pwd
-                        ? `<span class="cell-sub">-</span>`
-                        : sec
-                        ? `<span class="secret-pill"><code>${esc(sec.secondary_password)}</code></span>`
-                        : `<span class="cell-sub mono">••••••</span>`
-                    }
-                  </td>
-                  <td class="mono">
-                    ${
-                      v.adspower_sync_status === "synced"
-                        ? `<span class="badge badge-blue">✓ Ads自动填充+fakey</span> `
-                        : ""
-                    }
-                    ${
-                      !(v.has_sub_totp || v.has_totp)
-                        ? `<span class="cell-sub">-</span>`
-                        : sec && sec.sub_totp_code
-                        ? `<span class="badge badge-purple mono" title="剩余 ${sec.sub_totp_seconds_left} 秒刷新">🔢 ${esc(sec.sub_totp_code)}</span>`
-                        : `<span class="badge badge-purple">托管Authenticator</span>`
-                    }
-                  </td>
+                  <td class="mono"><strong>${esc(v.login_account)}</strong> <button type="button" class="btn btn-ghost btn-xs" data-copy-raw="${esc(v.login_account)}">复制</button></td>
+                  <td class="mono">${sec ? `<span class="secret-pill"><code>${esc(sec.login_password || "-")}</code></span>` : `<span class="cell-sub mono">••••••••</span>`}</td>
+                  <td class="mono"><span class="cell-sub">${esc(v.secondary_label)}</span> ${!v.has_secondary_pwd ? "" : sec ? `<span class="secret-pill"><code>${esc(sec.secondary_password)}</code></span>` : `<span class="cell-sub mono">••••••</span>`}</td>
+                  <td class="mono">${v.adspower_sync_status === "synced" ? `<span class="badge badge-gray">已同步专窗</span> ` : ""}${!(v.has_sub_totp || v.has_totp) ? "-" : sec && sec.sub_totp_code ? `<span class="badge badge-green mono">${esc(sec.sub_totp_code)}</span>` : `<span class="badge badge-gray">托管动态码</span>`}</td>
                   <td class="mono">${esc(v.password_rotated_at)}</td>
                   <td>${renderVaultSecretRowActions(v)}</td>
-                </tr>
-              `;
+                </tr>`;
             }).join("")}
           </tbody>
         </table>
-      </div>
+      </div></div>
     `;
   }
 
   function renderVaultView(c) {
+    const idx = buildLedgerLinkIndex(state.boot);
     const vMeta = state.boot.vault || { total_count: 0, audit_logs: [] };
     const items = c.vaultItems || [];
     const unlocked = isVaultUnlocked();
-    const foldIds = [...VAULT_CAT_META.map((m) => `vault:${m.key}`), "vault:audit"];
-
-    const catFoldsHtml = VAULT_CAT_META.map((m) => {
-      const rows = items.filter((x) => x.category === m.key);
-      if (rows.length === 0) return "";
-      const subTotpCnt = rows.filter((x) => x.has_sub_totp).length;
-      return renderFoldCard({
-        id: `vault:${m.key}`,
-        title: `${m.title} (${rows.length})`,
-        pillsHtml: `
-          <span class="badge badge-blue">${esc(m.badge)}</span>
-          ${subTotpCnt ? `<span class="badge badge-purple">含 ${subTotpCnt} 个子号2FA动态码</span>` : ""}
-        `,
-        bodyHtml: renderVaultRowsTable(rows)
-      });
-    }).join("");
-
+    const tab = state.vaultTab || "platform";
     const logs = vMeta.audit_logs || [];
-    const auditFoldHtml = renderFoldCard({
-      id: "vault:audit",
-      title: `📜 密码解锁与单条解密安全审计日志 (最近 ${logs.length} 条)`,
-      tipKey: "vault_envelope",
-      pillsHtml: `<span class="badge badge-gray">防内鬼 · 留痕审计</span>`,
-      bodyHtml: `
-        <div class="table-wrap">
-          <table class="ledger-table">
-            <thead>
-              <tr><th>时间</th><th>安全动作</th><th>验证方式</th><th>访问目标</th><th>终端IP</th><th>审计摘要</th></tr>
-            </thead>
-            <tbody>
-              ${logs.map((lg) => `
-                <tr>
-                  <td class="mono">${esc(lg.occurred_at)}</td>
-                  <td><span class="badge ${lg.action.includes("FAIL") ? "badge-red" : lg.action === "REVEAL_SECRET" ? "badge-amber" : "badge-blue"}">${esc(lg.action)}</span></td>
-                  <td>${esc(lg.auth_method)}</td>
-                  <td><strong>${esc(lg.target_title)}</strong></td>
-                  <td class="mono">${esc(lg.client_ip)}</td>
-                  <td>${esc(lg.detail)}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      `
-    });
+    const storeOpts = idx.allStores.map((s) => ({ value: s.id, label: s.label }));
+    const vaultStaffOpts = [...idx.allStaffs, "仅老板可见"];
 
+    let bodyHtml = "";
+    if (tab === "audit") {
+      const dim = getViewDim("vault:audit");
+      const logRows = logs.filter((lg) => dimMatchSearch(lg, dim.q));
+      bodyHtml = `
+        ${renderLedgerDimBar("vault:audit", { dim, searchPlaceholder: "搜审计动作 / 账号 / 终端..." })}
+        ${renderGroupedOrPagedRows("vault:audit", logRows, {
+          dim,
+          renderTableFn: (subRows) => `
+            <div class="panel-card"><div class="table-wrap"><table class="ledger-table">
+              <thead><tr><th>时间</th><th>动作</th><th>验证方式</th><th>目标</th><th>终端</th><th>详情</th></tr></thead>
+              <tbody>
+                ${subRows.map((lg) => `<tr><td class="mono">${esc(lg.occurred_at)}</td><td><span class="badge ${lg.action.includes("FAIL") ? "badge-red" : lg.action === "REVEAL_SECRET" ? "badge-amber" : "badge-gray"}">${esc(lg.action)}</span></td><td>${esc(lg.auth_method)}</td><td><strong>${esc(lg.target_title)}</strong></td><td class="mono">${esc(lg.client_ip)}</td><td>${esc(lg.detail)}</td></tr>`).join("")}
+              </tbody>
+            </table></div></div>`,
+        })}
+      `;
+    } else {
+      const dimKey = `vault:${tab}`;
+      const dim = getViewDim(dimKey);
+      const tabItems = items.filter((x) => x.category === tab);
+      const base = tabItems.filter((v) => {
+        const m = idx.vaultMeta(v);
+        if (dim.staff !== "ALL" && m.staff !== dim.staff) return false;
+        if (dim.store !== "ALL" && !m.storeIds.includes(dim.store)) return false;
+        return dimMatchSearch(v, dim.q, [m.staff, ...m.storeNames]);
+      });
+      const shown = base.filter((v) => {
+        if (dim.status === "synced") return v.adspower_sync_status === "synced";
+        if (dim.status === "totp") return Boolean(v.has_sub_totp || v.has_totp);
+        if (dim.status === "boss") return !v.assigned_staff;
+        return true;
+      });
+      bodyHtml = `
+        ${renderLedgerDimBar(dimKey, {
+          dim,
+          supportsGallery: true,
+          groups: [
+            { key: "flat", label: "平铺分页" },
+            { key: "by_staff", label: "按授权员工" },
+            { key: "by_store", label: "按店铺视角" },
+            { key: "by_sync", label: "按专窗同步" },
+          ],
+          selects: [
+            { field: "staff", label: "授权人员", options: vaultStaffOpts },
+            { field: "store", label: "关联店铺", options: storeOpts },
+          ],
+          chips: [
+            { value: "ALL", label: "全部凭据", count: base.length },
+            { value: "synced", label: "已同步专窗", count: base.filter((v) => v.adspower_sync_status === "synced").length, dot: "grn" },
+            { value: "totp", label: "含动态码", count: base.filter((v) => v.has_sub_totp || v.has_totp).length },
+            { value: "boss", label: "仅老板可见", count: base.filter((v) => !v.assigned_staff).length, dot: "amb" },
+          ],
+        })}
+        ${renderGroupedOrPagedRows(dimKey, shown, {
+          dim,
+          groupDefs: {
+            by_staff: { label: "授权人员", getKeys: (v) => [idx.vaultMeta(v).staff] },
+            by_store: { label: "店铺视角", getKeys: (v) => idx.vaultMeta(v).storeNames },
+            by_sync: { label: "专窗同步状态", getKeys: (v) => [v.adspower_sync_status === "synced" ? "🟢 已同步指纹专窗" : "⚪ 未同步/非专窗凭据"] },
+          },
+          renderGalleryFn: (subRows) => window.LedgerGallery ? window.LedgerGallery.renderVaultGallery(subRows) : renderVaultRowsTable(subRows),
+          renderTableFn: (subRows) => renderVaultRowsTable(subRows),
+        })}
+      `;
+    }
+
+    const gLogo = window.LedgerGallery ? window.LedgerGallery.assetUrl("/assets/brands/google_authenticator.webp") : "/assets/brands/google_authenticator.webp";
     return `
-      <div class="page-header">
-        <h2>全量加密密码保险箱 & iPhone 扫码验证 ${qTip("vault_2fa")} ${qTip("vault_envelope")}</h2>
-        <div class="op-btns">
-          ${
-            unlocked
-              ? `<button type="button" class="btn btn-amber btn-sm" id="btn-vault-lock-page">🔒 立即销毁令牌上锁 (${formatMMSS(state.vaultTimerSec)})</button>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-open-vault-modal="1">📱 iPhone 扫码 / 动态码解锁</button>`
-          }
-          <button type="button" class="btn btn-outline btn-sm" data-open-vault-modal="setup">⚙ 绑定 iPhone / 二维码设置</button>
-          <button type="button" class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="open">展开全部</button>
-          <button type="button" class="btn btn-outline btn-sm" data-batch-fold="${foldIds.join(",")}" data-batch-dir="close">全部折叠</button>
-          <button type="button" class="btn btn-primary btn-sm" data-vault-create="1">+ 新增加密密码</button>
+      <header class="vi-head">
+        <div class="vi-title-row">
+          <h2 style="display:flex;align-items:center;gap:8px;"><img src="${esc(gLogo)}" alt="Google Authenticator" class="gauth-icon-md" /><span>密码专窗 · Google Authenticator</span> ${qTip("vault_2fa")}</h2>
+          <p class="vi-sub">Google 验证器二次保护 · 共 ${items.length} 条加密凭据 · ${unlocked ? `已解锁（剩 ${formatMMSS(state.vaultTimerSec)}）` : "当前已安全锁定，支持按授权员工 / 店铺分组查看"}</p>
         </div>
-      </div>
-
-      <div class="stat-strip" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
-        <div class="stat-pill-card">
-          <div class="stat-pill-top"><span>加密托管总条目</span>${qTip("vault_envelope")}</div>
-          <div class="stat-pill-val"><strong class="num">${items.length}</strong><span class="badge badge-blue">ENCv1 认证密文</span></div>
+        <div class="vi-actions">
+          ${unlocked ? `<button type="button" class="btn btn-amber btn-sm" id="btn-vault-lock-page">立即上锁</button>` : `<button type="button" class="btn btn-outline btn-sm" data-open-vault-modal="1">扫码解锁</button>`}
+          <button type="button" class="btn btn-primary btn-sm" data-vault-create="1">+ 新增密码</button>
         </div>
-        <div class="stat-pill-card" data-open-vault-modal="1">
-          <div class="stat-pill-top"><span>当前保险箱状态</span>${qTip("vault_2fa")}</div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:17px;color:${unlocked ? "var(--green)" : "var(--amber-ink)"};">${unlocked ? `🔓 已解锁 ${formatMMSS(state.vaultTimerSec)}` : "🔒 安全锁定中"}</strong>
-            <span class="badge ${unlocked ? "badge-green" : "badge-amber"}">${unlocked ? esc(state.vaultAuthMethod || "二次验证通过") : "点此扫码解锁"}</span>
-          </div>
+      </header>
+      <nav class="vi-subnav">
+        <div class="subnav-tabs">
+          ${VAULT_CAT_META.map((m) => `<button type="button" class="sn-tab ${tab === m.key ? "on" : ""}" data-vault-tab="${m.key}"><span>${m.label}</span><em>${items.filter((x) => x.category === m.key).length}</em></button>`).join("")}
+          <button type="button" class="sn-tab ${tab === "audit" ? "on" : ""}" data-vault-tab="audit"><span>6. 审计日志</span><em>${logs.length}</em></button>
         </div>
-        <div class="stat-pill-card" data-open-vault-modal="setup">
-          <div class="stat-pill-top"><span>iPhone 密码App / Authenticator</span></div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:16px;">RFC 6238</strong>
-            <span class="badge ${vMeta.is_demo_mode ? "badge-amber" : "badge-green"}">${vMeta.is_demo_mode ? "待首次扫码锁定" : "✓ 已绑生产设备"}</span>
-          </div>
-        </div>
-        <div class="stat-pill-card" data-open-vault-modal="passkey">
-          <div class="stat-pill-top"><span>iPhone 扫码刷脸 / Passkey</span></div>
-          <div class="stat-pill-val">
-            <strong class="num" style="font-size:16px;">WebAuthn</strong>
-            <span class="badge ${vMeta.webauthn_bound ? "badge-green" : "badge-purple"}">${vMeta.webauthn_bound ? "✓ 已绑通行密钥" : "支持扫码注册"}</span>
-          </div>
-        </div>
-      </div>
-
-      ${catFoldsHtml}
-      ${auditFoldHtml}
+      </nav>
+      ${bodyHtml}
     `;
+  }
+
+  function updateTopbarBreadcrumb() {
+    const grp = document.getElementById("tb-group-name");
+    const vw = document.getElementById("tb-view-name");
+    if (!grp || !vw) return;
+    const allNav = [
+      ...BOSS_NAV_ITEMS, ...BOSS_RESERVE_NAV_ITEMS,
+      ...GM_NAV_ITEMS, ...GM_RESERVE_NAV_ITEMS,
+      ...SUP_NAV_ITEMS, ...SUP_RESERVE_NAV_ITEMS,
+      ...OTHER_SUP_NAV_ITEMS, ...OTHER_SUP_RESERVE_NAV_ITEMS,
+      ...EMP_NAV_ITEMS, ...EMP_RESERVE_NAV_ITEMS,
+    ];
+    const hit = allNav.find((x) => x.key === state.view);
+    grp.textContent = "业务模块";
+    vw.textContent = hit ? hit.title : "账号矩阵";
   }
 
   function renderCurrentView() {
     if (!state.boot) return;
+    updateTopbarBreadcrumb();
     const container = document.getElementById("view-container");
     const c = getFilteredCollections();
     const P = window.LedgerPortals;
@@ -2747,6 +3721,8 @@
     const H = window.LedgerHealth;
     if (state.view === "overview") container.innerHTML = renderOverview(c);
     else if (state.view === "ads_device_health" && H) container.innerHTML = H.renderAdsDeviceHealthView();
+    else if (state.view === "tutorial_ledger" && window.LedgerTutorials) container.innerHTML = window.LedgerTutorials.renderTutorialLedgerView();
+    else if (state.view === "manual" && window.LedgerTutorials && window.LedgerTutorials.renderManualView) container.innerHTML = window.LedgerTutorials.renderManualView();
     else if (state.view === "gov_hub" && G) container.innerHTML = G.renderBossAndGmGovHub();
     else if (state.view === "gov_kpi_okr" && G) container.innerHTML = G.renderGovKpiOkrView();
     else if (state.view === "gov_wiki_video" && G) container.innerHTML = G.renderGovWikiVideoView();
@@ -2757,10 +3733,12 @@
     else if (state.view === "sup_authoring" && P) container.innerHTML = P.renderSupervisorAuthoringView();
     else if (state.view === "sup_dispatch" && P) container.innerHTML = P.renderSupervisorDispatchView();
     else if (state.view === "emp_tasks" && P) container.innerHTML = P.renderEmployeeTasksView();
+    else if (state.view === "emp_anomalies" && P) container.innerHTML = P.renderEmployeeAnomaliesView();
     else if (state.view === "emp_adspower" && P) container.innerHTML = P.renderEmployeeAdsPowerView();
     else if (state.view === "entities") container.innerHTML = renderEntitiesView(c);
     else if (state.view === "alipay") container.innerHTML = renderAlipayView(c);
     else if (state.view === "platforms") container.innerHTML = renderPlatformsView(c);
+    else if (state.view === "store_directory") container.innerHTML = renderStoreDirectoryView(c);
     else if (state.view === "network_ads") container.innerHTML = renderNetworkAdsView(c);
     else if (state.view === "devices") container.innerHTML = renderDevicesView(c);
     else if (state.view === "sims") container.innerHTML = renderSimsView(c);
@@ -2768,91 +3746,277 @@
     else if (state.view === "vault") container.innerHTML = renderVaultView(c);
   }
 
-  // ==================== 13. 「?」悬浮气泡定位与交互引擎 + 全站词典抽屉 ====================
-  let pinnedTipBtn = null;
-  let hoverHideTimer = null;
+  function plainForViewer(text) {
+    if (!text) return "";
+    let s = String(text);
+    if (state.viewerRole !== "employee") return s;
+    const reps = [
+      ["T+1 账单 API", "第二天自动对账"],
+      ["T+1账单API", "第二天自动对账"],
+      ["账单 API", "自动对账通道"],
+      ["账单API", "自动对账通道"],
+      ["API", "自动对账"],
+      ["T+1", "第二天"],
+      ["OCR", "拍照自动认字"],
+      ["AdsPower", "店铺专窗"],
+      ["Authenticator", "手机动态口令软件"],
+      ["Step-Up 2FA", "二次安全验证"],
+      ["RFC 6238", "标准动态口令"],
+      ["WebAuthn", "苹果刷脸"],
+      ["Passkey", "刷脸通行证"],
+      ["mch_id", "微信商户收款号"],
+      ["ENCv1", "加密保护"],
+      ["HTTP 206", "音视频"],
+      ["slot_code", "工位槽位"],
+      ["fakey", "测试密钥"],
+      ["MCP", "协同校验"],
+      ["SKU", "商品型号"],
+      ["UI", "界面"],
+    ];
+    for (const [k, v] of reps) {
+      s = s.split(k).join(v);
+    }
+    return s;
+  }
 
-  function showQTipPopover(btnEl, pin = false) {
+  // ==================== 13. 「?」右侧滑出操作指引抽屉（置顶 16:9 封面/视频/PDF + 三段式大白话） ====================
+  let pinnedTipBtn = null;
+
+  function showQTipPopover(btnEl) {
     const key = btnEl.dataset.tip;
     const item = TIP_DICT[key];
     if (!item) return;
 
-    clearTimeout(hoverHideTimer);
     if (pinnedTipBtn && pinnedTipBtn !== btnEl) {
       pinnedTipBtn.classList.remove("active");
     }
-    if (pin) {
-      pinnedTipBtn = btnEl;
-      btnEl.classList.add("active");
-    }
+    pinnedTipBtn = btnEl;
+    btnEl.classList.add("active");
 
     const pop = document.getElementById("qtip-popover");
-    pop.innerHTML = `
-      <div class="qtip-head">
-        <span class="badge badge-blue">💡 ${esc(item.cat)}</span>
-        <button type="button" class="qtip-close" id="qtip-close-btn" title="关闭">✕</button>
-      </div>
-      <h4 class="qtip-title">${esc(item.title)}</h4>
-      <div class="qtip-sec-label">📌 名词定义</div>
-      <p class="qtip-def">${esc(item.def)}</p>
-      <div class="qtip-sec-label">🔗 衍生业务逻辑（为什么这么管）</div>
-      <ul class="qtip-list">
-        ${item.logic.map((li) => `<li>${esc(li)}</li>`).join("")}
-      </ul>
-      <div class="qtip-guard">🛡 台账防呆约束：${esc(item.guard)}</div>
+    const backdrop = document.getElementById("qtip-backdrop");
+    const isEmp = state.viewerRole === "employee";
+    const isGm = state.viewerRole === "gm_office";
+    const T = window.LedgerTutorials;
+    const tl = (state.boot && state.boot.tutorial_ledger) || {};
+    const allNodes = Array.isArray(tl.nodes) ? tl.nodes : [];
+
+    let matchedNode = T && T.findNodeForQTip ? T.findNodeForQTip(key, state.view) : null;
+    if (!matchedNode && !isGm && allNodes.length) {
+      const fallbackId = isEmp ? "PAGE-EMP-01" : "QTIP-01";
+      matchedNode = allNodes.find((n) => n.id === fallbackId) || allNodes[0];
+    }
+
+    const pdfUrl = (matchedNode && matchedNode.employee_pdf_url) || tl.employee_pdf_url || "";
+    const wikiUrl = (matchedNode && matchedNode.sop_wiki_url) || tl.wiki_index_url || "";
+    const videoWikiUrl = (matchedNode && matchedNode.generic_video_url) || tl.wiki_archive_folder_url || "";
+    const nodeId = (matchedNode && matchedNode.id) || (isGm ? "GOV-RULE" : "QTIP-01");
+    const nodeTitle = plainForViewer((matchedNode && matchedNode.node_name) || item.title);
+    const durLabel = (matchedNode && matchedNode.duration_label) || "01:20";
+    const timecode = (matchedNode && matchedNode.timecode) || "00:00";
+    const isReviewed = matchedNode && matchedNode.human_review_status === "reviewed";
+    const isUnrev = matchedNode && matchedNode.external_review_status === "unreviewed";
+    const thumbUrl = (matchedNode && matchedNode.local_thumb_url) || "";
+    const streamUrl = (matchedNode && matchedNode.local_stream_url) || "";
+    const audioUrl = (matchedNode && matchedNode.local_audio_stream_url) || "";
+    const roleMapZh = { boss: "老板", gm_office: "总经办", supervisor: "主管", employee: "开店员工" };
+    const roleWho = (matchedNode && Array.isArray(matchedNode.applicable_roles) && matchedNode.applicable_roles.map((r) => roleMapZh[r] || r).join(" / ")) || (isEmp ? "开店员工" : isGm ? "总经办 / 治理审核" : "开店员工 / 主管");
+
+    const topMediaHtml = isGm ? `
+      <section class="ledger-box">
+        <div class="lb-bar">
+          <div class="lb-bar-l">
+            <span class="lb-pin">置顶教程</span>
+            <code>${esc(nodeId)}</code>
+            <span class="lb-dur">总经办隔离摘要 · ${esc(timecode)} 起播</span>
+          </div>
+          <span class="lb-stat"><i class="sem-dot grn"></i>口径已备案</span>
+        </div>
+        <div class="lb-main">
+          <div class="lb-thumb noimg" aria-label="治理规则总览封面">
+            <span class="lb-play-btn" aria-hidden="true">📘</span>
+            <span class="lb-thumb-dur">隔离视图</span>
+          </div>
+          <div class="lb-info">
+            <p class="lb-title">${esc(item.title)}</p>
+            <div class="lb-pri-acts">
+              ${pdfUrl ? `<a class="btn btn-primary btn-xs lb-pdf-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener">员工操作手册 PDF ↗</a>` : ""}
+              <button type="button" class="btn btn-outline btn-xs" data-open-manual-tip="${esc(key)}">打开完整说明书 ›</button>
+            </div>
+            <div class="lb-sub-links">
+              ${tl.wiki_index_url ? `<a href="${esc(tl.wiki_index_url)}" target="_blank" rel="noopener">钉钉知识库总索引 ↗</a>` : ""}
+            </div>
+          </div>
+        </div>
+      </section>
+    ` : `
+      <section class="ledger-box">
+        <div class="lb-bar">
+          <div class="lb-bar-l">
+            <span class="lb-pin">置顶教程</span>
+            <code>${esc(nodeId)}</code>
+            <span class="lb-dur">${esc(durLabel)} · ${esc(timecode)} 起播</span>
+          </div>
+          <span class="lb-stat">
+            <i class="sem-dot ${isReviewed ? "grn" : "amb"}"></i>
+            ${isReviewed ? "已人工复核" : "待人工复核"}
+          </span>
+        </div>
+        ${isUnrev ? `<div class="unrev-warn">⚠ 含外部参考线索，系统已标注<b>「此内容未经过审查」</b>，请核验后使用。</div>` : ""}
+        <div class="lb-main">
+          <button type="button" class="lb-thumb ${thumbUrl ? "" : "noimg"}" id="qtip-thumb-play" aria-label="播放 ${esc(nodeId)} 独立短片">
+            ${streamUrl ? `<video class="qtip-tutorial-player" preload="metadata" playsinline ${thumbUrl ? `poster="${esc(thumbUrl)}"` : ""} src="${esc(streamUrl)}"></video>` : (thumbUrl ? `<img src="${esc(thumbUrl)}" alt="${esc(nodeTitle)}" />` : "")}
+            <span class="lb-play-btn" aria-hidden="true">▶</span>
+            <span class="lb-thumb-dur">${esc(durLabel)}</span>
+          </button>
+          ${audioUrl ? `<audio preload="metadata" src="${esc(audioUrl)}" style="display:none;"></audio>` : ""}
+          <div class="lb-info">
+            <p class="lb-title">${esc(nodeTitle)}</p>
+            <div class="lb-pri-acts">
+              <button type="button" class="btn btn-primary btn-xs lb-play-pri-btn" id="qtip-play-pri">▶ 播放本节点独立短片（00:00 起播）</button>
+              ${pdfUrl ? `<a class="btn btn-outline btn-xs lb-pdf-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener">员工操作手册 PDF ↗</a>` : ""}
+            </div>
+            <div class="lb-sub-links">
+              ${wikiUrl ? `<a href="${esc(wikiUrl)}" target="_blank" rel="noopener">专属 Wiki 子页 ↗</a>` : ""}
+              ${wikiUrl && videoWikiUrl ? `<span class="sep">·</span>` : ""}
+              ${videoWikiUrl ? `<a href="${esc(videoWikiUrl)}" target="_blank" rel="noopener">Wiki 独立成片 (${esc(timecode)}) ↗</a>` : ""}
+              <span class="sep">·</span>
+              <button type="button" class="txt-link" data-qtip-locate-node="${esc(nodeId)}">教程台账 ›</button>
+              <span class="sep">·</span>
+              <button type="button" class="txt-link" data-open-manual-tip="${esc(key)}">完整说明书 ›</button>
+            </div>
+            <p class="lb-slot-note">槽位① 同类项通用短片已配齐 · 槽位② 待对应业务主管补录手把手实操</p>
+          </div>
+        </div>
+      </section>
     `;
+
+    const cleanDef = plainForViewer(item.def);
+    const cleanGuard = plainForViewer(item.guard);
+    const cleanLogic = (item.logic || []).map((li) => plainForViewer(li));
+    const stepsList = cleanLogic.length ? cleanLogic : [cleanDef];
+
+    pop.innerHTML = `
+      <header class="hd-head">
+        <div class="hd-head-main">
+          <nav class="hd-breadcrumb" aria-label="教程层级">
+            <button type="button" class="txt-link" data-open-manual-tip="${esc(key)}">L1 台账总览</button>
+            <span class="sep">›</span>
+            <button type="button" class="txt-link" data-qtip-locate-node="${esc(nodeId)}">L2 ${esc(plainForViewer(item.cat || "模块规范"))}</button>
+            <span class="sep">›</span>
+            <span>L3 ${esc(nodeId)}</span>
+          </nav>
+          <h2>${esc(plainForViewer(item.title))}</h2>
+          <p class="hd-lead">${esc(cleanDef)}</p>
+        </div>
+        <button type="button" class="qtip-close" id="qtip-close-btn" aria-label="关闭帮助">✕</button>
+      </header>
+
+      ${topMediaHtml}
+
+      <section class="hd-sec">
+        <div class="hd-sec-head"><h4>1. 职责与边界</h4></div>
+        <dl class="hd-kv">
+          <dt>执行岗位</dt><dd>${esc(roleWho)}</dd>
+          <dt>完成标准</dt><dd><span class="inline-stat"><i class="sem-dot grn"></i>${esc(plainForViewer((matchedNode && matchedNode.expected_output) || "核对页面全部关键信息并拿到清晰成功回执"))}</span></dd>
+          <dt>停手升级</dt><dd><span class="inline-stat"><i class="sem-dot red"></i>${esc(plainForViewer((matchedNode && matchedNode.stop_and_fallback_condition) || "遇到卡壳、缺失或页面红灯报错，立刻停手点「有问题点这报备」"))}</span></dd>
+        </dl>
+      </section>
+
+      <section class="hd-sec">
+        <div class="hd-sec-head"><h4>2. 按顺序操作</h4></div>
+        <ol class="hd-steps">
+          ${stepsList.map((s, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(s)}</span></li>`).join("")}
+        </ol>
+      </section>
+
+      <section class="hd-sec">
+        <div class="hd-sec-head"><h4>3. 防呆与异常处理</h4></div>
+        <div class="hd-guard-row">
+          <div class="gr-top"><b>系统硬防呆红线</b><span class="gr-owner">把关：主管 / 系统</span></div>
+          <p class="gr-desc"><b>拦截规则：</b>${esc(cleanGuard)}　<b>正确做法：</b>按台账分配的主体与专窗操作，不私下混用、不强行跳步。</p>
+        </div>
+      </section>
+
+      <details class="hd-fold">
+        <summary>本页名词解释（大白话速查）</summary>
+        <div class="hd-fold-body">
+          <div class="hd-term-row"><b>${esc(plainForViewer(item.title))}</b><span>${esc(cleanDef)}</span></div>
+        </div>
+      </details>
+
+      <details class="hd-fold">
+        <summary>${isEmp ? "配音音轨与纸墨说明书链接" : "协作提示、可编辑源码包与公司制度"}</summary>
+        <div class="hd-fold-body">
+          ${!isEmp && matchedNode ? `
+            ${matchedNode.skill_name ? `<p class="sm-line"><b>关联技能：</b><code>${esc(matchedNode.skill_name)}</code>（${esc(matchedNode.skill_status || "")}）</p>` : ""}
+            ${matchedNode.input_prompt_hint ? `<p class="sm-line"><b>协作交办：</b>${esc(matchedNode.input_prompt_hint)}</p>` : ""}
+          ` : ""}
+          <div class="op-btns" style="flex-wrap:wrap;margin-top:6px;">
+            ${matchedNode && matchedNode.audio_url ? `<a class="btn btn-outline btn-xs" href="${esc(matchedNode.audio_url)}" target="_blank" rel="noopener">🔊 独立配音音频 ↗</a>` : ""}
+            ${matchedNode && matchedNode.render_source_url && !isEmp ? `<a class="btn btn-outline btn-xs" href="${esc(matchedNode.render_source_url)}" target="_blank" rel="noopener">📦 可编辑源码包 ↗</a>` : ""}
+            ${tl.wiki_index_url ? `<a class="btn btn-outline btn-xs" href="${esc(tl.wiki_index_url)}" target="_blank" rel="noopener">📖 80节点知识库总索引 ↗</a>` : ""}
+          </div>
+        </div>
+      </details>
+    `;
+
     pop.classList.remove("hidden");
+    if (backdrop) backdrop.classList.remove("hidden");
+    pop.style.left = "";
+    pop.style.top = "";
+    pop.scrollTop = 0;
 
-    // 自适应窗口边缘防溢出定位
-    const rect = btnEl.getBoundingClientRect();
-    const popW = 390;
-    const popH = pop.offsetHeight || 280;
-    let left = rect.left + 22;
-    let top = rect.bottom + 8;
-
-    if (left + popW > window.innerWidth - 16) {
-      left = Math.max(16, rect.right - popW);
-    }
-    if (top + popH > window.innerHeight - 16) {
-      top = Math.max(16, rect.top - popH - 8);
-    }
-    pop.style.left = `${left}px`;
-    pop.style.top = `${top}px`;
-
+    const playInline = () => {
+      const vid = pop.querySelector("video.qtip-tutorial-player");
+      const thumbBox = document.getElementById("qtip-thumb-play");
+      if (thumbBox) thumbBox.classList.add("playing");
+      if (vid) {
+        vid.controls = true;
+        try { vid.currentTime = 0; } catch (_) {}
+        vid.play().catch(() => {});
+      }
+      if (matchedNode && T && T.openTutorialNodeDrawer) {
+        // Double-click or primary button opens full player cleanly if needed, while first click plays right inside drawer
+      }
+    };
+    const thumbBtn = document.getElementById("qtip-thumb-play");
+    const priPlayBtn = document.getElementById("qtip-play-pri");
+    if (thumbBtn) thumbBtn.onclick = playInline;
+    if (priPlayBtn) priPlayBtn.onclick = () => {
+      if (matchedNode && T && T.openTutorialNodeDrawer) {
+        hideQTipPopover();
+        T.openTutorialNodeDrawer(matchedNode.id);
+      } else {
+        playInline();
+      }
+    };
     const closeBtn = document.getElementById("qtip-close-btn");
     if (closeBtn) closeBtn.onclick = hideQTipPopover;
   }
 
   function hideQTipPopover() {
-    clearTimeout(hoverHideTimer);
     if (pinnedTipBtn) {
       pinnedTipBtn.classList.remove("active");
       pinnedTipBtn = null;
     }
-    document.getElementById("qtip-popover").classList.add("hidden");
+    const pop = document.getElementById("qtip-popover");
+    const backdrop = document.getElementById("qtip-backdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+    if (pop) {
+      pop.querySelectorAll("video, audio").forEach((m) => {
+        try { m.pause(); } catch (_) {}
+      });
+      pop.classList.add("hidden");
+    }
   }
+  window.LedgerHelpClose = hideQTipPopover;
 
   function openGlossaryDrawer() {
-    const entries = Object.entries(TIP_DICT);
-    const html = `
-      <p style="margin:0;color:var(--ink-muted);font-size:12.5px;">点击任意词条即可展开查看定义、衍生业务链条与系统硬约束（页面各处的小问号 <b>?</b> 均可随时悬停或点击查阅）：</p>
-      ${entries.map(([k, item], idx) => `
-        <details class="panel-card" ${idx < 2 ? "open" : ""} style="padding:0;">
-          <summary style="padding:11px 15px;cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:space-between;list-style:none;">
-            <span><span class="badge badge-blue" style="margin-right:6px;">${esc(item.cat)}</span> ${esc(item.title)}</span>
-            <span style="color:var(--ink-muted);font-size:11.5px;">展开 ▾</span>
-          </summary>
-          <div style="padding:12px 16px;border-top:1px solid var(--border-light);background:#fafcff;">
-            <p class="qtip-def"><strong>定义：</strong>${esc(item.def)}</p>
-            <ul class="qtip-list" style="margin-top:8px;">
-              ${item.logic.map((li) => `<li>${esc(li)}</li>`).join("")}
-            </ul>
-            <div class="qtip-guard">${esc(item.guard)}</div>
-          </div>
-        </details>
-      `).join("")}
-    `;
-    openDrawer("名词与衍生逻辑词典", `全站业务名词与防关联/税法逻辑说明 (${entries.length} 项)`, html);
+    state.view = "manual";
+    state.manualTab = "terms";
+    renderSidebar();
+    renderCurrentView();
   }
 
   // ==================== 14. 右侧穿透详情抽屉 & 全表 CRUD 表单 ====================
@@ -2877,6 +4041,12 @@
 
   function closeDrawer() {
     currentDrawerRerender = null;
+    const drawerBody = document.getElementById("drawer-body");
+    if (drawerBody) {
+      drawerBody.querySelectorAll("video, audio").forEach((m) => {
+        try { m.pause(); } catch (_) {}
+      });
+    }
     document.getElementById("drawer-backdrop").classList.add("hidden");
     document.getElementById("drawer-panel").classList.add("hidden");
   }
@@ -2941,6 +4111,317 @@
     `;
   }
 
+  const STORE_CATEGORY_PRESETS = [
+    "综合餐饮卡券",
+    "连锁餐饮单店代付",
+    "电影票与演出票",
+    "景区与乐园门票",
+    "餐饮茶饮券",
+    "影音会员与生活票券",
+    "3C数码与配件",
+    "家居百货与严选实物",
+    "CAD描图与AI设计",
+    "远程刷机与游戏排障",
+    "AI与软件会员",
+    "社媒引流",
+    "买券采购",
+  ];
+
+  const STORE_ITEM_QUICK_TAGS = [
+    "万达/银泰/CGV电影票",
+    "点都德堂食代付",
+    "绿茶餐厅买单代付",
+    "星巴克/瑞幸/霸王茶姬混卖",
+    "麦当劳代金券",
+    "腾讯视频月卡",
+    "淘票票电影票代订",
+    "氮化镓65W快充头",
+    "客制化机械键盘",
+    "磁吸充电宝",
+    "CAD建筑施工图描图",
+    "AI商品主图精修",
+    "安卓手机救砖刷机",
+    "三角洲行动消除虚拟化报错",
+  ];
+
+  function openQuickStoreCatalogDrawer(platId) {
+    const p = state.boot.platform_accounts.find((x) => x.id === platId);
+    if (!p) return;
+    const parentEnt = (state.boot.business_entities || []).find((e) => e.id === p.business_entity_id);
+    let curMajor = p.biz_major_type || (parentEnt && parentEnt.biz_major_type) || "virtual";
+    if (!["virtual", "physical", "service"].includes(curMajor)) curMajor = "virtual";
+    let curCat = (p.selling_category || (parentEnt && parentEnt.biz_sub_category) || "").trim();
+    let curCrawl = {
+      crawl_status: p.homepage_crawl_status || "never",
+      page_title: p.homepage_title || "",
+      page_bio: p.homepage_bio || "",
+      cover_url: p.homepage_cover_url || "",
+      items: Array.isArray(p.homepage_items) ? p.homepage_items : [],
+      crawled_at: p.homepage_crawled_at || "",
+      crawl_note: p.homepage_crawl_note || "",
+      suggested_selling_items: (Array.isArray(p.homepage_items) ? p.homepage_items : []).map((x) => x.title).filter(Boolean).slice(0, 5).join("、"),
+    };
+    const snaps = Array.isArray(p.recent_snapshots) ? p.recent_snapshots : [];
+
+    const appendItemToken = (token) => {
+      const ta = document.getElementById("qcat-items");
+      if (!ta || !token) return;
+      const cur = ta.value.trim();
+      const parts = cur ? cur.split(/[、,，\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+      if (!parts.includes(token)) {
+        parts.push(token);
+        ta.value = parts.join("、");
+      }
+      ta.focus();
+    };
+
+    const renderCrawlPreviewHtml = () => {
+      const st = curCrawl.crawl_status || "never";
+      const stDot = st === "ok" ? "grn" : st === "login_required" ? "amb" : st === "failed" ? "red" : "gry";
+      const stText = st === "ok"
+        ? "已抓到店铺主页"
+        : st === "login_required"
+        ? "平台要先登录才能看全，可在下方粘贴主页文字"
+        : st === "failed"
+        ? "这次没抓通，可点重试或粘贴文字"
+        : "还没有抓过主页，填好上面网址点「抓店铺主页」";
+      const items = Array.isArray(curCrawl.items) ? curCrawl.items : [];
+      return `
+        <div class="crawl-preview-box">
+          <div class="crawl-preview-head">
+            <span class="inline-stat"><i class="sem-dot ${stDot}"></i><strong>${esc(stText)}</strong></span>
+            ${curCrawl.crawled_at ? `<span class="cell-sub mono">${esc(curCrawl.crawled_at)}</span>` : ""}
+          </div>
+          ${curCrawl.crawl_note ? `<div class="cell-sub" style="margin-top:4px;">${esc(curCrawl.crawl_note)}</div>` : ""}
+          ${(curCrawl.page_title || curCrawl.page_bio || curCrawl.cover_url) ? `
+            <div class="crawl-meta-card">
+              ${curCrawl.cover_url ? `<img class="crawl-cover-img" src="${esc(curCrawl.cover_url)}" alt="店铺主页封面" />` : ""}
+              <div class="crawl-meta-text">
+                ${curCrawl.page_title ? `<div class="crawl-meta-title">${esc(curCrawl.page_title)}</div>` : ""}
+                ${curCrawl.page_bio ? `<div class="crawl-meta-bio">${esc(curCrawl.page_bio)}</div>` : ""}
+              </div>
+            </div>
+          ` : ""}
+          ${items.length > 0 ? `
+            <div class="crawl-items-section">
+              <div class="crawl-items-bar">
+                <span>抓到的在卖商品（点一下加入上面）：</span>
+                <button type="button" class="btn btn-outline btn-xs" id="btn-qcat-apply-all">✨ 一键填进「卖什么」</button>
+              </div>
+              <div class="crawl-item-chips">
+                ${items.map((it) => `
+                  <button type="button" class="crawl-item-chip" data-pick-crawled="${esc(it.title || "")}">
+                    <span>+ ${esc(it.title || "")}</span>
+                    ${it.price ? `<em>${esc(it.price)}</em>` : ""}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    };
+
+    const html = `
+      <div class="qcat-section">
+        <div class="qcat-label">1. 所属三大业务大类（虚拟 / 实物 / 服务）</div>
+        <div class="pills-row" id="qcat-major-pills">
+          ${[
+            { k: "virtual", lbl: "🎟 虚拟（卡券 / 会员 / 票券）" },
+            { k: "physical", lbl: "📦 实物（3C数码 / 实体发货）" },
+            { k: "service", lbl: "🛠 服务（CAD设计 / AI制图 / 刷机排障）" },
+          ].map((m) => `<button type="button" class="fchip ${curMajor === m.k ? "on" : ""}" data-qcat-major="${m.k}">${m.lbl}</button>`).join("")}
+        </div>
+        ${parentEnt ? `<div class="cell-sub" style="margin-top:6px;">归属执照 <b>${esc(parentEnt.entity_code)}</b> 主营赛道：${esc(parentEnt.biz_major_label || "")} · ${esc(parentEnt.biz_sub_category || "-")}（建议同执照店铺保持同一品类铺货）</div>` : ""}
+      </div>
+
+      <div class="qcat-section">
+        <div class="qcat-label">2. 子品类（点一下就选）</div>
+        <div class="pills-row" id="qcat-cat-pills">
+          ${STORE_CATEGORY_PRESETS.map((cat) => `<button type="button" class="fchip ${curCat === cat ? "on" : ""}" data-qcat-cat="${esc(cat)}">${esc(cat)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="qcat-section">
+        <div class="qcat-label">2. 店铺在卖什么（支持手写或点下面常用标签快填）</div>
+        <textarea id="qcat-items" class="input-control qcat-textarea" rows="3" placeholder="例如：星巴克电子券、霸王茶姬券、CAD描图、安卓刷机...">${esc(p.selling_items || p.virtual_biz_usage || "")}</textarea>
+        <div class="pills-row" style="margin-top:8px;">
+          ${STORE_ITEM_QUICK_TAGS.map((tag) => `<button type="button" class="fchip" data-qcat-tag="${esc(tag)}">+ ${esc(tag)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="qcat-section">
+        <div class="qcat-label">3. 店铺主页网址（可直接打开或一键抓主页）</div>
+        <div class="qcat-url-row">
+          <input id="qcat-url" type="text" class="input-control mono" value="${esc(p.store_url || "")}" placeholder="粘贴闲鱼 / 小红书 / 淘宝 / 抖店店铺网址，例如 https://..." />
+          <a id="btn-qcat-open-url" class="btn btn-outline btn-sm ${p.store_url ? "" : "hidden"}" href="${esc(p.store_url || "#")}" target="_blank" rel="noopener noreferrer">打开 ↗</a>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-qcat-crawl">抓店铺主页</button>
+        </div>
+      </div>
+
+      <div class="qcat-section">
+        <div class="qcat-label">4. 主页抓取结果</div>
+        <div id="qcat-crawl-preview">${renderCrawlPreviewHtml()}</div>
+      </div>
+
+      <details class="hd-fold" id="qcat-paste-fold">
+        <summary>平台要登录抓不全？点这粘贴主页文字一键识别</summary>
+        <div style="padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <textarea id="qcat-paste-text" class="input-control" rows="4" placeholder="打开手机或网页店铺主页，把店铺名字和商品列表全选复制粘到这里，点下面按钮自动提取..."></textarea>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-qcat-parse-paste">一键识别主页文字</button>
+          </div>
+        </div>
+      </details>
+
+      ${snaps.length > 0 ? `
+      <details class="hd-fold" style="margin-top:10px;">
+        <summary>历史主页抓取记录 (${snaps.length})</summary>
+        <div style="padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+          ${snaps.map((sn) => `
+            <div class="qcat-snap-row">
+              <div class="qcat-snap-top">
+                <strong>${esc(sn.page_title || "未抓到标题")}</strong>
+                <span class="cell-sub mono">${esc(sn.crawled_at || "")}</span>
+              </div>
+              <div class="cell-sub">${esc(sn.crawl_note || "")}</div>
+            </div>
+          `).join("")}
+        </div>
+      </details>` : ""}
+    `;
+
+    const footer = `
+      <button type="button" class="btn btn-outline" id="btn-qcat-detail">查看完整档案</button>
+      <button type="button" class="btn btn-primary" id="btn-qcat-save">保存登记</button>
+    `;
+
+    openDrawer("记卖什么 & 抓店铺主页", `${p.display_name} · ${p.platform_label}`, html, footer, () => openQuickStoreCatalogDrawer(platId));
+
+    const syncOpenLink = () => {
+      const inp = document.getElementById("qcat-url");
+      const lnk = document.getElementById("btn-qcat-open-url");
+      if (!inp || !lnk) return;
+      const v = inp.value.trim();
+      if (v) {
+        const href = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+        lnk.href = href;
+        lnk.classList.remove("hidden");
+      } else {
+        lnk.classList.add("hidden");
+      }
+    };
+
+    const bindPreviewButtons = () => {
+      const previewEl = document.getElementById("qcat-crawl-preview");
+      if (!previewEl) return;
+      previewEl.innerHTML = renderCrawlPreviewHtml();
+      const btnAll = document.getElementById("btn-qcat-apply-all");
+      if (btnAll) {
+        btnAll.onclick = () => {
+          const items = (curCrawl.items || []).map((x) => x.title).filter(Boolean);
+          const merged = curCrawl.suggested_selling_items || items.slice(0, 5).join("、");
+          if (merged) {
+            const ta = document.getElementById("qcat-items");
+            if (ta) ta.value = merged;
+            toast("已把抓到的在卖商品填进上面", "success");
+          }
+        };
+      }
+      previewEl.querySelectorAll("[data-pick-crawled]").forEach((btn) => {
+        btn.onclick = () => appendItemToken(btn.dataset.pickCrawled);
+      });
+    };
+    bindPreviewButtons();
+
+    document.getElementById("qcat-url")?.addEventListener("input", syncOpenLink);
+    document.querySelectorAll("[data-qcat-major]").forEach((btn) => {
+      btn.onclick = () => {
+        curMajor = btn.dataset.qcatMajor || "virtual";
+        document.querySelectorAll("[data-qcat-major]").forEach((b) => b.classList.toggle("on", b === btn));
+      };
+    });
+    document.querySelectorAll("[data-qcat-cat]").forEach((btn) => {
+      btn.onclick = () => {
+        curCat = btn.dataset.qcatCat || "";
+        document.querySelectorAll("[data-qcat-cat]").forEach((b) => b.classList.toggle("on", b === btn));
+      };
+    });
+    document.querySelectorAll("[data-qcat-tag]").forEach((btn) => {
+      btn.onclick = () => appendItemToken(btn.dataset.qcatTag);
+    });
+
+    const runCrawl = async (payload, btnEl, busyLabel) => {
+      const origTxt = btnEl ? btnEl.textContent : "";
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = busyLabel; }
+      try {
+        const res = await apiCall("/api/actions/crawl-store-homepage", "POST", payload);
+        curCrawl = res.data || res;
+        if (curCrawl.store_url) {
+          const urlEl = document.getElementById("qcat-url");
+          if (urlEl && !payload.pasted_text) urlEl.value = curCrawl.store_url;
+          syncOpenLink();
+        }
+        bindPreviewButtons();
+        await reloadData();
+        toast(curCrawl.crawl_note || "已完成主页识别", curCrawl.crawl_status === "ok" ? "success" : "info");
+      } catch (err) {
+        toast("⛔ " + err.message, "error");
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+      }
+    };
+
+    const btnCrawl = document.getElementById("btn-qcat-crawl");
+    if (btnCrawl) {
+      btnCrawl.onclick = () => {
+        const storeUrl = (document.getElementById("qcat-url")?.value || "").trim();
+        runCrawl({ platform_account_id: p.id, store_url: storeUrl }, btnCrawl, "正在抓主页...");
+      };
+    }
+
+    const btnParsePaste = document.getElementById("btn-qcat-parse-paste");
+    if (btnParsePaste) {
+      btnParsePaste.onclick = () => {
+        const pasted = (document.getElementById("qcat-paste-text")?.value || "").trim();
+        const storeUrl = (document.getElementById("qcat-url")?.value || "").trim();
+        if (!pasted) {
+          toast("请先把店铺主页文字粘到输入框里", "error");
+          return;
+        }
+        runCrawl({ platform_account_id: p.id, store_url: storeUrl, pasted_text: pasted }, btnParsePaste, "正在识别...");
+      };
+    }
+
+    const btnDetail = document.getElementById("btn-qcat-detail");
+    if (btnDetail) btnDetail.onclick = () => openPlatDetailDrawer(p.id);
+
+    const btnSave = document.getElementById("btn-qcat-save");
+    if (btnSave) {
+      btnSave.onclick = async () => {
+        const sellingItems = (document.getElementById("qcat-items")?.value || "").trim();
+        const storeUrl = (document.getElementById("qcat-url")?.value || "").trim();
+        btnSave.disabled = true;
+        try {
+          await apiCall("/api/actions/store-quick-catalog", "POST", {
+            platform_account_id: p.id,
+            biz_major_type: curMajor,
+            selling_category: curCat,
+            selling_items: sellingItems,
+            store_url: storeUrl,
+          });
+          toast("已保存「在卖什么」与店铺网址", "success");
+          closeDrawer();
+          await reloadData();
+        } catch (err) {
+          toast("⛔ " + err.message, "error");
+        } finally {
+          btnSave.disabled = false;
+        }
+      };
+    }
+  }
+
   function openPlatDetailDrawer(platId) {
     const p = state.boot.platform_accounts.find((x) => x.id === platId);
     if (!p) return;
@@ -2956,17 +4437,42 @@
         <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           ${platCase ? `
             <div>
-              <strong>当前进行至：${esc(platCase.current_step_code || "全部完成")} ${esc(platCase.current_step_title || "")}</strong>
-              <span class="cell-sub">${esc(platCase.cross_blocked_msg || platCase.notes || "点击右侧打开完整 18 步建店轨道、防呆红线与历史材料")}</span>
+              <strong>当前状态：${esc(platCase.current_step_code || "已开卖闭环")} ${esc(platCase.current_step_title || "")}</strong>
+              <span class="cell-sub">${esc(platCase.notes || "点击右侧打开 5 步极速开店清单（历史 18 步细节已折叠选看）")}</span>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-open-wizard="${esc(platCase.id)}">👉 打开本店全流程步进教程 (${platCase.done_steps}/${platCase.total_steps})</button>
+            <button type="button" class="btn btn-primary btn-sm" data-open-wizard="${esc(platCase.id)}">👉 打开 5 步开店清单</button>
           ` : `
             <div>
-              <strong>⚠️ 当前平台（${esc(p.platform_label)}）尚未绑定已上线的开店教程实例</strong>
-              <span class="cell-sub">可切换至主管端编写/发布本平台标准教程后再派单跟进</span>
+              <strong>⚡ 当前平台（${esc(p.platform_label)}）可直接按 5 步开店</strong>
+              <span class="cell-sub">无需等待后台教程模板审批，可直接挂网开卖（如需参考模板可进后台补充）</span>
             </div>
-            <button type="button" class="btn btn-amber btn-sm" data-start-author-plat="${esc(p.platform)}">🧭 去主管端补齐 ${esc(p.platform_label)} 教程</button>
+            <button type="button" class="btn btn-outline btn-sm" data-start-author-plat="${esc(p.platform)}">🧭 后台补充 ${esc(p.platform_label)} 参考教程</button>
           `}
+        </div>
+      </div>
+
+      <div class="panel-card" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <h3>🏷️ 在卖什么 & 店铺主页快照</h3>
+          <button type="button" class="btn btn-primary btn-xs" data-quick-catalog="${esc(p.id)}">✎ 快捷登记 / 抓主页</button>
+        </div>
+        <div class="panel-body">
+          <div class="kv-grid">
+            <div class="kv-item"><label>主营大类</label><div><span class="badge badge-gray">${esc(p.selling_category || "未选大类")}</span></div></div>
+            <div class="kv-item"><label>店铺主页网址</label><div>${p.store_url ? `<a class="store-link-inline mono" href="${esc(p.store_url)}" target="_blank" rel="noopener noreferrer">${esc(p.store_url)} ↗</a>` : `<span class="cell-sub">暂无店铺网址</span>`}</div></div>
+            <div class="kv-item span-2"><label>在卖商品清单</label><div>${esc(p.selling_items || p.virtual_biz_usage || "暂未登记")}</div></div>
+            ${(p.homepage_title || (p.homepage_items && p.homepage_items.length)) ? `
+              <div class="kv-item span-2">
+                <label>最近抓取主页${p.homepage_crawled_at ? `（${esc(p.homepage_crawled_at)}）` : ""}</label>
+                <div><strong>${esc(p.homepage_title || "-")}</strong>${p.homepage_bio ? `<div class="cell-sub">${esc(p.homepage_bio)}</div>` : ""}</div>
+                ${(p.homepage_items && p.homepage_items.length) ? `
+                  <div class="crawl-item-chips" style="margin-top:6px;">
+                    ${p.homepage_items.slice(0, 6).map((it) => `<span class="crawl-item-chip static">${esc(it.title || "")}${it.price ? ` <em>${esc(it.price)}</em>` : ""}</span>`).join("")}
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
+          </div>
         </div>
       </div>
 
@@ -3161,7 +4667,7 @@
 
       ${renderRelatedVaultCard([["physical_devices", d.id]], {
         category: "device_sim",
-        legal_person_id: d.legal_person_id || "lp-demo-a",
+        legal_person_id: d.legal_person_id || "lp-ljg",
         target_table: "physical_devices",
         target_id: d.id,
         title: `${d.device_code} · ${d.brand_model}`,
@@ -3238,7 +4744,7 @@
 
       ${renderRelatedVaultCard([["sim_cards", s.id]], {
         category: "device_sim",
-        legal_person_id: s.legal_person_id || "lp-demo-a",
+        legal_person_id: s.legal_person_id || "lp-ljg",
         target_table: "sim_cards",
         target_id: s.id,
         title: `SIM服务密码 · ${s.phone_number}`,
@@ -3369,7 +4875,7 @@
 
       ${renderRelatedVaultCard([["proxy_ips", px.id]], {
         category: "network_ads",
-        legal_person_id: "lp-demo-a",
+        legal_person_id: "lp-ljg",
         target_table: "proxy_ips",
         target_id: px.id,
         title: `${px.proxy_code} · 家宽节点 (${px.exit_ip})`,
@@ -3391,7 +4897,7 @@
       </div>
 
       <div class="panel-card">
-        <div class="panel-head"><h3>🧩 当前跨平台复用列表 (${px.reused_accounts.length})</h3></div>
+        <div class="panel-head"><h3>🧩 该专窗内挂靠的不同平台账号 (${px.reused_accounts.length})</h3></div>
         <div class="table-wrap">
           <table class="ledger-table">
             <thead><tr><th>业务平台</th><th>店铺 / 账号</th><th>角色</th></tr></thead>
@@ -3409,7 +4915,7 @@
       </div>
 
       <div class="panel-card">
-        <div class="panel-head"><h3>🪟 关联 AdsPower 窗口 (${px.bound_windows.length}) & 续费记录 (${renewals.length})</h3></div>
+        <div class="panel-head"><h3>🪟 1:1 独占绑定 AdsPower 窗口 (${px.bound_windows.length}/1) & 续费记录 (${renewals.length})</h3></div>
         <div class="panel-body">
           <div>${px.bound_windows.map((w) => `<span class="badge badge-gray mono" style="margin-right:6px;">${esc(w.profile_code)} (#${esc(w.ads_serial_no)}) ${esc(w.window_name)}</span>`).join("") || "无窗口"}</div>
         </div>
@@ -3513,21 +5019,23 @@
       ${aliCase ? `
       <div class="panel-card" style="border-color:var(--purple-border);background:var(--purple-bg);">
         <div class="panel-head">
-          <h3>💳 本企业支付宝 15 步开户与账单 API 连通教程 ${qTip("dual_track_gate")}</h3>
+          <h3>💳 本企业支付宝 5 步极速开户清单 ${qTip("dual_track_gate")}</h3>
           ${window.LedgerPortals ? window.LedgerPortals.caseSummaryBadge(aliCase) : ""}
         </div>
         <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
-            <strong>当前节点：${esc(aliCase.current_step_code || "15步全绿")} ${esc(aliCase.current_step_title || "")}</strong>
-            <span class="cell-sub">含个人号扫码创单、第1天 C10 企业管家授权（解锁闲鱼 S09）、D15 唯一0.xx元测试与T+1账单API核实（解锁闲鱼 S18）</span>
+            <strong>当前节点：${esc(aliCase.current_step_code || "已闭环")} ${esc(aliCase.current_step_title || "")}</strong>
+            <span class="cell-sub">开企业支付宝并绑卡即可推进开店，不阻塞下游上架（历史 15 步细项可在清单底部选看）</span>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" data-open-wizard="${esc(aliCase.id)}">👉 打开 15 步开户教程 (${aliCase.done_steps}/${aliCase.total_steps})</button>
+          <button type="button" class="btn btn-primary btn-sm" data-open-wizard="${esc(aliCase.id)}">👉 打开 5 步开户清单</button>
         </div>
       </div>` : ""}
 
       <div class="kv-grid">
         <div class="kv-item"><label>编号 / 槽位</label><div>${esc(a.account_code)} (${esc(a.entity_fund_slot)})</div></div>
-        <div class="kv-item"><label>所属营业执照</label><div>${esc(a.entity_code)} · ${esc(a.entity_name)}</div></div>
+        <div class="kv-item"><label>账户性质 & 业务适用</label><div><span class="badge badge-gray">${esc(a.account_ownership_label || "企业支付宝")}</span> ${a.entity_biz_major_type === "physical" ? "· 实物商品拆采购/销售" : ""}</div></div>
+        <div class="kv-item"><label>所属营业执照 & 归集方式</label><div>${esc(a.entity_code)} · ${esc(a.pooling_mode_label || "资金管家归集")}</div></div>
+        <div class="kv-item"><label>客户个人采购配额</label><div>${esc(a.legal_person_name)} (${a.legal_person_age || "-"}岁) · 已用 ${a.legal_person_personal_used || 0}/${a.legal_person_personal_quota || 2} 个</div></div>
         <div class="kv-item"><label>登录邮箱 / UID</label><div class="mono">${esc(a.login_email)} / ${maskStr(a.alipay_uid, "bank")}</div></div>
         <div class="kv-item"><label>买卖角色</label><div>${roleBadge(a.trade_direction)}</div></div>
         <div class="kv-item"><label>因公支付链路</label><div>${a.is_entity_master_fund ? `唯一主户（下挂 ${a.corporate_pay_sub_accounts.length} 个采购子号）` : a.corporate_pay_enabled ? `因公支付扣 ${esc(a.master_account_code)}` : "独立收款结算"}</div></div>
@@ -3589,8 +5097,9 @@
       legal_persons: [
         { k: "name", label: "委托客户/法人姓名", req: true },
         { k: "id_card_no", label: "身份证号码", req: true },
+        { k: "personal_alipay_quota", label: "个人采购支付宝配额(<60限2 / ≥60限3)", type: "number", def: 2 },
         { k: "primary_phone", label: "本人主联系手机", req: true },
-        { k: "residence_city", label: "常驻城市", def: "演示城市" },
+        { k: "residence_city", label: "常驻城市", def: "浙江杭州" },
         { k: "face_verify_sla", label: "刷脸响应SLA", def: "15分钟内响应" },
         { k: "agency_contract_no", label: "托管运营合同号", def: "AGR-CUSTODY-2026-NEW" },
         { k: "contract_expires_at", label: "托管合同到期日", type: "date", def: "2028-12-31" },
@@ -3601,8 +5110,9 @@
         { k: "entity_code", label: "主体编码", def: "ENT-NEW-05", req: true },
         { k: "entity_name", label: "营业执照全称", span: 2, req: true },
         { k: "uscc", label: "统一社会信用代码", req: true },
-        { k: "entity_type", label: "主体性质", opts: [{ v: "individual_business", l: "个体工商户" }, { v: "company", l: "有限责任公司" }, { v: "sole_proprietorship", l: "个人独资企业" }] },
-        { k: "registration_authority", label: "登记机关", def: "演示登记机关", req: true },
+        { k: "entity_type", label: "主体性质", opts: [{ v: "individual_business", l: "个体工商户(用资金管家归集)" }, { v: "company", l: "有限责任公司(支持API转账)" }, { v: "sole_proprietorship", l: "个人独资企业" }] },
+        { k: "fund_pooling_mode", label: "同执照资金归集方式", opts: [{ v: "fund_manager_pool", l: "资金管家·账户集同执照归集(个体户)" }, { v: "api_transfer", l: "支付宝开放平台转账API(仅有限公司)" }] },
+        { k: "registration_authority", label: "登记机关", def: "杭州市市场监督管理局", req: true },
         { k: "established_date", label: "成立日期", type: "date", def: "2026-11-14" },
         { k: "registered_address", label: "注册地址", span: 2, req: true },
         { k: "target_store_slots", label: "规划店铺数", type: "number", def: 4 },
@@ -3611,7 +5121,7 @@
       ],
       tax_registrations: [
         { k: "business_entity_id", label: "对应营业执照", opts: entOpts },
-        { k: "tax_bureau_name", label: "主管税务局", def: "演示税务机关", req: true },
+        { k: "tax_bureau_name", label: "主管税务局", def: "国家税务总局杭州市税务局", req: true },
         { k: "taxpayer_type", label: "纳税人类型", opts: [{ v: "小规模纳税人", l: "小规模纳税人" }, { v: "一般纳税人", l: "一般纳税人" }] },
         { k: "collection_mode", label: "征收方式", opts: [{ v: "查账征收", l: "查账征收" }, { v: "核定征收", l: "核定征收" }] },
         { k: "filing_cycle", label: "申报周期", opts: [{ v: "按季申报", l: "按季申报" }, { v: "按月申报", l: "按月申报" }] },
@@ -3627,9 +5137,9 @@
       annual_reports: [
         { k: "business_entity_id", label: "对应营业执照", opts: entOpts },
         { k: "report_year", label: "年报年度", type: "number", def: 2026 },
-        { k: "aic_bureau_name", label: "管辖市场监管局", def: "演示登记机关", req: true },
+        { k: "aic_bureau_name", label: "管辖市场监管局", def: "杭州市市场监督管理局", req: true },
         { k: "window_period", label: "填报窗口期", def: "2027-01-01 ~ 2027-06-30" },
-        { k: "liaison_name", label: "工商联络员", def: "演示客户甲" },
+        { k: "liaison_name", label: "工商联络员", def: "林建国" },
         { k: "liaison_sim_id", label: "联络员手机", opts: simOpts },
         { k: "report_status", label: "公示状态", opts: [{ v: "publicized", l: "已填报公示" }, { v: "pending", l: "待填报" }] },
         { k: "submitted_date", label: "提交日期", type: "date" },
@@ -3640,9 +5150,11 @@
         { k: "business_entity_id", label: "归属营业执照", opts: entOpts },
         { k: "account_code", label: "台账编号", def: "ALI-NEW-01", req: true },
         { k: "account_name", label: "企业支付宝名称", req: true },
-        { k: "login_email", label: "登录邮箱", def: "demo-new@example.invalid", req: true },
-        { k: "alipay_uid", label: "支付宝 UID", def: "DEMO-UID-NEW" },
+        { k: "login_email", label: "登录邮箱", def: "new_ali@qingchuan-ops.cn", req: true },
+        { k: "alipay_uid", label: "支付宝 UID", def: "2088702611009999" },
         { k: "entity_fund_slot", label: "主体槽位", def: "扩展子号" },
+        { k: "account_ownership", label: "账户归属性质", opts: [{ v: "enterprise", l: "🏢 企业支付宝" }, { v: "personal_procurement", l: "👤 个人采购支付宝(实物因公付)" }] },
+        { k: "pooling_mode", label: "同执照资金归集模式", opts: [{ v: "", l: "-- 自动按营业执照匹配 --" }, { v: "fund_manager_pool", l: "个体户 · 资金管家同执照归集" }, { v: "api_transfer", l: "有限公司 · 转账API归集" }] },
         { k: "trade_direction", label: "买卖定位", opts: [{ v: "sales_only", l: "🟢 纯销售收款号" }, { v: "purchase_only", l: "🟠 纯采购专用号" }, { v: "master_fund", l: "🟣 3选1主资金池" }] },
         { k: "is_entity_master_fund", label: "设为主体唯一主号(3选1)", opts: [{ v: 0, l: "0 - 否" }, { v: 1, l: "1 - 是" }] },
         { k: "corporate_pay_enabled", label: "开启因公支付扣主户", opts: [{ v: 0, l: "0 - 否" }, { v: 1, l: "1 - 开启" }] },
@@ -3678,9 +5190,12 @@
         { k: "account_code", label: "编号", def: "PA-NEW-01", req: true },
         { k: "display_name", label: "名称/昵称", req: true },
         { k: "platform_login_id", label: "平台登录ID", req: true },
+        { k: "selling_category", label: "主营大类", def: "餐饮茶饮券" },
+        { k: "selling_items", label: "店铺在卖什么", def: "", span: 2 },
+        { k: "store_url", label: "店铺主页网址 (https://...)", def: "", span: 2 },
         { k: "virtual_biz_usage", label: "业务用途", def: "虚拟卡券业务" },
         { k: "settlement_channel", label: "清算/扣款通道", opts: [{ v: "", l: "-- 按平台角色自动匹配 --" }, ...Object.entries(b.meta.settlement_channel_labels || {}).map(([v, l]) => ({ v, l }))] },
-        { k: "merchant_account_no", label: "商户号 / mch_id 预留槽", def: "DEMO-MERCHANT" },
+        { k: "merchant_account_no", label: "商户号 / mch_id 预留槽", def: "" },
         { k: "settlement_bank_ref", label: "提现落账银行卡/资金池", def: "" },
         { k: "settlement_cycle", label: "结算账期规则", def: "确认收货实时" },
         { k: "commission_rate_bps", label: "平台佣金万分比(60=0.6%)", type: "number", def: 60 },
@@ -3698,27 +5213,27 @@
         { k: "proxy_ip_id", label: "家宽代理IP", opts: pxOpts },
         { k: "physical_device_id", label: "实体设备", opts: devOpts },
         { k: "lead_target_account_id", label: "导流目标小店", opts: shopTargetOpts },
-        { k: "operator_staff", label: "负责人", def: "演示员工甲" },
+        { k: "operator_staff", label: "负责人", def: "陈晓雯" },
         { k: "notes", label: "备注", span: 2 },
       ],
       proxy_ips: [
         { k: "proxy_code", label: "家宽编号", def: "IP-HZ-17", req: true },
-        { k: "provider", label: "供应商", def: "演示代理服务" },
-        { k: "isp_region", label: "运营商与地区", def: "演示网络区" },
+        { k: "provider", label: "供应商", def: "蛟龙家宽代理" },
+        { k: "isp_region", label: "运营商与地区", def: "浙江杭州·电信家宽" },
         { k: "protocol", label: "协议", opts: [{ v: "SOCKS5", l: "SOCKS5" }, { v: "HTTP", l: "HTTP" }] },
-        { k: "host", label: "连接主机 Host", def: "proxy-new.example.invalid", req: true },
+        { k: "host", label: "连接主机 Host", def: "hz17.jl-resi.net", req: true },
         { k: "port", label: "端口 Port", type: "number", def: 21017 },
-        { k: "proxy_user", label: "代理账号", def: "" },
-        { k: "proxy_pass", label: "代理密码", def: "" },
-        { k: "exit_ip", label: "实测出口家宽IP", def: "192.0.2.50", req: true },
+        { k: "proxy_user", label: "代理账号", def: "anch_hz17" },
+        { k: "proxy_pass", label: "代理密码", def: "Jk9#mP2x17" },
+        { k: "exit_ip", label: "实测出口家宽IP", def: "115.236.55.101", req: true },
         { k: "monthly_cost_fen", label: "月费(分，¥10=1000)", type: "number", def: 1000 },
         { k: "purchased_at", label: "开通日期", type: "date", def: "2026-11-14" },
         { k: "expires_at", label: "到期日期", type: "date", def: "2026-12-14", req: true },
       ],
       adspower_profiles: [
         { k: "profile_code", label: "窗口编号", def: "ADS-020", req: true },
-        { k: "ads_serial_no", label: "Ads序号", def: "DEMO-SERIAL-NEW", req: true },
-        { k: "ads_user_id", label: "Ads user_id", def: "demo-window-new", req: true },
+        { k: "ads_serial_no", label: "Ads序号", def: "120", req: true },
+        { k: "ads_user_id", label: "Ads user_id", def: "k9x2m20", req: true },
         { k: "window_name", label: "窗口名称", req: true },
         { k: "host_device_id", label: "运行宿主机", opts: hostDevOpts },
         { k: "proxy_ip_id", label: "绑定家宽代理IP", opts: pxOpts.slice(1) },
@@ -3728,13 +5243,13 @@
         { k: "legal_person_id", label: "托管客户(公用留空)", opts: [{ v: "", l: "-- 运营公司公共集群 --" }, ...lpOpts] },
         { k: "device_code", label: "设备编号", def: "DEV-PH-16", req: true },
         { k: "device_kind", label: "设备类型", opts: [{ v: "work_phone", l: "销售工作手机" }, { v: "procurement_phone", l: "采购买卡券专机" }, { v: "adspower_pc_host", l: "AdsPower电脑宿主机" }] },
-        { k: "brand_model", label: "品牌型号", def: "Redmi Note 13 Pro", req: true },
+        { k: "brand_model", label: "品牌型号", def: "小米 12 Pro (12G/256G · 业务员机)", req: true },
         { k: "serial_number", label: "序列号 SN", req: true },
         { k: "role_isolation", label: "隔离职能", opts: [{ v: "sales_only", l: "纯销售终端" }, { v: "purchase_only", l: "纯采购终端" }, { v: "host_cluster", l: "桌面集群宿主" }] },
         { k: "sim_slot_1_id", label: "卡槽1手机号", opts: simOpts },
         { k: "sim_slot_2_id", label: "卡槽2手机号", opts: simOpts },
         { k: "workstation_loc", label: "存放工位", def: "销售一组-05" },
-        { k: "custodian_staff", label: "保管人", def: "演示员工甲" },
+        { k: "custodian_staff", label: "保管人", def: "陈晓雯" },
       ],
       sim_cards: [
         { k: "legal_person_id", label: "所属委托客户", opts: lpOpts },
@@ -3742,7 +5257,7 @@
         { k: "carrier", label: "运营商", opts: [{ v: "中国移动", l: "中国移动" }, { v: "中国联通", l: "中国联通" }, { v: "中国电信", l: "中国电信" }] },
         { k: "card_category", label: "号卡性质", opts: [{ v: "external_contract", l: "第三方授权合约卡" }, { v: "company_master", l: "客户实名新开主卡" }, { v: "company_sub", l: "客户实名新开副卡" }] },
         { k: "master_sim_id", label: "所属主卡(副卡选)", opts: simOpts },
-        { k: "real_name_holder", label: "实名人姓名", def: "演示客户甲", req: true },
+        { k: "real_name_holder", label: "实名人姓名", def: "林建国", req: true },
         { k: "billing_mode", label: "计费方式", opts: [{ v: "independent", l: "独立余额扣费" }, { v: "shared_master", l: "共享主卡话费池" }] },
         { k: "monthly_rent_fen", label: "月租(分)", type: "number", def: 1900 },
         { k: "balance_fen", label: "当前余额(分)", type: "number", def: 5000 },
@@ -3842,11 +5357,11 @@
     if (kind === "cross_entity_tax") {
       label = "跨营业执照因公支付串户";
       fn = () => apiCall("/api/records/alipay_accounts", "POST", {
-        legal_person_id: "lp-demo-a",
-        business_entity_id: "ent-demo-a-02",
+        legal_person_id: "lp-ljg",
+        business_entity_id: "ent-ljg-02",
         account_code: "ALI-ILLEGAL-TAX",
         account_name: "测试跨主体采购号",
-        login_email: "illegal_tax@example.invalid",
+        login_email: "illegal_tax@qingchuan-ops.cn",
         trade_direction: "purchase_only",
         is_entity_master_fund: 0,
         corporate_pay_enabled: 1,
@@ -3855,8 +5370,8 @@
     } else if (kind === "buy_sell_mix") {
       label = "销售支付宝绑给买卡券号";
       fn = () => apiCall("/api/records/platform_accounts", "POST", {
-        legal_person_id: "lp-demo-a",
-        business_entity_id: "ent-demo-a-01",
+        legal_person_id: "lp-ljg",
+        business_entity_id: "ent-ljg-01",
         platform: "dianping",
         account_code: "DP-ILLEGAL-MIX",
         display_name: "违规混用测试号",
@@ -3868,8 +5383,8 @@
     } else if (kind === "same_platform_proxy") {
       label = "两家闲鱼店共用同一家宽IP";
       fn = () => apiCall("/api/records/platform_accounts", "POST", {
-        legal_person_id: "lp-demo-a",
-        business_entity_id: "ent-demo-a-01",
+        legal_person_id: "lp-ljg",
+        business_entity_id: "ent-ljg-01",
         platform: "xianyu",
         account_code: "XY-ILLEGAL-IP",
         display_name: "撞IP测试闲鱼店",
@@ -3884,11 +5399,11 @@
     } else if (kind === "carrier_quota_exceed") {
       label = "超出一主4副实名卡上限";
       fn = () => apiCall("/api/records/sim_cards", "POST", {
-        legal_person_id: "lp-demo-a",
-        phone_number: "DEMO-ID-001",
+        legal_person_id: "lp-ljg",
+        phone_number: "13857126299",
         carrier: "中国移动",
         card_category: "company_sub",
-        real_name_holder: "演示客户甲",
+        real_name_holder: "林建国",
         billing_mode: "shared_master",
         master_sim_id: "sim-01",
       });
@@ -4016,9 +5531,10 @@
     const webauthnAvailable = Boolean(window.PublicKeyCredential && navigator.credentials) && !isIpHost;
     const localhostUrl = window.location.href.replace(window.location.hostname, "localhost");
 
+    const gAuthImg = window.LedgerGallery ? window.LedgerGallery.assetUrl("/assets/brands/google_authenticator.webp") : "/assets/brands/google_authenticator.webp";
     bodyEl.innerHTML = `
       <div class="subtabs" style="align-self:flex-start;">
-        <button type="button" class="subtab-btn ${state.vaultAuthTab === "totp" ? "active" : ""}" id="vtab-totp">📱 iPhone「密码」/ Authenticator 动态码</button>
+        <button type="button" class="subtab-btn ${state.vaultAuthTab === "totp" ? "active" : ""}" id="vtab-totp"><img src="${esc(gAuthImg)}" alt="Google" class="gauth-icon-xs" style="vertical-align:-3px;margin-right:4px;" />Google Authenticator 动态码</button>
         <button type="button" class="subtab-btn ${state.vaultAuthTab === "passkey" ? "active" : ""}" id="vtab-passkey">🪪 iPhone 扫码刷 Face ID / 指纹 Passkey</button>
       </div>
 
@@ -4028,7 +5544,7 @@
         state.vaultAuthTab === "totp"
           ? `
             <div style="background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
-              <div style="font-size:13px;font-weight:700;color:var(--ink-primary);">输入 iPhone「密码」App 或 Authenticator 上的 6 位动态口令</div>
+              <div style="font-size:13px;font-weight:700;color:var(--ink-primary);display:flex;align-items:center;gap:6px;"><img src="${esc(gAuthImg)}" alt="Google Authenticator" class="gauth-icon-xs" /><span>输入 Google Authenticator 上的 6 位动态口令</span></div>
               <div class="op-btns" style="gap:10px;">
                 <input id="vault-otp-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" class="otp-input mono" />
                 <button type="button" class="btn btn-primary" id="btn-vault-verify-otp" style="height:44px;padding:0 18px;font-size:13.5px;">🔓 验证解锁 (15分钟)</button>
@@ -4195,7 +5711,7 @@
               rp: { name: "AnchorLedger 老板全量台账", id: window.location.hostname },
               user: {
                 id: new TextEncoder().encode("boss_primary_vault"),
-                name: "boss@example.invalid",
+                name: "boss@anchor-ledger.local",
                 displayName: "老板主控密码保险箱"
               },
               pubKeyCredParams: [
@@ -4278,7 +5794,7 @@
           <label>委托客户视角</label>
           <select name="legal_person_id" class="select-control">
             <option value="">-- 公共底层基础设施 --</option>
-            ${lpOpts.map((o) => `<option value="${esc(o.v)}" ${(init.legal_person_id || "lp-demo-a") === o.v ? "selected" : ""}>${esc(o.l)}</option>`).join("")}
+            ${lpOpts.map((o) => `<option value="${esc(o.v)}" ${(init.legal_person_id || "lp-ljg") === o.v ? "selected" : ""}>${esc(o.l)}</option>`).join("")}
           </select>
         </div>
         <div class="form-field span-2">
@@ -4303,7 +5819,7 @@
         </div>
         <div class="form-field span-2">
           <label>子账号自带 2FA TOTP Base32 种子（选填，填入后可直接在台账代算6位动态码）</label>
-          <input name="account_totp_secret" class="input-control mono" value="${esc(decrypted ? decrypted.account_totp_secret : "")}" placeholder="如 在本地验证器生成后填写（选填）" />
+          <input name="account_totp_secret" class="input-control mono" value="${esc(decrypted ? decrypted.account_totp_secret : "")}" placeholder="如 JBSWY3DPEHPK3PXP（选填）" />
         </div>
         <div class="form-field span-2">
           <label>加密安全备注（子邮箱密码 / 找回问题 / 盾口令说明）</label>
@@ -4377,6 +5893,10 @@
     }
   }, 1000);
 
+  function closeAllKebabMenus() {
+    document.querySelectorAll(".row-kebab-menu").forEach((m) => m.classList.add("hidden"));
+  }
+
   // ==================== 16. 全局事件绑定 ====================
   function bindEvents() {
     document.getElementById("lp-filter").addEventListener("change", (e) => {
@@ -4404,23 +5924,48 @@
 
     document.getElementById("btn-open-glossary").addEventListener("click", openGlossaryDrawer);
 
+    const themeBtn = document.getElementById("btn-toggle-theme");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", (e) => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        e.currentTarget.textContent = next === "dark" ? "☀️" : "🌙";
+      });
+    }
+
+    const densityBtn = document.getElementById("btn-toggle-density");
+    if (densityBtn) {
+      densityBtn.addEventListener("click", (e) => {
+        const isCompact = document.body.classList.toggle("density-compact");
+        e.currentTarget.textContent = isCompact ? "📐 切换舒适留白视图" : "📐 切换紧凑表格视图";
+      });
+    }
+
     document.getElementById("btn-toggle-mask").addEventListener("click", (e) => {
       state.masked = !state.masked;
-      e.currentTarget.textContent = state.masked ? "🙈 脱敏模式" : "👁 明文模式";
+      e.currentTarget.textContent = state.masked ? "🙈 切换为明文显示" : "👁 切换为脱敏显示";
       renderCurrentView();
     });
 
     document.getElementById("btn-quick-create").addEventListener("click", (e) => {
       e.stopPropagation();
+      closeAllKebabMenus();
       document.getElementById("quick-create-menu").classList.toggle("hidden");
-      document.getElementById("export-menu").classList.add("hidden");
+      const tm = document.getElementById("tools-menu");
+      if (tm) tm.classList.add("hidden");
     });
 
-    document.getElementById("btn-export-menu").addEventListener("click", (e) => {
-      e.stopPropagation();
-      document.getElementById("export-menu").classList.toggle("hidden");
-      document.getElementById("quick-create-menu").classList.add("hidden");
-    });
+    const toolsBtn = document.getElementById("btn-tools-menu");
+    if (toolsBtn) {
+      toolsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeAllKebabMenus();
+        const tm = document.getElementById("tools-menu");
+        if (tm) tm.classList.toggle("hidden");
+        document.getElementById("quick-create-menu").classList.add("hidden");
+      });
+    }
 
     document.getElementById("quick-create-menu").addEventListener("click", (e) => {
       const vBtn = e.target.closest("[data-create-vault]");
@@ -4446,45 +5991,68 @@
     document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        closeAllKebabMenus();
         hideQTipPopover();
         closeVaultModal();
         closeDrawer();
       }
     });
 
-    // 小问号 ? 悬停即看 + 点击固定
-    document.body.addEventListener("mouseover", (e) => {
-      const tipBtn = e.target.closest("[data-tip]");
-      if (tipBtn && !pinnedTipBtn) {
-        showQTipPopover(tipBtn, false);
-      } else if (e.target.closest("#qtip-popover")) {
-        clearTimeout(hoverHideTimer);
-      }
-    });
-
-    document.body.addEventListener("mouseout", (e) => {
-      const leavingTip = e.target.closest("[data-tip]") || e.target.closest("#qtip-popover");
-      if (leavingTip && !pinnedTipBtn) {
-        hoverHideTimer = setTimeout(hideQTipPopover, 180);
-      }
-    });
+    const qtipBd = document.getElementById("qtip-backdrop");
+    if (qtipBd) qtipBd.addEventListener("click", hideQTipPopover);
+    window.addEventListener("scroll", closeAllKebabMenus, true);
 
     document.addEventListener("click", (e) => {
       document.getElementById("quick-create-menu").classList.add("hidden");
-      document.getElementById("export-menu").classList.add("hidden");
+      const tm = document.getElementById("tools-menu");
+      if (tm) tm.classList.add("hidden");
+      if (!e.target.closest(".row-kebab-wrap")) {
+        closeAllKebabMenus();
+      }
       if (!e.target.closest("[data-tip]") && !e.target.closest("#qtip-popover")) {
         hideQTipPopover();
       }
     });
 
     document.body.addEventListener("click", async (e) => {
-      // 1. 优先拦截小问号点击（不冒泡触发卡片跳转或折叠）
+      // 1. 优先拦截小问号点击（点击滑出右侧 Help 抽屉，不再悬停乱闪）
       const tipBtn = e.target.closest("[data-tip]");
       if (tipBtn) {
         e.stopPropagation();
+        closeAllKebabMenus();
         if (pinnedTipBtn === tipBtn) hideQTipPopover();
-        else showQTipPopover(tipBtn, true);
+        else showQTipPopover(tipBtn);
         return;
+      }
+
+      // 1A. 行末 ⋯ 溢出菜单定位打开，及点击菜单项后自动收起菜单（不阻止后续代理执行）
+      const kebabBtn = e.target.closest("[data-row-kebab]");
+      if (kebabBtn) {
+        e.stopPropagation();
+        const wrap = kebabBtn.closest(".row-kebab-wrap");
+        const menu = wrap && wrap.querySelector(".row-kebab-menu");
+        if (!menu) return;
+        const wasHidden = menu.classList.contains("hidden");
+        closeAllKebabMenus();
+        if (wasHidden) {
+          menu.classList.remove("hidden");
+          const rect = kebabBtn.getBoundingClientRect();
+          const menuW = Math.max(menu.offsetWidth || 180, 176);
+          const menuH = Math.min(menu.offsetHeight || 220, 320);
+          let left = rect.right - menuW;
+          if (left < 12) left = 12;
+          if (left + menuW > window.innerWidth - 12) left = window.innerWidth - menuW - 12;
+          let top = rect.bottom + 4;
+          if (top + menuH > window.innerHeight - 16) {
+            top = Math.max(12, rect.top - menuH - 4);
+          }
+          menu.style.left = `${left}px`;
+          menu.style.top = `${top}px`;
+        }
+        return;
+      }
+      if (e.target.closest(".row-kebab-menu")) {
+        closeAllKebabMenus();
       }
 
       if (e.target.closest("#qtip-popover")) return;
@@ -4575,14 +6143,15 @@
         return;
       }
 
-      // 2. 思维导图节点展开/折叠
+      // 2. 思维导图节点展开/折叠（原地刷新并锁定点击节点视角，禁止整页重绘导致横向回到起点）
       const mmToggle = e.target.closest("[data-mm-toggle]");
       if (mmToggle) {
         e.stopPropagation();
         const id = mmToggle.dataset.mmToggle;
-        if (state.mmExpanded.has(id)) state.mmExpanded.delete(id);
-        else state.mmExpanded.add(id);
-        renderCurrentView();
+        const isExpanding = !state.mmExpanded.has(id);
+        if (isExpanding) state.mmExpanded.add(id);
+        else state.mmExpanded.delete(id);
+        refreshMindMapInPlace({ anchorId: id, isExpanding });
         return;
       }
 
@@ -4599,14 +6168,14 @@
         } else if (p === "warn") {
           state.mmExpanded = collectWarnMmIds(tree);
         }
-        renderCurrentView();
+        refreshMindMapInPlace({ resetScrollLeft: p === "trunk" });
         return;
       }
 
       const homeModeBtn = e.target.closest("[data-home-mode]");
       if (homeModeBtn) {
         state.homeMode = homeModeBtn.dataset.homeMode;
-        renderCurrentView();
+        refreshMindMapInPlace({ resetScrollLeft: false });
         return;
       }
 
@@ -4636,6 +6205,9 @@
         }
         return;
       }
+
+      const quickCat = e.target.closest("[data-quick-catalog]");
+      if (quickCat) { e.stopPropagation(); openQuickStoreCatalogDrawer(quickCat.dataset.quickCatalog); return; }
 
       const detailPlat = e.target.closest("[data-detail-plat]");
       if (detailPlat) { openPlatDetailDrawer(detailPlat.dataset.detailPlat); return; }
@@ -4702,17 +6274,199 @@
       const aliRole = e.target.closest("[data-ali-role]");
       if (aliRole) { state.alipayRole = aliRole.dataset.aliRole; renderCurrentView(); return; }
 
+      const aliEnt = e.target.closest("[data-ali-ent]");
+      if (aliEnt) { state.alipayEnt = aliEnt.dataset.aliEnt; renderCurrentView(); return; }
+
       const platGrp = e.target.closest("[data-plat-grp]");
-      if (platGrp) { state.platGroupBy = platGrp.dataset.platGrp; renderCurrentView(); return; }
+      if (platGrp) {
+        state.platGroupBy = platGrp.dataset.platGrp;
+        if (platGrp.dataset.platRole) state.platRole = platGrp.dataset.platRole;
+        const pDim = getViewDim("platforms");
+        pDim.groupBy = state.platGroupBy === "entity" ? "by_entity" : "flat";
+        pDim.page = 1;
+        renderCurrentView();
+        return;
+      }
 
       const platR = e.target.closest("[data-plat-role]");
-      if (platR) { state.platRole = platR.dataset.platRole; renderCurrentView(); return; }
+      if (platR) { state.platRole = platR.dataset.platRole; getViewDim("platforms").page = 1; renderCurrentView(); return; }
+
+      const platCat = e.target.closest("[data-plat-cat]");
+      if (platCat) { state.platCat = platCat.dataset.platCat; getViewDim("platforms").page = 1; renderCurrentView(); return; }
 
       const netSub = e.target.closest("[data-net-sub]");
       if (netSub) { state.netSubTab = netSub.dataset.netSub; renderCurrentView(); return; }
 
+      const devTab = e.target.closest("[data-dev-tab]");
+      if (devTab) { state.devTab = devTab.dataset.devTab; renderCurrentView(); return; }
+
+      const simTab = e.target.closest("[data-sim-tab]");
+      if (simTab) { state.simTab = simTab.dataset.simTab; renderCurrentView(); return; }
+
+      const entTab = e.target.closest("[data-ent-tab]");
+      if (entTab) { state.entTab = entTab.dataset.entTab; renderCurrentView(); return; }
+
+      const vaultTab = e.target.closest("[data-vault-tab]");
+      if (vaultTab) { state.vaultTab = vaultTab.dataset.vaultTab; renderCurrentView(); return; }
+
       const drillBtn = e.target.closest("[data-drill]");
       if (drillBtn) { runGuardrailDrill(drillBtn.dataset.drill); return; }
+
+      // 6. 统一多维透视、筛选、重置与分页控制
+      const dimModeBtn = e.target.closest("[data-dim-viewmode]");
+      if (dimModeBtn) {
+        const d = getViewDim(dimModeBtn.dataset.dimKey);
+        d.viewMode = dimModeBtn.dataset.dimViewmode === "table" ? "table" : "gallery";
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dimGrpBtn = e.target.closest("[data-dim-group]");
+      if (dimGrpBtn) {
+        const d = getViewDim(dimGrpBtn.dataset.dimKey);
+        d.groupBy = dimGrpBtn.dataset.dimGroup;
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dimChipBtn = e.target.closest("[data-dim-chip-val]");
+      if (dimChipBtn) {
+        const d = getViewDim(dimChipBtn.dataset.dimKey);
+        const field = dimChipBtn.dataset.dimChipField || "status";
+        d[field] = dimChipBtn.dataset.dimChipVal;
+        if (dimChipBtn.dataset.dimKey === "store_directory" && field === "status") {
+          d.extra = "ALL";
+        }
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dirMajorBtn = e.target.closest("[data-dir-major]");
+      if (dirMajorBtn) {
+        const d = getViewDim("store_directory", { groupBy: "by_category", pageSize: 12 });
+        d.status = dirMajorBtn.dataset.dirMajor || "ALL";
+        d.extra = "ALL";
+        d.store = "ALL";
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dirSubBtn = e.target.closest("[data-dir-subcat]");
+      if (dirSubBtn) {
+        const d = getViewDim("store_directory", { groupBy: "by_category", pageSize: 12 });
+        const cat = dirSubBtn.dataset.dirSubcat || "ALL";
+        if (d.extra === cat) {
+          d.extra = "ALL";
+          d.store = "ALL";
+        } else {
+          d.extra = cat;
+          d.status = dirSubBtn.dataset.dirSubmajor || "ALL";
+          d.store = "ALL";
+        }
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dirBrandBtn = e.target.closest("[data-dir-brand]");
+      if (dirBrandBtn) {
+        const d = getViewDim("store_directory", { groupBy: "by_category", pageSize: 12 });
+        const bid = dirBrandBtn.dataset.dirBrand || "ALL";
+        d.store = d.store === bid ? "ALL" : bid;
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dirEntBtn = e.target.closest("[data-dir-entity]");
+      if (dirEntBtn) {
+        const d = getViewDim("store_directory", { groupBy: "by_category" });
+        const eid = dirEntBtn.dataset.dirEntity || "ALL";
+        d.entity = d.entity === eid ? "ALL" : eid;
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dirPickBtn = e.target.closest("[data-dir-pick-item]");
+      if (dirPickBtn) {
+        const d = getViewDim("store_directory", { groupBy: "by_category" });
+        const tok = dirPickBtn.dataset.dirPickItem || "";
+        d.q = d.q === tok ? "" : tok;
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+
+      const dimResetBtn = e.target.closest("[data-dim-reset]");
+      if (dimResetBtn) {
+        resetViewDim(dimResetBtn.dataset.dimReset);
+        renderCurrentView();
+        return;
+      }
+
+      const dimPageBtn = e.target.closest("[data-dim-page]");
+      if (dimPageBtn && !dimPageBtn.disabled) {
+        const d = getViewDim(dimPageBtn.dataset.dimKey);
+        d.page = Math.max(1, Number(dimPageBtn.dataset.dimPage || 1));
+        renderCurrentView();
+        return;
+      }
+
+      const dimGrpAllBtn = e.target.closest("[data-dim-grp-all]");
+      if (dimGrpAllBtn) {
+        const vk = dimGrpAllBtn.dataset.dimKey;
+        const shouldOpen = dimGrpAllBtn.dataset.dimGrpAll === "open";
+        document.querySelectorAll(`.dim-group-card[data-dim-grp-card="${vk}"]`).forEach((det) => {
+          det.open = shouldOpen;
+        });
+        return;
+      }
+    });
+
+    document.body.addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-dim-select]");
+      if (sel) {
+        const d = getViewDim(sel.dataset.dimKey);
+        d[sel.dataset.dimSelect] = sel.value;
+        d.page = 1;
+        renderCurrentView();
+        return;
+      }
+      const pSel = e.target.closest("[data-dim-pagesize]");
+      if (pSel) {
+        const d = getViewDim(pSel.dataset.dimPagesize);
+        d.pageSize = Number(pSel.value || 15);
+        d.page = 1;
+        renderCurrentView();
+      }
+    });
+
+    document.body.addEventListener("toggle", (e) => {
+      const fold = e.target && e.target.matches && e.target.matches("[data-dir-fold]") ? e.target : null;
+      if (fold && fold.dataset.dirFold in dirFoldState) {
+        dirFoldState[fold.dataset.dirFold] = fold.open;
+      }
+    }, true);
+
+    document.body.addEventListener("input", (e) => {
+      const inp = e.target.closest("[data-dim-search]");
+      if (!inp) return;
+      const vk = inp.dataset.dimSearch;
+      const pos = inp.selectionStart ?? inp.value.length;
+      const d = getViewDim(vk);
+      d.q = inp.value;
+      d.page = 1;
+      renderCurrentView();
+      const restored = [...document.querySelectorAll("[data-dim-search]")].find((el) => el.dataset.dimSearch === vk);
+      if (restored) {
+        restored.focus();
+        try { restored.setSelectionRange(pos, pos); } catch (_) {}
+      }
     });
   }
 
@@ -4726,6 +6480,14 @@
     matchLP,
     matchSearch,
     renderFoldCard,
+    renderRowActions,
+    renderTriageBar,
+    roleBadge,
+    majorBadgeHtml,
+    settlementBadge,
+    proxyCountdownBadge,
+    simCategoryBadge,
+    renderVaultSecretRowActions,
     toast,
     apiCall,
     copyTextSafe,
@@ -4736,6 +6498,14 @@
     closeDrawer,
     isVaultUnlocked,
     openVaultUnlockModal,
+    plainForViewer,
+    getTipDict: () => TIP_DICT,
+    getViewDim,
+    resetViewDim,
+    buildLedgerLinkIndex,
+    dimMatchSearch,
+    renderLedgerDimBar,
+    renderGroupedOrPagedRows,
   };
 
   bindEvents();
@@ -4748,6 +6518,9 @@
   }
   if (window.LedgerHealth) {
     window.LedgerHealth.bindHealthEvents();
+  }
+  if (window.LedgerTutorials) {
+    window.LedgerTutorials.bindTutorialLedgerEvents();
   }
   reloadData();
 })();

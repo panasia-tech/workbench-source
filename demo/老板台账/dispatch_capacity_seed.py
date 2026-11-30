@@ -36,20 +36,59 @@ CREATE TABLE IF NOT EXISTS shop_dispatch_capacity_policies (
 
 DEFAULT_POLICIES: list[dict[str, Any]] = [
     {
-        'id': f'dcp-grp-{key.lower()}',
-        'group_code': f'GRP-{key}',
-        'group_name': f'演示派单组 {key}',
-        'bound_shops': [f'演示店铺 {key}'],
-        'bound_shop_keys': [f'demo_shop_{key.lower()}'],
-        'soft_balance_cap_yuan': 80000,
-        'hard_pause_cap_yuan': 100000,
-        'current_month_used_yuan': amount,
-        'overflow_mode': 'pause_new_listings',
-        'enabled': 1,
-        'notes': '合成派单占用示例',
-    }
-    for key, amount in [('A', 85000), ('B', 55000), ('C', 45000), ('D', 110000)]
+        "id": "dcp-grp-a",
+        "group_code": "GRP-A",
+        "group_name": "派单均衡组 A · 数码主力组",
+        "bound_shops": ["果果数码", "小满优选"],
+        "bound_shop_keys": ["guoguo", "xiaoman"],
+        "soft_balance_cap_yuan": 80000,
+        "hard_pause_cap_yuan": 100000,
+        "current_month_used_yuan": 84600,
+        "overflow_mode": "pause_new_listings",
+        "enabled": 1,
+        "notes": "一次性后台预设：达到均衡提醒线后自动引导优先分配空闲店铺",
+    },
+    {
+        "id": "dcp-grp-b",
+        "group_code": "GRP-B",
+        "group_name": "派单均衡组 B · 电竞硬件组",
+        "bound_shops": ["周周二手", "泛亚电竞严选"],
+        "bound_shop_keys": ["zhouzhou", "fanya_esport"],
+        "soft_balance_cap_yuan": 80000,
+        "hard_pause_cap_yuan": 100000,
+        "current_month_used_yuan": 61500,
+        "overflow_mode": "pause_new_listings",
+        "enabled": 1,
+        "notes": "一次性后台预设：组内店铺正常排期接单",
+    },
+    {
+        "id": "dcp-grp-c",
+        "group_code": "GRP-C",
+        "group_name": "派单均衡组 C · 区域仓配组",
+        "bound_shops": ["杭城数码仓", "周北办公外设"],
+        "bound_shop_keys": ["hangcheng", "zhoubei_per"],
+        "soft_balance_cap_yuan": 80000,
+        "hard_pause_cap_yuan": 100000,
+        "current_month_used_yuan": 49200,
+        "overflow_mode": "pause_new_listings",
+        "enabled": 1,
+        "notes": "一次性后台预设：组内店铺空闲度充裕",
+    },
+    {
+        "id": "dcp-grp-d",
+        "group_code": "GRP-D",
+        "group_name": "派单均衡组 D · 卡券服务组",
+        "bound_shops": ["小满卡券严选", "（卡券号，演示）"],
+        "bound_shop_keys": ["xy_xm", "voucher_demo"],
+        "soft_balance_cap_yuan": 80000,
+        "hard_pause_cap_yuan": 100000,
+        "current_month_used_yuan": 101200,
+        "overflow_mode": "pause_new_listings",
+        "enabled": 1,
+        "notes": "一次性后台预设：已达月度排期上限，新商品自动分配至空闲组",
+    },
 ]
+
 
 def compute_dispatch_state(row: dict[str, Any]) -> dict[str, Any]:
     enabled = bool(int(row.get("enabled", 1) or 0))
