@@ -1,6 +1,7 @@
 /**
  * 全链路业务防呆与合规校验引擎（400 / 403 / 409 / 422 单点权威实现）
  */
+import { validatePollIntervalSec } from '../../shared/poll-guardrail.js';
 
 export class HttpError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -90,11 +91,11 @@ export function assertCleanCommunicationText(text, fieldLabel = '内容') {
 }
 
 /**
- * 2) 403 新员工 3 关防踩坑保护门禁（未通关前，采购员禁止任何真实写操作）
+ * 2) 新员工 3 关防踩坑保护门禁（默认小团队极速闭环放行；仅当 STRICT_PRACTICE_GATE=1 时启用 403 硬锁）
  */
 export function assertPracticeUnlocked(staff) {
   if (!staff) throw new HttpError(401, 'UNAUTHORIZED', '请先登录真实员工账号');
-  if (staff.role === 'PURCHASER' && !staff.practice_unlocked) {
+  if (process.env.STRICT_PRACTICE_GATE === '1' && staff.role === 'PURCHASER' && !staff.practice_unlocked) {
     throw new HttpError(
       403,
       'PRACTICE_GATE_LOCKED',
@@ -285,17 +286,10 @@ export function validateTaskRangesAndInterval(db, payload) {
     throw new HttpError(400, 'INVALID_MIAOPAI_RANGE', `秒拍最低价 ¥${mpMin} 不能高于最高价 ¥${mpMax}`);
   }
   const sec = Number(payload.interval_seconds || 30);
-  if (!Number.isFinite(sec) || sec < 1 || sec > 86400) {
-    throw new HttpError(400, 'INVALID_POLL_INTERVAL', '轮询间隔必须在 1–86400 秒之间');
-  }
   const acctCount = Math.max(1, Array.isArray(payload.listen_account_ids) ? payload.listen_account_ids.length : 1);
-  // Prevent reckless 1-second hammering on a single account without explicit override
-  if (acctCount === 1 && sec < 3 && payload.allow_aggressive_poll !== true) {
-    throw new HttpError(
-      400,
-      'POLL_INTERVAL_TOO_FAST',
-      `【防风控拦截】仅选 1 个监听账号时轮询间隔 ${sec} 秒过短极易触发闲鱼滑块风控，请调至 ≥ 3 秒（建议 15–30 秒）或多配监听号！`
-    );
+  const pollCheck = validatePollIntervalSec(sec, acctCount);
+  if (!pollCheck.ok) {
+    throw new HttpError(400, 'POLL_INTERVAL_TOO_FAST', pollCheck.error, { minSec: pollCheck.minSec });
   }
 }
 

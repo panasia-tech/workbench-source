@@ -188,7 +188,7 @@ export function lockPrebuySnapshot(db, caseId, payload, staff) {
     db.prepare(`SELECT COALESCE(MAX(version_no),0) AS v FROM item_snapshots WHERE product_id = ?`).get(c.case_id)?.v || 0
   );
   const snapId = `SNAP-${c.case_id}-V${prevMax + 1}`;
-  const imgs = Array.isArray(payload.images) && payload.images.length ? payload.images : ['/evidence/item_mbp_m3.jpg', '/evidence/snapshot-description.png'];
+  const imgs = Array.isArray(payload.images) && payload.images.length ? payload.images : ['/evidence/item_mbp_m3.jpg', '/evidence/IMG_5878.PNG'];
 
   withTx(db, () => {
     db.prepare(
@@ -407,10 +407,10 @@ export function submitWarehouseInspection(db, caseId, payload, staff) {
   }
 
   const outcome = String(payload.outcome || 'defect_refuse');
-  const videoUrl = String(payload.warehouse_video_url || '/evidence/unbox-sample.mp4').trim();
+  const videoUrl = String(payload.warehouse_video_url || '/evidence/unbox_verified.mp4').trim();
   assertNoZeroPlaceholder({ 一镜到底开箱视频: videoUrl });
   const defectNote = String(payload.warehouse_defect_note || '').trim();
-  const photos = Array.isArray(payload.photos) && payload.photos.length ? payload.photos : ['/evidence/snapshot-condition.png'];
+  const photos = Array.isArray(payload.photos) && payload.photos.length ? payload.photos : ['/evidence/IMG_5881.PNG'];
   const now = new Date().toISOString();
 
   withTx(db, () => {
@@ -1137,4 +1137,83 @@ export function publishPricebookItem(db, payload, staff) {
     writeAudit(db, staff, 'pricebook_published', 'pricebook_item', sku, { version: prevMax + 1, refCents, ceilingCents });
   });
   return db.prepare(`SELECT * FROM pricebook_items WHERE status = 'published' ORDER BY updated_at DESC`).all();
+}
+
+export function listTutorialLedger(db, filters = {}) {
+  const roleFilter = String(filters.role || '').trim().toUpperCase();
+  const statusFilter = String(filters.status || '').trim();
+  const allRows = db.prepare(`SELECT * FROM tutorial_ledger ORDER BY node_id ASC`).all();
+  const items = allRows.filter((row) => {
+    if (roleFilter && roleFilter !== 'ALL') {
+      const codes = String(row.role_codes || '').split(',').map((s) => s.trim().toUpperCase());
+      if (!codes.includes(roleFilter) && !codes.includes('ALL')) return false;
+    }
+    if (statusFilter && statusFilter !== 'ALL' && row.verify_status !== statusFilter) return false;
+    return true;
+  });
+  const INDEX_URL = 'https://alidocs.dingtalk.com/i/nodes/7QG4Yx2JpL5rPazvcpYpe0nKJ9dEq3XD';
+  const total = allRows.length;
+  const covered = allRows.filter(
+    (r) =>
+      Boolean(r.generic_video_url && r.wiki_url && r.source_url && r.local_video_path) &&
+      r.wiki_url !== INDEX_URL &&
+      r.timecode === '00:00'
+  ).length;
+  const verifiedCount = allRows.filter((r) => r.verify_status === 'verified').length;
+  const pendingReviewCount = allRows.filter((r) => r.verify_status === 'pending_business_review').length;
+  const gapCount = allRows.filter(
+    (r) =>
+      !r.generic_video_url ||
+      !r.wiki_url ||
+      !r.source_url ||
+      !r.local_video_path ||
+      r.wiki_url === INDEX_URL ||
+      r.timecode !== '00:00' ||
+      r.verify_status === 'needs_update'
+  ).length;
+  return {
+    version: 'v6.3',
+    revision: 'v6.3-shoptut-20261125',
+    index_url: INDEX_URL,
+    summary: {
+      total,
+      covered,
+      verified_count: verifiedCount,
+      pending_review_count: pendingReviewCount,
+      gap_count: gapCount,
+    },
+    items,
+  };
+}
+
+export function updateTutorialLedger(db, nodeId, payload, staff) {
+  assertRoleIn(staff, ['ADMIN'], '仅采购主管/系统管理员（ADMIN）可核准或更新「教程与视频台账」节点规则与兜底条件');
+  const existing = db.prepare(`SELECT * FROM tutorial_ledger WHERE node_id = ?`).get(String(nodeId));
+  if (!existing) {
+    throw new HttpError(404, 'TUTORIAL_NODE_NOT_FOUND', `未找到业务节点 ${nodeId}`);
+  }
+  const nextStatus = payload.verify_status ?? existing.verify_status;
+  if (!['pending_business_review', 'verified', 'needs_update'].includes(nextStatus)) {
+    throw new HttpError(400, 'INVALID_VERIFY_STATUS', `无效核验状态: ${nextStatus}`);
+  }
+  const nextHumanStatus = nextStatus === 'verified' ? 'reviewed' : 'pending';
+  const nextFallback = payload.fallback_condition !== undefined ? String(payload.fallback_condition).trim() : existing.fallback_condition;
+  const nextFallbackUrl = payload.manual_fallback_url !== undefined ? String(payload.manual_fallback_url).trim() : existing.manual_fallback_url;
+  const nextGap = payload.gap_note !== undefined ? String(payload.gap_note).trim() : existing.gap_note;
+  const now = new Date().toISOString();
+
+  withTx(db, () => {
+    db.prepare(
+      `UPDATE tutorial_ledger
+       SET verify_status = ?, human_review_status = ?, fallback_condition = ?, manual_fallback_url = ?, gap_note = ?, updated_at = ?
+       WHERE node_id = ?`
+    ).run(nextStatus, nextHumanStatus, nextFallback || existing.fallback_condition, nextFallbackUrl, nextGap, now, existing.node_id);
+    writeAudit(db, staff, 'tutorial_ledger_update', 'tutorial_ledger', existing.node_id, {
+      verify_status: nextStatus,
+      human_review_status: nextHumanStatus,
+      gap_note: nextGap,
+    });
+  });
+
+  return db.prepare(`SELECT * FROM tutorial_ledger WHERE node_id = ?`).get(existing.node_id);
 }

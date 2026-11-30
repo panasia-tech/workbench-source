@@ -1,23 +1,50 @@
 {
   "name": "panasia-procurement-monitor-fullstack",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
-  "description": "泛亚采购工作台 × 闲鱼监控助手 v6.0 本地演示",
+  "description": "泛亚采购工作台 × 咸鱼外卖助手 v4.1.11 全栈融合正式版",
+  "main": "electron/main.js",
   "scripts": {
+    "dev": "concurrently -k -s first \"npm:dev:renderer\" \"npm:dev:electron\"",
+    "dev:renderer": "vite --port 5173 --strictPort",
+    "dev:electron": "wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
+    "build": "vite build",
+    "build:web": "vite build",
     "start": "node server/index.js",
-    "build": "vite build web --outDir ../dist --emptyOutDir",
-    "build:web": "npm run build",
+    "start:electron": "electron .",
     "test": "node tests/fullstack_e2e_verify.mjs"
   },
   "dependencies": {
-    "vue": "3.5.45"
+    "@electron/asar": "^3.4.1",
+    "@zxzinn/vue-waterfall": "^0.3.0",
+    "axios": "^1.13.2",
+    "cors": "^2.8.6",
+    "crypto-js": "^4.2.0",
+    "dayjs": "^1.11.19",
+    "dotenv": "^17.2.3",
+    "express": "^4.22.3",
+    "gsap": "^3.12.5",
+    "jsdom": "^30.0.1",
+    "markdown-it": "^14.1.0",
+    "naive-ui": "^2.39.0",
+    "pinia": "^3.0.4",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.1",
+    "sortablejs": "^1.15.7",
+    "swiper": "^11.2.10",
+    "systeminformation": "^5.27.11",
+    "uuid": "^13.0.0",
+    "vue": "^3.5.24",
+    "vue-router": "^4.6.3",
+    "ws": "^8.20.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "5.2.4",
-    "vite": "5.4.21"
-  },
-  "engines": {
-    "node": ">=24"
+    "@vitejs/plugin-vue": "^5.2.4",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "vite": "^6.3.5",
+    "wait-on": "^8.0.3"
   }
 }

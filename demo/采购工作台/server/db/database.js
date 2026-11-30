@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { seedInitialData } from './seed.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 4;
 
 const MIGRATIONS = [
   {
@@ -503,6 +503,44 @@ const MIGRATIONS = [
         detail TEXT NOT NULL DEFAULT '',
         updated_at TEXT NOT NULL
       );
+    `,
+  },
+  {
+    version: 3,
+    name: 'add_native_tutorial_ledger',
+    sql: `
+      CREATE TABLE IF NOT EXISTS tutorial_ledger (
+        node_id TEXT PRIMARY KEY,
+        node_name TEXT NOT NULL,
+        business_stage TEXT NOT NULL,
+        target_role TEXT NOT NULL,
+        role_codes TEXT NOT NULL DEFAULT 'ALL',
+        owner_name TEXT NOT NULL,
+        version TEXT NOT NULL,
+        generic_video_url TEXT NOT NULL,
+        timecode TEXT NOT NULL,
+        start_sec REAL NOT NULL DEFAULT 0,
+        wiki_url TEXT NOT NULL,
+        h5_url TEXT NOT NULL,
+        pdf_url TEXT NOT NULL,
+        codex_skill TEXT NOT NULL,
+        codex_prompt_hint TEXT NOT NULL,
+        manual_fallback_url TEXT NOT NULL DEFAULT '',
+        fallback_condition TEXT NOT NULL,
+        verify_status TEXT NOT NULL CHECK (verify_status IN ('pending_business_review','verified','needs_update')),
+        gap_note TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
+  {
+    version: 4,
+    name: 'add_independent_tutorial_fields_v62',
+    sql: `
+      ALTER TABLE tutorial_ledger ADD COLUMN local_video_path TEXT NOT NULL DEFAULT '';
+      ALTER TABLE tutorial_ledger ADD COLUMN source_url TEXT NOT NULL DEFAULT '';
+      ALTER TABLE tutorial_ledger ADD COLUMN revision TEXT NOT NULL DEFAULT 'v6.2-tut-20261124';
+      ALTER TABLE tutorial_ledger ADD COLUMN human_review_status TEXT NOT NULL DEFAULT 'pending';
     `,
   },
 ];

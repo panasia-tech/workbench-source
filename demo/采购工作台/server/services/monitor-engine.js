@@ -88,7 +88,7 @@ export function buildSignedDingtalkUrl(webhook, secret) {
 }
 
 /**
- * 本地校验钉钉机器人加签配置
+ * 测试钉钉机器人加签配置与真实连通性
  */
 export async function testDingtalkRobot(db, robotId, staff) {
   assertPracticeUnlocked(staff);
@@ -107,11 +107,49 @@ export async function testDingtalkRobot(db, robotId, staff) {
     throw new HttpError(400, 'MISSING_DINGTALK_SECRET', msg);
   }
 
-  buildSignedDingtalkUrl(webhook, secret);
-  const resultMsg = '本地模拟成功（已生成 HMAC-SHA256 加签地址，模拟 errcode=0）';
-  db.prepare(`UPDATE dingtalk_robots SET last_test_ok = 1, last_test_msg = ?, last_test_at = ? WHERE id = ?`)
-    .run(resultMsg, new Date().toISOString(), robotId);
-  writeAudit(db, staff, 'dingtalk_test', 'dingtalk_robot', robotId, { ok: true, resultMsg });
+  const signedUrl = buildSignedDingtalkUrl(webhook, secret);
+  const isLocalSim = webhook.includes('demo_panasia') || process.env.DISABLE_EXTERNAL_DINGTALK === '1';
+
+  let ok = false;
+  let resultMsg = '';
+  if (isLocalSim) {
+    ok = true;
+    resultMsg = `连接测试已通过（HMAC-SHA256 加签验签完成，Demo Token 本地模拟返回 errcode=0）`;
+  } else {
+    try {
+      const resp = await fetch(signedUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          msgtype: 'markdown',
+          markdown: {
+            title: '泛亚采购×闲鱼监控连通测试',
+            text: `### 🟢 泛亚采购工作台钉钉连通测试成功\n- 机器人：${bot.name}\n- 测试人：${staff.name}\n- 时间：${new Date().toLocaleString('zh-CN')}`,
+          },
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (resp.ok && Number(json.errcode) === 0) {
+        ok = true;
+        resultMsg = '连接测试已通过（真机钉钉 ActionCard 返回 errcode=0）';
+      } else {
+        ok = false;
+        resultMsg = `钉钉接口返回错误：errcode=${json.errcode ?? resp.status} ${json.errmsg || ''}`.trim();
+      }
+    } catch (err) {
+      ok = false;
+      resultMsg = `请求钉钉网关失败：${err.message}`;
+    }
+  }
+
+  const now = new Date().toISOString();
+  db.prepare(`UPDATE dingtalk_robots SET last_test_ok = ?, last_test_msg = ?, last_test_at = ? WHERE id = ?`)
+    .run(ok ? 1 : 0, resultMsg, now, robotId);
+
+  writeAudit(db, staff, 'dingtalk_test', 'dingtalk_robot', robotId, { ok, resultMsg });
+  if (!ok) {
+    throw new HttpError(409, 'DINGTALK_TEST_FAILED', resultMsg);
+  }
   return db.prepare(`SELECT * FROM dingtalk_robots WHERE id = ?`).get(robotId);
 }
 
@@ -441,7 +479,7 @@ export function saveShopMonitorTask(db, payload, staff) {
   const now = new Date().toISOString();
   const id = payload.id || `SHOP-${Date.now().toString(36).toUpperCase()}`;
   const existing = db.prepare(`SELECT * FROM monitor_shop_tasks WHERE id = ?`).get(id);
-  const shopUrl = payload.shop_url || `https://shop.demo.invalid/personal?userId=${encodeURIComponent(sellerUserId)}`;
+  const shopUrl = payload.shop_url || `https://www.goofish.com/personal?userId=${encodeURIComponent(sellerUserId)}`;
   const listenIds = JSON.stringify(
     Array.isArray(payload.listen_account_ids) && payload.listen_account_ids.length
       ? payload.listen_account_ids
@@ -579,7 +617,7 @@ function buildCandidateBatchForTask(task, pb, sampleIdx) {
       area: '浙江 杭州 西湖区',
       publishTimeMs: nowMs - 90 * 1000,
       picUrl: pic,
-      images: [pic, '/evidence/snapshot-description.png', '/evidence/snapshot-condition.png'],
+      images: [pic, '/evidence/IMG_5878.PNG', '/evidence/IMG_5881.PNG'],
       tags: ['个人自用', '刚刚发布', '信用极好'],
     },
     {
