@@ -2394,10 +2394,13 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     if col_int in body and body[col_int] is not None:
                         fields.append(f"{col_int} = ?")
                         vals.append(int(body[col_int]))
-                for json_col, body_k in (("prereqs_json", "prereqs"), ("fast_steps_json", "fast_steps"), ("sources_json", "sources")):
+                for json_col, body_k in (("prereqs_json", "prereqs"), ("fast_steps_json", "fast_steps"), ("sources_json", "sources"), ("visual_steps_json", "visual_steps")):
                     if body_k in body and isinstance(body[body_k], list):
                         fields.append(f"{json_col} = ?")
                         vals.append(json.dumps(body[body_k], ensure_ascii=False))
+                if "side_hustle" in body and isinstance(body["side_hustle"], dict):
+                    fields.append("side_hustle_json = ?")
+                    vals.append(json.dumps(body["side_hustle"], ensure_ascii=False))
                 if fields:
                     fields.append("updated_at = datetime('now','localtime')")
                     vals.append(pkey)

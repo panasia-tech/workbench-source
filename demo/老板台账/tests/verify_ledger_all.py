@@ -1282,6 +1282,28 @@ def main() -> None:
             assert len(g_p.get("sources", [])) >= 3, f"{k_p} missing multi-source reviews"
             assert len(g_p.get("prereqs", [])) >= 3, f"{k_p} missing prereqs"
             assert len(g_p.get("fast_steps", [])) == 5, f"{k_p} must be <=5 fast steps"
+            hero_rel = (g_p.get("hero_image") or "").lstrip("/")
+            assert hero_rel.endswith(".webp"), f"{k_p} hero_image must be webp: {hero_rel}"
+            hero_abs = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", hero_rel)
+            assert os.path.isfile(hero_abs) and os.path.getsize(hero_abs) > 5000, f"{k_p} hero_image missing/tiny: {hero_abs}"
+            sh = g_p.get("side_hustle") or {}
+            assert sh.get("has_feature") in ("full", "partial", "affiliate_only", "none"), f"{k_p} invalid side_hustle.has_feature: {sh}"
+            assert sh.get("feature_name") and sh.get("entry_path") and sh.get("vs_formal_shop"), f"{k_p} incomplete side_hustle: {sh}"
+            vsteps = g_p.get("visual_steps") or []
+            assert len(vsteps) == 5, f"{k_p} visual_steps must have 5 steps, got {len(vsteps)}"
+            for vs in vsteps:
+                s_rel = (vs.get("screenshot") or "").lstrip("/")
+                s_abs = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", s_rel)
+                assert s_rel.endswith(".webp") and os.path.isfile(s_abs) and os.path.getsize(s_abs) > 5000, f"{k_p} step screenshot invalid: {s_abs}"
+                assert vs.get("click_target") and vs.get("hotspots") and vs.get("do_now") and vs.get("pitfall"), f"{k_p} step incomplete: {vs}"
+
+        xhs_sh_txt = json.dumps(guides["xiaohongshu"]["side_hustle"], ensure_ascii=False)
+        assert "出闲置" in xhs_sh_txt and "行家" in xhs_sh_txt, f"xiaohongshu side_hustle must mention 出闲置 and 行家: {xhs_sh_txt}"
+        xy_sh_txt = json.dumps(guides["xianyu"]["side_hustle"], ensure_ascii=False)
+        assert "闲鱼简历" in xy_sh_txt and "鱼小铺" in xy_sh_txt, f"xianyu side_hustle missing keywords: {xy_sh_txt}"
+        zz_sh_txt = json.dumps(guides["zhuanzhuan"]["side_hustle"], ensure_ascii=False)
+        assert "官方验" in zz_sh_txt, f"zhuanzhuan side_hustle must mention 官方验: {zz_sh_txt}"
+        assert guides["tmall"]["side_hustle"]["has_feature"] == "none", "tmall must have no personal side hustle"
         wx = guides["wechat_shop"]
         assert wx["individual_max_num"] == 5 and any("微信号" in x and "实名" in x for x in wx["prereqs"]), f"wechat_shop prereq check failed: {wx}"
 

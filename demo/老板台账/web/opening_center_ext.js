@@ -1,8 +1,16 @@
-/* 老板全量台账 · 开店中心（10大电商平台限额 · 多口径复核 · 微信等前置条件 · 个体户税收策略 · 5步极速任务） */
+/* 老板全量台账 · 开店中心（10大电商平台官网实景画廊 · 5步手把手看图开店弹窗 · 闲鱼式副业与小红书出闲置/行家 · 三主体限额） */
 (function () {
+  "use strict";
   const B = () => window.LedgerBridge;
 
-  let activeTab = "gallery"; // "gallery" | "matrix" | "prereqs" | "tasks"
+  let activeTab = "gallery"; // "gallery" | "matrix" | "tasks"
+  let modalEl = null;
+  let lightboxEl = null;
+  let modalState = {
+    platformKey: null,
+    mode: "steps", // "steps" | "side_hustle" | "quotas"
+    stepIdx: 0,
+  };
 
   const ENTITY_BADGE = {
     individual: `<span class="badge badge-green">⭐ 我司首选：个体工商户</span>`,
@@ -15,13 +23,27 @@
     llc: "有限公司（企业）",
   };
 
+  const SIDE_HUSTLE_TONE = {
+    full: { cls: "is-full", label: "可直接个人出闲置/接单（免执照）", icon: "🌱" },
+    partial: { cls: "is-partial", label: "部分支持官方验寄卖/自然人轻店", icon: "🧭" },
+    affiliate_only: { cls: "is-aff", label: "仅达人分佣带货（无 C2C 出闲置）", icon: "⚡" },
+    none: { cls: "is-none", label: "无个人副业入口（仅限有限公司品牌）", icon: "⛔" },
+  };
+
   function getOC() {
     const oc = (B().state.boot && B().state.boot.opening_center) || {};
     return {
       strategy: oc.entity_tax_strategy || "",
       guides: Array.isArray(oc.guides) ? oc.guides : [],
       tasks: Array.isArray(oc.tasks) ? oc.tasks : [],
-      summary: oc.summary || { platform_count: 10, individual_preferred_count: 9, llc_only_count: 1, active_tasks_count: 0 },
+      summary: oc.summary || {
+        platform_count: 10,
+        individual_preferred_count: 9,
+        llc_only_count: 1,
+        side_hustle_xianyu_like_count: 4,
+        side_hustle_affiliate_count: 5,
+        active_tasks_count: 0,
+      },
     };
   }
 
@@ -29,11 +51,78 @@
     const { getViewDim } = B();
     const dim = getViewDim("opening_center");
     return guides.filter((g) => {
+      const sh = g.side_hustle || {};
       if (dim.status === "individual" && g.preferred_entity !== "individual") return false;
       if (dim.status === "llc" && g.preferred_entity !== "llc") return false;
-      if (dim.status === "tightened" && !/收紧|关闭|限|1/.test(g.rule_change_alert || "")) return false;
-      const hay = [g.platform_name, g.platform_group, g.personal_quota, g.individual_quota, g.llc_quota, g.rule_change_alert, g.entity_strategy_note].join(" ");
+      if (dim.status === "side_hustle_full" && !["full", "partial"].includes(sh.has_feature)) return false;
+      if (dim.status === "side_hustle_aff" && sh.has_feature !== "affiliate_only") return false;
+      const hay = [
+        g.platform_name,
+        g.platform_group,
+        g.personal_quota,
+        g.individual_quota,
+        g.llc_quota,
+        sh.badge,
+        sh.feature_name,
+        ...(sh.entry_path || []),
+      ].join(" ");
       return !dim.q || hay.toLowerCase().includes(dim.q.trim().toLowerCase());
+    });
+  }
+
+  function closeLightbox() {
+    if (lightboxEl) {
+      lightboxEl.remove();
+      lightboxEl = null;
+    }
+  }
+
+  function closeWalkthroughModal() {
+    closeLightbox();
+    if (modalEl) {
+      modalEl.remove();
+      modalEl = null;
+    }
+    modalState.platformKey = null;
+  }
+
+  function hotspotPinHtml(h, large) {
+    const { esc } = B();
+    const x = Number(h.x ?? 50);
+    const y = Number(h.y ?? 50);
+    const alignRight = x > 64;
+    const alignTop = y > 76;
+    return `
+      <div class="oc-hotspot ${alignRight ? "lbl-left" : "lbl-right"} ${alignTop ? "lbl-above" : "lbl-below"} ${large ? "is-lg" : ""}"
+           style="left:${x}%;top:${y}%;">
+        <span class="oc-hs-ring"></span>
+        <span class="oc-hs-dot"></span>
+        <span class="oc-hs-lbl">${esc(h.label || "点击此处")}</span>
+      </div>
+    `;
+  }
+
+  function openImageLightbox(imgSrc, caption, hotspots) {
+    const { esc } = B();
+    closeLightbox();
+    lightboxEl = document.createElement("div");
+    lightboxEl.id = "oc-zoom-lightbox";
+    lightboxEl.className = "oc-lightbox-backdrop";
+    lightboxEl.innerHTML = `
+      <div class="oc-lightbox-box">
+        <div class="oc-lightbox-head">
+          <strong>🔍 ${esc(caption || "官网实景大图")}</strong>
+          <button type="button" class="btn btn-outline btn-xs" id="oc-lb-close">关闭 ✕</button>
+        </div>
+        <div class="oc-lightbox-stage">
+          <img src="${esc(imgSrc)}" alt="${esc(caption)}" />
+          ${(hotspots || []).map((h) => hotspotPinHtml(h, true)).join("")}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(lightboxEl);
+    lightboxEl.addEventListener("click", (e) => {
+      if (e.target === lightboxEl || e.target.closest("#oc-lb-close")) closeLightbox();
     });
   }
 
@@ -50,7 +139,7 @@
       <div id="oc-launch-err" class="form-error-box hidden"></div>
       <div class="panel-card" style="background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.28);margin-bottom:14px;">
         <div class="panel-body" style="font-size:12.5px;line-height:1.6;">
-          <strong>🏛 主体策略提醒：</strong>我司各平台优先用<strong>个体工商户</strong>（享小规模按季 30 万增值税起征点及个体经营所得优惠）；仅<strong>天猫</strong>强限有限公司（选个体会拦截），<strong>微信小店/抖店</strong>禁止无照个人入驻。
+          <strong>🏛 主体策略提醒：</strong>我司优先用<strong>个体工商户</strong>（享小规模按季 30 万起征点及个体经营所得优惠）；仅<strong>天猫</strong>强限有限公司（选个体会拦截），<strong>微信小店/抖店</strong>禁止无照个人。
         </div>
       </div>
       <form id="oc-launch-form" class="form-grid">
@@ -131,30 +220,146 @@
     };
   }
 
-  function openPlatformGuideDrawer(platformKey) {
-    const { esc, state, apiCall, toast, reloadData, openDrawer } = B();
-    const oc = getOC();
-    const g = oc.guides.find((x) => x.platform_key === platformKey);
-    if (!g) return;
-    const canEdit = state.viewerRole === "boss" || (state.viewerRole === "supervisor" && ["", "周安"].includes(state.viewerStaff));
+  function renderWalkthroughStepsBody(g, stepIdx) {
+    const { esc } = B();
+    const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+    const safeIdx = Math.max(0, Math.min(stepIdx, Math.max(0, steps.length - 1)));
+    const cur = steps[safeIdx] || {};
+    const imgSrc = cur.screenshot || g.hero_image || "/assets/opening_portals/wechat_shop_1.webp";
+    const isDirectWeb = cur.screenshot_kind !== "official_plus_path";
+    const displayUrl = (cur.portal_url || g.official_portal_url || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-    const html = `
-      <div class="oc-drawer-hero">
-        <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" class="oc-plat-logo-lg" />
-        <div style="flex:1;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:17px;">${esc(g.platform_name)}</strong>
-            <span class="badge badge-gray">${esc(g.platform_group)}</span>
-            ${ENTITY_BADGE[g.preferred_entity] || ""}
-          </div>
-          <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">
-            多口径最后复核：${esc(g.last_verified_at)} ·
-            ${g.official_portal_url ? `<a href="${esc(g.official_portal_url)}" target="_blank" rel="noopener noreferrer">官方入驻后台 ↗</a>` : ""}
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="oc-drawer-launch-btn">⚡ 发起开店</button>
+    return `
+      <div class="oc-wt-stepper">
+        ${steps.map((st, idx) => `
+          <button type="button" class="oc-wt-step-pill ${idx === safeIdx ? "is-active" : idx < safeIdx ? "is-done" : ""}" data-wt-step="${idx}">
+            <span class="oc-wt-snum">${idx + 1}</span>
+            <span class="oc-wt-sttl">${esc(st.short_title || `步骤${idx + 1}`)}</span>
+          </button>
+        `).join("")}
       </div>
 
+      <div class="oc-wt-stage">
+        <div class="oc-wt-canvas-col">
+          <div class="oc-browser-frame">
+            <div class="oc-browser-bar">
+              <span class="oc-browser-dots"><i></i><i></i><i></i></span>
+              <span class="oc-browser-url mono">${esc(displayUrl)}</span>
+              <span class="badge ${isDirectWeb ? "badge-green" : "badge-blue"}">${isDirectWeb ? "官网实景截图" : "官网 + 后台路径"}</span>
+              <button type="button" class="btn btn-outline btn-xs" id="oc-wt-zoom-btn">🔍 放大看图</button>
+            </div>
+            <div class="oc-shot-wrap" id="oc-wt-shot-trigger" title="点击放大看全图">
+              <img src="${esc(imgSrc)}" alt="${esc(g.platform_name)} 第${safeIdx + 1}步" class="oc-shot-img" />
+              ${(cur.hotspots || []).map((h) => hotspotPinHtml(h, false)).join("")}
+            </div>
+          </div>
+
+          <div class="oc-uipath-strip">
+            <span class="oc-uipath-lbl">点击路径</span>
+            ${(cur.ui_path || []).map((seg, i) => `
+              ${i > 0 ? `<span class="oc-uipath-arr">→</span>` : ""}
+              <span class="oc-uipath-chip">${esc(seg)}</span>
+            `).join("")}
+          </div>
+        </div>
+
+        <aside class="oc-wt-action-col">
+          <div class="oc-wt-action-head">
+            <span class="badge badge-blue">第 ${safeIdx + 1} / ${steps.length || 5} 步</span>
+            <h3>${esc(cur.short_title || "")}</h3>
+          </div>
+
+          <div class="oc-wt-click-box">
+            <div class="oc-wt-box-lbl">👉 点哪里</div>
+            <div class="oc-wt-click-txt">${esc(cur.click_target || "")}</div>
+          </div>
+
+          <div class="oc-wt-do-box">
+            <div class="oc-wt-box-lbl">✅ 顺手做这几件</div>
+            <ul class="oc-wt-do-list">
+              ${(cur.do_now || []).map((d) => `<li>${esc(d)}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="oc-wt-pitfall-box">
+            <strong>⚠️ 避坑：</strong>${esc(cur.pitfall || "")}
+          </div>
+
+          <div class="oc-wt-nav-foot">
+            <button type="button" class="btn btn-outline btn-sm" id="oc-wt-prev" ${safeIdx === 0 ? "disabled" : ""}>← 上一步</button>
+            ${safeIdx < steps.length - 1
+              ? `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-next">下一步（${safeIdx + 2}/${steps.length}）→</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-done-launch">⚡ 照图发起开店</button>`}
+          </div>
+        </aside>
+      </div>
+
+      <details class="oc-prereq-fold">
+        <summary>🧰 开店前顺手查一下前置准备（共 ${g.prereqs.length} 项）· 展开看明细 ▸</summary>
+        <ol class="oc-num-list" style="margin-top:10px;">
+          ${g.prereqs.map((p) => `<li>${esc(p)}</li>`).join("")}
+        </ol>
+      </details>
+    `;
+  }
+
+  function renderWalkthroughSideHustleBody(g) {
+    const { esc } = B();
+    const sh = g.side_hustle || {};
+    const tone = SIDE_HUSTLE_TONE[sh.has_feature] || SIDE_HUSTLE_TONE.none;
+    const tracks = Array.isArray(sh.tracks) ? sh.tracks : [];
+    const fallbackSteps = Array.isArray(sh.entry_path) ? sh.entry_path : [];
+
+    return `
+      <div class="oc-sh-verdict ${tone.cls}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px;font-weight:700;opacity:0.85;">像闲鱼那样的个人副业 / 轻售卖口径</div>
+            <strong style="font-size:17px;">${tone.icon} ${esc(sh.feature_name || g.platform_name)}</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge ${sh.license_needed ? "badge-red" : "badge-green"}">${sh.license_needed ? "须营业执照" : "免营业执照可做"}</span>
+            <span class="badge badge-gray">${esc(tone.label)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="oc-sh-tracks ${tracks.length >= 2 ? "cols-2" : "cols-1"}">
+        ${(tracks.length ? tracks : [{ title: sh.feature_name || "入口路径", tag: sh.badge || "", fee_note: sh.threshold || "", steps: fallbackSteps }]).map((tr) => `
+          <article class="oc-sh-track-card">
+            <div class="oc-sh-track-head">
+              <strong>${esc(tr.title)}</strong>
+              ${tr.tag ? `<span class="badge badge-blue">${esc(tr.tag)}</span>` : ""}
+            </div>
+            ${tr.fee_note ? `<div class="oc-sh-fee">${esc(tr.fee_note)}</div>` : ""}
+            <div class="oc-sh-steps">
+              ${(tr.steps || []).map((st, idx) => `
+                <div class="oc-sh-step-row">
+                  <span class="oc-sh-num">${idx + 1}</span>
+                  <span>${esc(st)}</span>
+                </div>
+              `).join("")}
+            </div>
+          </article>
+        `).join("")}
+      </div>
+
+      <div class="oc-sh-bottom-grid">
+        <div class="oc-sh-info-box">
+          <div class="oc-wt-box-lbl">📌 门槛与注意边界</div>
+          <p>${esc(sh.threshold || "-")}</p>
+        </div>
+        <div class="oc-sh-info-box is-pref">
+          <div class="oc-wt-box-lbl">🏛 何时切回「个体工商户正式店」</div>
+          <p>${esc(sh.vs_formal_shop || g.entity_strategy_note || "-")}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWalkthroughQuotasBody(g, canEdit) {
+    const { esc } = B();
+    return `
       <div class="oc-quota-3grid">
         <div class="oc-q-box">
           <div class="oc-q-lbl">个人身份（无执照）</div>
@@ -173,36 +378,18 @@
         </div>
       </div>
 
-      <div class="panel-card" style="border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.06);">
-        <div class="panel-head"><h3>⚠️ 近年口径变化对比（以前 vs 现在）</h3></div>
-        <div class="panel-body" style="font-size:12.5px;line-height:1.65;">
+      <details class="oc-prereq-fold" open>
+        <summary>⚠️ 近年口径变化（以前 vs 现在）与税优原因</summary>
+        <div style="margin-top:10px;font-size:13px;line-height:1.65;">
           <div><strong>最新警示：</strong>${esc(g.rule_change_alert)}</div>
           <div style="margin-top:6px;color:var(--ink-secondary);"><strong>以前 → 现在：</strong>${esc(g.rule_before_vs_now)}</div>
-          <div style="margin-top:6px;color:var(--ink-secondary);"><strong>我司主体选择理由：</strong>${esc(g.entity_strategy_note)}</div>
+          <div style="margin-top:6px;color:var(--ink-secondary);"><strong>我司主体理由：</strong>${esc(g.entity_strategy_note)}</div>
         </div>
-      </div>
+      </details>
 
-      <div class="panel-card">
-        <div class="panel-head"><h3>🧰 开店前必须做齐的前置准备 (${g.prereqs.length} 项)</h3></div>
-        <div class="panel-body">
-          <ol class="oc-num-list">
-            ${g.prereqs.map((p) => `<li>${esc(p)}</li>`).join("")}
-          </ol>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-head"><h3>⚡ 极速开店 5 步闭环（当天挂网开卖）</h3></div>
-        <div class="panel-body">
-          <ol class="oc-num-list">
-            ${g.fast_steps.map((st) => `<li>${esc(st)}</li>`).join("")}
-          </ol>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-head"><h3>🔎 多口径交叉复核来源 (${g.sources.length} 渠道)</h3></div>
-        <div class="panel-body oc-src-grid">
+      <details class="oc-prereq-fold">
+        <summary>🔎 多口径交叉复核来源（${g.sources.length} 渠道）· 点击展开 ▸</summary>
+        <div class="oc-src-grid" style="margin-top:10px;">
           ${g.sources.map((src) => `
             <div class="oc-src-item">
               <div class="oc-src-title">${esc(src.source)}</div>
@@ -210,43 +397,149 @@
             </div>
           `).join("")}
         </div>
-      </div>
+      </details>
 
       ${canEdit ? `
-      <details class="panel-card">
-        <summary style="padding:11px 16px;cursor:pointer;font-weight:700;">✏️ 主管/老板更新本平台限额与最新口径复核</summary>
-        <div class="panel-body">
-          <div class="form-grid">
-            <div class="form-field span-2">
-              <label>个体工商户可开数量说明</label>
-              <input id="oc-edit-ind" type="text" class="input-control" value="${esc(g.individual_quota)}" />
-            </div>
-            <div class="form-field span-2">
-              <label>有限公司可开数量说明</label>
-              <input id="oc-edit-llc" type="text" class="input-control" value="${esc(g.llc_quota)}" />
-            </div>
-            <div class="form-field span-2">
-              <label>最新口径变化警示</label>
-              <input id="oc-edit-alert" type="text" class="input-control" value="${esc(g.rule_change_alert)}" />
-            </div>
-            <div class="form-field">
-              <label>复核日期</label>
-              <input id="oc-edit-date" type="date" class="input-control" value="${esc(g.last_verified_at)}" />
-            </div>
-            <div class="form-field" style="display:flex;align-items:flex-end;">
-              <button type="button" class="btn btn-primary btn-sm" id="oc-edit-save">保存最新口径</button>
-            </div>
+      <details class="oc-prereq-fold">
+        <summary>✏️ 主管/老板更新本平台限额与最新口径复核 ▸</summary>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-field span-2">
+            <label>个体工商户可开数量说明</label>
+            <input id="oc-edit-ind" type="text" class="input-control" value="${esc(g.individual_quota)}" />
+          </div>
+          <div class="form-field span-2">
+            <label>有限公司可开数量说明</label>
+            <input id="oc-edit-llc" type="text" class="input-control" value="${esc(g.llc_quota)}" />
+          </div>
+          <div class="form-field span-2">
+            <label>最新口径变化警示</label>
+            <input id="oc-edit-alert" type="text" class="input-control" value="${esc(g.rule_change_alert)}" />
+          </div>
+          <div class="form-field">
+            <label>复核日期</label>
+            <input id="oc-edit-date" type="date" class="input-control" value="${esc(g.last_verified_at)}" />
+          </div>
+          <div class="form-field" style="display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-primary btn-sm" id="oc-edit-save">保存最新口径</button>
           </div>
         </div>
       </details>` : ""}
     `;
+  }
 
-    openDrawer(`${g.platform_name} · 开店全景手册`, `个人 / 个体工商户 / 有限公司限额与前置条件`, html, "", () => openPlatformGuideDrawer(platformKey));
+  function renderWalkthroughModalContent() {
+    if (!modalEl) return;
+    const { esc, state, apiCall, toast, reloadData } = B();
+    const oc = getOC();
+    const g = oc.guides.find((x) => x.platform_key === modalState.platformKey);
+    if (!g) {
+      closeWalkthroughModal();
+      return;
+    }
+    const canEdit = state.viewerRole === "boss" || (state.viewerRole === "supervisor" && ["", "周安"].includes(state.viewerStaff));
 
-    const btnLaunch = document.getElementById("oc-drawer-launch-btn");
-    if (btnLaunch) btnLaunch.onclick = () => openLaunchTaskDrawer(platformKey);
+    let bodyHtml = "";
+    if (modalState.mode === "side_hustle") {
+      bodyHtml = renderWalkthroughSideHustleBody(g);
+    } else if (modalState.mode === "quotas") {
+      bodyHtml = renderWalkthroughQuotasBody(g, canEdit);
+    } else {
+      bodyHtml = renderWalkthroughStepsBody(g, modalState.stepIdx);
+    }
 
-    const btnSave = document.getElementById("oc-edit-save");
+    modalEl.innerHTML = `
+      <div class="oc-wt-dialog" role="dialog" aria-modal="true" aria-label="${esc(g.platform_name)} 看图开店指导">
+        <header class="oc-wt-head">
+          <div class="oc-wt-head-left">
+            <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" class="oc-plat-logo" />
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <strong style="font-size:17px;">${esc(g.platform_name)}</strong>
+                ${ENTITY_BADGE[g.preferred_entity] || ""}
+              </div>
+              <div class="cell-sub">${esc(g.platform_group)} · 多口径复核 ${esc(g.last_verified_at)}</div>
+            </div>
+          </div>
+
+          <div class="oc-wt-tabs">
+            <button type="button" class="oc-wt-tab ${modalState.mode === "steps" ? "on" : ""}" data-wt-mode="steps">📸 手把手看图开店</button>
+            <button type="button" class="oc-wt-tab ${modalState.mode === "side_hustle" ? "on" : ""}" data-wt-mode="side_hustle">🌱 副业与轻交易</button>
+            <button type="button" class="oc-wt-tab ${modalState.mode === "quotas" ? "on" : ""}" data-wt-mode="quotas">📊 限额与口径</button>
+          </div>
+
+          <div class="oc-wt-head-right">
+            ${g.official_portal_url ? `<a class="btn btn-outline btn-xs" href="${esc(g.official_portal_url)}" target="_blank" rel="noopener noreferrer">🌐 官网 ↗</a>` : ""}
+            <button type="button" class="btn btn-primary btn-xs" id="oc-wt-launch-btn">⚡ 发起开店</button>
+            <button type="button" class="oc-wt-close" id="oc-wt-close-btn" title="关闭 (Esc)">✕</button>
+          </div>
+        </header>
+
+        <div class="oc-wt-body">
+          ${bodyHtml}
+        </div>
+      </div>
+    `;
+
+    modalEl.querySelector("#oc-wt-close-btn").onclick = closeWalkthroughModal;
+    modalEl.querySelector("#oc-wt-launch-btn").onclick = () => {
+      const pk = g.platform_key;
+      closeWalkthroughModal();
+      openLaunchTaskDrawer(pk);
+    };
+
+    modalEl.querySelectorAll("[data-wt-mode]").forEach((btn) => {
+      btn.onclick = () => {
+        modalState.mode = btn.dataset.wtMode || "steps";
+        renderWalkthroughModalContent();
+      };
+    });
+
+    modalEl.querySelectorAll("[data-wt-step]").forEach((btn) => {
+      btn.onclick = () => {
+        modalState.stepIdx = Number(btn.dataset.wtStep || 0);
+        renderWalkthroughModalContent();
+      };
+    });
+
+    const prevBtn = modalEl.querySelector("#oc-wt-prev");
+    if (prevBtn) {
+      prevBtn.onclick = () => {
+        if (modalState.stepIdx > 0) {
+          modalState.stepIdx -= 1;
+          renderWalkthroughModalContent();
+        }
+      };
+    }
+    const nextBtn = modalEl.querySelector("#oc-wt-next");
+    if (nextBtn) {
+      nextBtn.onclick = () => {
+        const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+        if (modalState.stepIdx < steps.length - 1) {
+          modalState.stepIdx += 1;
+          renderWalkthroughModalContent();
+        }
+      };
+    }
+    const doneBtn = modalEl.querySelector("#oc-wt-done-launch");
+    if (doneBtn) {
+      doneBtn.onclick = () => {
+        const pk = g.platform_key;
+        closeWalkthroughModal();
+        openLaunchTaskDrawer(pk);
+      };
+    }
+
+    const triggerZoom = () => {
+      const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+      const cur = steps[modalState.stepIdx] || {};
+      openImageLightbox(cur.screenshot || g.hero_image, `${g.platform_name} · ${cur.short_title || "官网截图"}`, cur.hotspots || []);
+    };
+    const shotTrigger = modalEl.querySelector("#oc-wt-shot-trigger");
+    const zoomBtn = modalEl.querySelector("#oc-wt-zoom-btn");
+    if (shotTrigger) shotTrigger.onclick = triggerZoom;
+    if (zoomBtn) zoomBtn.onclick = (ev) => { ev.stopPropagation(); triggerZoom(); };
+
+    const btnSave = modalEl.querySelector("#oc-edit-save");
     if (btnSave) {
       btnSave.onclick = async () => {
         try {
@@ -259,7 +552,7 @@
           });
           toast(`${g.platform_name} 最新口径已更新`, "success");
           await reloadData();
-          openPlatformGuideDrawer(g.platform_key);
+          renderWalkthroughModalContent();
         } catch (e) {
           toast(e.message, "error");
         }
@@ -267,41 +560,75 @@
     }
   }
 
+  function openPlatformWalkthroughModal(platformKey, mode = "steps", stepIdx = 0) {
+    modalState = {
+      platformKey,
+      mode: mode || "steps",
+      stepIdx: Number(stepIdx || 0),
+    };
+    if (!modalEl) {
+      modalEl = document.createElement("div");
+      modalEl.id = "oc-walkthrough-modal";
+      modalEl.className = "oc-wt-backdrop";
+      modalEl.addEventListener("click", (e) => {
+        if (e.target === modalEl) closeWalkthroughModal();
+      });
+      document.body.appendChild(modalEl);
+    }
+    renderWalkthroughModalContent();
+  }
+
   function renderCardsGrid(guides) {
     const { esc, renderRowActions } = B();
     return `
       <div class="oc-grid">
-        ${guides.map((g) => `
-          <article class="oc-card ${g.preferred_entity === "llc" ? "is-llc" : ""}">
-            <div class="oc-card-head" data-oc-open="${esc(g.platform_key)}">
-              <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" class="oc-plat-logo" loading="lazy" />
-              <div style="flex:1;min-width:0;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <strong class="oc-card-title">${esc(g.platform_name)}</strong>
-                  <span class="badge ${g.preferred_entity === "individual" ? "badge-green" : "badge-amber"}">${g.preferred_entity === "individual" ? "个体首选" : "仅限公司"}</span>
+        ${guides.map((g) => {
+          const sh = g.side_hustle || {};
+          const shTone = SIDE_HUSTLE_TONE[sh.has_feature] || SIDE_HUSTLE_TONE.none;
+          return `
+            <article class="oc-card ${g.preferred_entity === "llc" ? "is-llc" : ""}">
+              <div class="oc-card-cover" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">
+                <img src="${esc(g.hero_image || g.logo_file)}" alt="${esc(g.platform_name)} 官网实景" class="oc-cover-img" loading="lazy" />
+                <div class="oc-cover-scrim"></div>
+                <div class="oc-cover-top">
+                  <span class="oc-plat-badge">
+                    <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" />
+                    <strong>${esc(g.platform_name)}</strong>
+                  </span>
+                  <span class="badge ${g.preferred_entity === "individual" ? "badge-green" : "badge-amber"}">
+                    ${g.preferred_entity === "individual" ? "个体首选" : "仅限公司"}
+                  </span>
                 </div>
-                <div class="cell-sub">${esc(g.platform_group)} · 复核 ${esc(g.last_verified_at)}</div>
+                <div class="oc-cover-bottom">
+                  <span class="oc-sh-chip ${shTone.cls}" title="${esc(sh.feature_name || "")}">
+                    ${shTone.icon} ${esc(sh.badge || "看开店指南")}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div class="oc-quota-pills">
-              <div class="oc-qp"><span>个人</span><strong>${g.personal_max_num} 家</strong></div>
-              <div class="oc-qp is-main"><span>个体户★</span><strong>${g.individual_max_num} 家</strong></div>
-              <div class="oc-qp"><span>有限公司</span><strong>${g.llc_max_num} 家</strong></div>
-            </div>
-            <div class="oc-card-alert" title="${esc(g.rule_change_alert)}">⚠️ ${esc(g.rule_change_alert)}</div>
-            <div class="oc-card-prereq">前置要点：${esc((g.prereqs && g.prereqs[0]) || "-")}</div>
-            <div class="oc-card-foot">
-              <span class="cell-sub">${g.prereqs.length} 项前置 · ${g.fast_steps.length} 步开卖</span>
-              ${renderRowActions(
-                `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}">看规则与开店</button>`,
-                [
-                  `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 直接发起 5 步开店</button>`,
-                  g.official_portal_url ? `<a class="row-menu-link" href="${esc(g.official_portal_url)}" target="_blank" rel="noopener noreferrer">🌐 打开官方招商后台 ↗</a>` : "",
-                ]
-              )}
-            </div>
-          </article>
-        `).join("")}
+
+              <div class="oc-card-body">
+                <div class="oc-quota-pills">
+                  <div class="oc-qp"><span>个人</span><strong>${g.personal_max_num} 家</strong></div>
+                  <div class="oc-qp is-main"><span>个体户★</span><strong>${g.individual_max_num} 家</strong></div>
+                  <div class="oc-qp"><span>有限公司</span><strong>${g.llc_max_num} 家</strong></div>
+                </div>
+
+                <div class="oc-card-foot">
+                  <span class="cell-sub">📸 ${(g.visual_steps || []).length || 5} 步看图开店</span>
+                  ${renderRowActions(
+                    `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">看图开店</button>`,
+                    [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">🌱 看闲鱼式副业与入口</button>`,
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="quotas">📊 看三主体限额与口径</button>`,
+                      `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 直接发起 5 步开店</button>`,
+                      g.official_portal_url ? `<a class="row-menu-link" href="${esc(g.official_portal_url)}" target="_blank" rel="noopener noreferrer">🌐 直达官网 ↗</a>` : "",
+                    ]
+                  )}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("")}
       </div>
     `;
   }
@@ -310,86 +637,56 @@
     const { esc, renderRowActions } = B();
     return `
       <div class="panel-card"><div class="table-wrap">
-        <table class="ledger-table">
+        <table class="ledger-table oc-matrix-table">
           <thead>
             <tr>
               <th>平台</th>
-              <th>个人身份（无照）</th>
-              <th>个体工商户（我司主力）</th>
-              <th>有限公司（企业执照）</th>
-              <th>近年口径变化（以前 → 现在）</th>
-              <th>核心前置（含微信/号卡/家宽）</th>
+              <th>个人（无执照）</th>
+              <th>个体工商户★（我司主力）</th>
+              <th>有限公司（企业照）</th>
+              <th>闲鱼式副业 / 轻售卖入口</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            ${guides.map((g) => `
-              <tr>
-                <td>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" style="width:28px;height:28px;border-radius:7px;" />
-                    <div><strong>${esc(g.platform_name)}</strong><span class="cell-sub">${esc(g.platform_group)}</span></div>
-                  </div>
-                </td>
-                <td><span class="badge ${g.personal_max_num === 0 ? "badge-red" : "badge-gray"}">${g.personal_max_num} 家</span><span class="cell-sub">${esc(g.personal_quota)}</span></td>
-                <td><span class="badge ${g.individual_max_num === 0 ? "badge-red" : "badge-green"}">${g.individual_max_num} 家</span><span class="cell-sub">${esc(g.individual_quota)}</span></td>
-                <td><span class="badge badge-blue">${g.llc_max_num} 家</span><span class="cell-sub">${esc(g.llc_quota)}</span></td>
-                <td style="max-width:280px;font-size:12px;"><strong>${esc(g.rule_change_alert)}</strong><span class="cell-sub">${esc(g.rule_before_vs_now)}</span></td>
-                <td style="max-width:250px;font-size:12px;">${esc((g.prereqs && g.prereqs[0]) || "-")}</td>
-                <td>${renderRowActions(
-                  `<button type="button" class="btn btn-outline btn-xs" data-oc-open="${esc(g.platform_key)}">详情</button>`,
-                  [`<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 发起开店</button>`]
-                )}</td>
-              </tr>
-            `).join("")}
+            ${guides.map((g) => {
+              const sh = g.side_hustle || {};
+              const tone = SIDE_HUSTLE_TONE[sh.has_feature] || SIDE_HUSTLE_TONE.none;
+              return `
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" style="width:28px;height:28px;border-radius:7px;" />
+                      <div><strong>${esc(g.platform_name)}</strong><span class="cell-sub">${esc(g.platform_group)}</span></div>
+                    </div>
+                  </td>
+                  <td><span class="badge ${g.personal_max_num === 0 ? "badge-red" : "badge-gray"}">${g.personal_max_num} 家</span><span class="cell-sub">${esc(g.personal_quota)}</span></td>
+                  <td><span class="badge ${g.individual_max_num === 0 ? "badge-red" : "badge-green"}">${g.individual_max_num} 家</span><span class="cell-sub">${esc(g.individual_quota)}</span></td>
+                  <td><span class="badge badge-blue">${g.llc_max_num} 家</span><span class="cell-sub">${esc(g.llc_quota)}</span></td>
+                  <td style="max-width:260px;">
+                    <span class="oc-sh-chip ${tone.cls}" style="cursor:pointer;" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">${tone.icon} ${esc(sh.badge || "-")}</span>
+                    <span class="cell-sub">${esc(sh.feature_name || "")}</span>
+                  </td>
+                  <td>${renderRowActions(
+                    `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">看图开店</button>`,
+                    [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">🌱 看副业详情</button>`,
+                      `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 发起开店</button>`,
+                    ]
+                  )}</td>
+                </tr>
+              `;
+            }).join("")}
           </tbody>
         </table>
       </div></div>
     `;
   }
 
-  function renderPrereqsSpotlights(guides) {
-    const { esc } = B();
-    const wx = guides.find((x) => x.platform_key === "wechat_shop");
-    const pdd = guides.find((x) => x.platform_key === "pinduoduo");
-    const tb = guides.find((x) => x.platform_key === "taobao");
-    const jd = guides.find((x) => x.platform_key === "jd");
-    return `
-      <div class="oc-prereq-layout">
-        ${wx ? `
-        <div class="panel-card" style="border-color:rgba(7,193,96,0.35);">
-          <div class="panel-head">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${esc(wx.logo_file)}" alt="微信小店" style="width:30px;height:30px;border-radius:8px;" />
-              <h3>微信小店开店前必须完成的「注册微信前置 5 步」</h3>
-            </div>
-            <button type="button" class="btn btn-primary btn-xs" data-oc-launch="wechat_shop">⚡ 发起微信小店任务</button>
-          </div>
-          <div class="panel-body">
-            <p class="cell-sub" style="margin-bottom:10px;">${esc(wx.rule_change_alert)}</p>
-            <ol class="oc-num-list">
-              ${wx.prereqs.map((p) => `<li>${esc(p)}</li>`).join("")}
-            </ol>
-          </div>
-        </div>` : ""}
-
-        <div class="panel-card">
-          <div class="panel-head"><h3>🧭 三大最容易踩坑的限额口径对比（多平台实测复核）</h3></div>
-          <div class="panel-body oc-src-grid">
-            ${pdd ? `<div class="oc-src-item"><div class="oc-src-title">拼多多 · 个体户按身份证合并限 2 家</div><div class="oc-src-txt">${esc(pdd.individual_quota)}。${esc(pdd.rule_before_vs_now)}</div></div>` : ""}
-            ${tb ? `<div class="oc-src-item"><div class="oc-src-title">淘宝 · 从昔日5家收紧为「初始2家+L4解锁」</div><div class="oc-src-txt">个体最高 ${esc(tb.individual_max_num)} 家，公司最高 ${esc(tb.llc_max_num)} 家，初始均先批 2 家。</div></div>` : ""}
-            ${jd ? `<div class="oc-src-item"><div class="oc-src-title">京东京小店 · 默认1店，满6个月升3店</div><div class="oc-src-txt">${esc(jd.individual_quota)}。不可一入驻就连续批量建店。</div></div>` : ""}
-            <div class="oc-src-item"><div class="oc-src-title">全平台共通硬防线（家宽 + 号卡 + 主体）</div><div class="oc-src-txt">1 条静态家宽 IP = 只绑 1 个浏览器窗口（同窗可混开不同平台各1店）；手机卡「一主4副」只充主号；默认优先个体工商户享受税收优惠。</div></div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
   function renderTasksList(tasks) {
     const { esc } = B();
     if (!tasks.length) {
-      return `<div class="panel-card"><div class="panel-body">暂无多平台开店任务，点击右上角「+ 发起多平台开店」即可 5 步快速启动。</div></div>`;
+      return `<div class="panel-card"><div class="panel-body">暂无多平台开店任务，点击右上角「+ 发起多平台开店」即可 5 步看图开卖。</div></div>`;
     }
     return `
       <div class="oc-task-list">
@@ -405,7 +702,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="badge ${t.status === "completed" ? "badge-green" : "badge-blue"}">${t.status === "completed" ? "已开店开卖" : `进行中 ${t.steps_done_count}/${t.fast_steps.length} 步`}</span>
-                <button type="button" class="btn btn-outline btn-xs" data-oc-open="${esc(t.platform_key)}">看平台规则</button>
+                <button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(t.platform_key)}" data-oc-mode="steps">📸 看图手把手</button>
               </div>
             </div>
             <div class="panel-body oc-task-cols">
@@ -421,10 +718,13 @@
               <div>
                 <div class="oc-col-ttl">5 步极速开店 (${t.steps_done_count}/${t.fast_steps.length})</div>
                 ${t.fast_steps.map((lbl, idx) => `
-                  <label class="oc-check-row ${t.steps_done[idx] ? "is-done" : ""}">
-                    <input type="checkbox" ${t.steps_done[idx] ? "checked" : ""} data-oc-toggle="${esc(t.id)}" data-oc-kind="step" data-oc-idx="${idx}" />
-                    <span>${esc(lbl)}</span>
-                  </label>
+                  <div class="oc-task-step-wrap">
+                    <label class="oc-check-row ${t.steps_done[idx] ? "is-done" : ""}" style="flex:1;">
+                      <input type="checkbox" ${t.steps_done[idx] ? "checked" : ""} data-oc-toggle="${esc(t.id)}" data-oc-kind="step" data-oc-idx="${idx}" />
+                      <span>${idx + 1}. ${esc(lbl)}</span>
+                    </label>
+                    <button type="button" class="btn btn-outline btn-xs" data-oc-open="${esc(t.platform_key)}" data-oc-mode="steps" data-oc-step="${idx}">📸 看图</button>
+                  </div>
                 `).join("")}
               </div>
             </div>
@@ -443,8 +743,6 @@
     let bodyHtml = "";
     if (activeTab === "matrix") {
       bodyHtml = renderMatrixTable(guides);
-    } else if (activeTab === "prereqs") {
-      bodyHtml = renderPrereqsSpotlights(oc.guides);
     } else if (activeTab === "tasks") {
       bodyHtml = renderTasksList(oc.tasks);
     } else {
@@ -452,12 +750,13 @@
         ${renderLedgerDimBar("opening_center", {
           dim,
           supportsGallery: true,
-          searchPlaceholder: "搜平台名 / 前置 / 限额口径...",
+          searchPlaceholder: "搜平台 / 出闲置 / 行家 / 限额...",
           chips: [
             { value: "ALL", label: "全部平台", count: oc.guides.length },
             { value: "individual", label: "⭐ 首选个体户", count: oc.summary.individual_preferred_count, dot: "grn" },
+            { value: "side_hustle_full", label: "🌱 有出闲置/行家副业", count: oc.summary.side_hustle_xianyu_like_count, dot: "grn" },
+            { value: "side_hustle_aff", label: "⚡ 仅达人带货副业", count: oc.summary.side_hustle_affiliate_count, dot: "amb" },
             { value: "llc", label: "🏢 仅限有限公司", count: oc.summary.llc_only_count, dot: "amb" },
-            { value: "tightened", label: "⚠️ 口径收紧重点", count: oc.guides.filter((x) => /收紧|关闭|限|1/.test(x.rule_change_alert || "")).length, dot: "red" },
           ],
         })}
         ${renderGroupedOrPagedRows("opening_center", guides, {
@@ -472,24 +771,22 @@
       <header class="vi-head">
         <div class="vi-title-row">
           <h2>开店中心 ${qTip("opening_center_rules")}</h2>
-          <p class="vi-sub">覆盖淘宝 · 天猫 · 京东 · 拼多多 · 抖店 · 快手 · 小红书 · 转转 · 微信小店 · 闲鱼（多口径 2025–2026 实测复核）</p>
         </div>
         <div class="vi-actions">
           <button type="button" class="btn btn-primary btn-sm" data-oc-launch="wechat_shop">+ 发起多平台开店</button>
         </div>
       </header>
 
-      <details class="oc-strategy-bar" open>
-        <summary>🏛 主体首选策略：优先个体工商户（小规模按季30万起征点 + 经营所得优惠），有限公司仅在天猫等刚需启用</summary>
+      <details class="oc-strategy-pill">
+        <summary>🏛 主体策略：9/10 平台默认优先「个体工商户」（小规模按季30万起征点 + 税优），仅天猫强限有限公司 · 点击看依据 ▸</summary>
         <div class="oc-strategy-body">${esc(oc.strategy)}</div>
       </details>
 
       <nav class="vi-subnav">
         <div class="subnav-tabs">
           <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-oc-tab="gallery"><span>1. 10大平台画廊</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>2. 限额与口径变化总表</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "prereqs" ? "on" : ""}" data-oc-tab="prereqs"><span>3. 微信小店等前置专检</span><em>5项</em></button>
-          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>4. 进行中开店任务</span><em>${oc.tasks.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>2. 限额与副业总表</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>3. 开店任务进度</span><em>${oc.tasks.length}</em></button>
         </div>
       </nav>
 
@@ -512,8 +809,19 @@
       }
       const openBtn = e.target.closest("[data-oc-open]");
       if (openBtn) {
-        openPlatformGuideDrawer(openBtn.dataset.ocOpen);
+        openPlatformWalkthroughModal(
+          openBtn.dataset.ocOpen,
+          openBtn.dataset.ocMode || "steps",
+          Number(openBtn.dataset.ocStep || 0)
+        );
         return;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (lightboxEl) closeLightbox();
+        else if (modalEl) closeWalkthroughModal();
       }
     });
 
@@ -536,7 +844,8 @@
 
   window.LedgerOpeningCenter = {
     renderOpeningCenterView,
-    openPlatformGuideDrawer,
+    openPlatformGuideDrawer: openPlatformWalkthroughModal,
+    openPlatformWalkthroughModal,
     openLaunchTaskDrawer,
     bindOpeningCenterEvents,
   };

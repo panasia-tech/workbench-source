@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS platform_opening_guides (
     fast_steps_json TEXT NOT NULL DEFAULT '[]',
     sources_json TEXT NOT NULL DEFAULT '[]',
     official_portal_url TEXT NOT NULL DEFAULT '',
+    hero_image TEXT NOT NULL DEFAULT '',
+    side_hustle_json TEXT NOT NULL DEFAULT '{}',
+    visual_steps_json TEXT NOT NULL DEFAULT '[]',
     last_verified_at TEXT NOT NULL DEFAULT '2026-11-30',
     sort_order INTEGER NOT NULL DEFAULT 10,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
