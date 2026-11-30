@@ -3,17 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "vue": "3.5.45"
+    "vue": "^3.5.13"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "5.2.4",
-    "vite": "5.4.21"
-  },
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build --outDir ../dist --emptyOutDir"
-  },
-  "engines": {
-    "node": ">=18"
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^5.4.11"
   }
 }

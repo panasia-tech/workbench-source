@@ -3,7 +3,7 @@
     <header class="head">
       <div>
         <h1>补图与切片<Q k="media" /></h1>
-        <p class="sub">缺本件实拍图、缺库位图由系统自动派给仓管（不设每日上限，当天清完）；显示器通电播壁纸录 10 秒视频，自动筛废片分给多个闲鱼号不重样。</p>
+        <p class="sub">缺实拍/库位当日补清 · 10 秒轮播自动剔废片多店分图</p>
       </div>
       <div class="acts">
         <button class="btn" @click="openHelp('media')"><Icon name="help" />怎么用</button>
@@ -127,7 +127,7 @@ const QUAL_TEXT = {
 
 const wpTheme = ref('aurora')
 const sw = computed(() => store.data.sliceWorkbench)
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 const pendingCount = computed(() => store.data.mediaTasks.filter(m => !m.done).length)
 const minNeeded = computed(() => sw.value.targetAccounts.length * 2)
 const cleanCount = computed(() => sw.value.frames.filter(f => f.quality === 'ok').length)

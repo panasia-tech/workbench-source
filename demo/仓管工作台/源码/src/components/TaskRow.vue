@@ -11,7 +11,8 @@
         <span class="tag">{{ t.status }}</span>
         <h3>{{ t.title }}</h3>
       </div>
-      <p>{{ t.summary }} <span class="meta">· 单号 {{ t.refNo }} · 时限 {{ t.deadline }}</span></p>
+      <p class="tr-sum">{{ t.summary }}</p>
+      <p class="meta">单号 {{ t.refNo }} · 时限 {{ t.deadline }}</p>
     </div>
     <div class="act">
       <button class="btn pri sm" :class="{ dis: locked }" @click="$emit('go')">
@@ -51,7 +52,7 @@ const iconName = computed(() => {
   return 'today'
 })
 const btnText = computed(() => {
-  if (props.t?.route === 'orders') return '去聚合打单'
+  if (props.t?.route === 'orders') return '去处理订单'
   if (props.t?.route === 'asn') return '去签收上架'
   if (props.t?.route === 'inspect') return '去验货'
   if (props.t?.route === 'anomaly') return '去处理'
@@ -65,6 +66,7 @@ const btnText = computed(() => {
   display: flex;
   align-items: center;
   gap: 13px;
+  min-width: 0;
   background: var(--panel);
   border-radius: 8px;
   padding: 12px 14px;
@@ -102,8 +104,17 @@ const btnText = computed(() => {
 .mid { flex: 1; min-width: 0; }
 .line { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
 h3 { font-size: 14.5px; line-height: 1.35; font-weight: 680; }
-.mid p { color: var(--mute); font-size: 12.5px; margin-top: 3px; line-height: 1.45; }
-.meta { color: var(--ink2); font-weight: 500; }
+.mid p.tr-sum {
+  color: var(--mute);
+  font-size: 12.5px;
+  margin-top: 3px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.mid p.meta { color: var(--ink2); font-size: 12px; margin-top: 2px; font-weight: 500; }
 .act { display: flex; gap: 8px; flex: none; }
 .dis { opacity: .6; }
 .li { width: 14px; height: 14px; }

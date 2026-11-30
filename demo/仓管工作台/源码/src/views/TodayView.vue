@@ -6,9 +6,17 @@
         <p class="sub">{{ currentUser.name }} · {{ currentUser.roleLabel }} · {{ isSupervisor ? '全队任务' : '我的任务' }}</p>
       </div>
       <div class="acts">
-        <button class="btn" @click="openHelp('today')"><Icon name="help" />怎么用</button>
-        <button class="btn" @click="excOpen = true">遇到没见过的情况</button><Q k="d-exc" />
-        <button class="btn" @click="devOpen = true">提给开发</button><Q k="d-dev" />
+        <button class="btn pri" @click="go('gallery', 'all')"><Icon name="grid" />库存实物画廊</button>
+        <div class="more-wrap" @click.stop>
+          <button class="more-btn" :class="{ on: hdrMoreOpen }" aria-label="更多操作" @click="hdrMoreOpen = !hdrMoreOpen">
+            <Icon name="more" />
+          </button>
+          <div v-if="hdrMoreOpen" class="more-pop">
+            <button @click="hdrMoreOpen = false; excOpen = true"><Icon name="alert" />遇到没见过的情况</button>
+            <button @click="hdrMoreOpen = false; devOpen = true"><Icon name="skill" />向开发提报问题</button>
+            <button @click="hdrMoreOpen = false; openHelp('today')"><Icon name="help" />查看本页操作帮助</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -25,36 +33,43 @@
       <aside class="today-aside">
         <section class="card wms-pulse-card">
           <div class="pk-h">
-            <h3>日常标准化 WMS 四线脉搏<Q k="orders" /></h3>
+            <h3>异常雷达与快速入口<Q k="orders" /></h3>
             <span class="tag acc">实时联机</span>
           </div>
           <div class="wms-pulse-list">
             <button class="wms-pulse-row" @click="go('courier')">
-              <span class="wp-lb"><Icon name="chat" />快递协调与企微召回</span>
+              <span class="wp-lb"><Icon name="chat" />快递异常与召回</span>
               <span class="wp-val">
-                <b :class="courierRecallPending ? 'red-txt' : ''">{{ courierRecallPending }} 票10分钟召回</b>
+                <b :class="courierRecallPending ? 'red-txt' : ''">{{ courierRecallPending }} 票10m召回</b>
                 <small> · 17:00待定 {{ courierEodPending }} 票</small>
               </span>
             </button>
             <button class="wms-pulse-row" @click="go('battery')">
-              <span class="wp-lb"><Icon name="battery" />锂电池30天通电关机</span>
+              <span class="wp-lb"><Icon name="battery" />锂电养护</span>
               <span class="wp-val">
-                <b :class="overdueBatCount ? 'red-txt' : ''">{{ overdueBatCount }} 台超期必补电</b>
-                <small> · 保持关机防饿死</small>
+                <b :class="overdueBatCount ? 'red-txt' : ''">{{ overdueBatCount }} 台超期异常</b>
+                <small> · 正常已折叠</small>
               </span>
             </button>
             <button class="wms-pulse-row" @click="go('legacy-wash')">
-              <span class="wp-lb"><Icon name="spark" />历史库存阻塞清零</span>
+              <span class="wp-lb"><Icon name="spark" />历史库存清洗</span>
               <span class="wp-val">
                 <b :class="legacyBlockedRedCount ? 'red-txt' : ''">{{ legacyBlockedRedCount }} 件红灯卡售</b>
                 <small> · 当日必清</small>
               </span>
             </button>
             <button class="wms-pulse-row" @click="go('orders')">
-              <span class="wp-lb"><Icon name="inbox" />订单抓取与聚合</span>
+              <span class="wp-lb"><Icon name="inbox" />发货订单</span>
               <span class="wp-val">
-                <b :class="wmsOrderUrgentCount ? 'red-txt' : ''">{{ wmsOrderUrgentCount }} 待处理</b>
-                <small> · 可合单 {{ wmsMergeableCount }} 单</small>
+                <b :class="wmsOrderUrgentCount ? 'red-txt' : ''">{{ wmsOrderUrgentCount }} 异常</b>
+                <small> · 待发可合单 {{ wmsMergeableCount }}</small>
+              </span>
+            </button>
+            <button class="wms-pulse-row" @click="go('reception')">
+              <span class="wp-lb"><Icon name="people" />上门回收与自提</span>
+              <span class="wp-val">
+                <b>自提 {{ activePickupCount }}</b>
+                <small> · 回收 {{ activeWalkinCount }}</small>
               </span>
             </button>
             <button class="wms-pulse-row" @click="go('asn')">
@@ -65,7 +80,7 @@
               </span>
             </button>
             <button class="wms-pulse-row" @click="go('locations')">
-              <span class="wp-lb"><Icon name="pin" />库位·LPN·WIP暂借</span>
+              <span class="wp-lb"><Icon name="pin" />库位与工位暂借</span>
               <span class="wp-val">
                 <b>空余 {{ wmsFreeSellBins }} 格</b>
                 <small> · 暂借 {{ activeWipCount }} 件</small>
@@ -124,7 +139,7 @@
           <div class="bar" style="margin:10px 0 8px"><i :style="{ width: mediaDonePct + '%', background: legacyBlockedRedCount === 0 ? 'var(--grn)' : 'var(--acc)' }"></i></div>
           <p class="muted" style="font-size:12.5px">缺爱回收全检、缺完整视频、缺本机实拍图、缺子母码均会卡死客服售前（不设每日上限，当日清完）；满 28 天滞销 {{ over28Count }} 件。</p>
           <div style="margin-top:8px">
-            <button class="btn sm pri" @click="go('legacy-wash')">进入历史阻塞清洗 Gallery ›</button>
+            <button class="btn sm pri" @click="go('legacy-wash')">进入历史库存清洗看板 ›</button>
           </div>
         </section>
 
@@ -215,7 +230,7 @@
             <h3>加派任务<Q k="d-assign" /> <small>软件里立项留痕，后续可接钉钉 TB 提醒</small></h3>
             <div class="assign-form">
               <input v-model="newTask.title" placeholder="任务要求，例如：把 A 区飞利浦显示器附件袋编号复查一遍" />
-              <input v-model="newTask.skuCode" placeholder="关联货号/库区（如 910000000002 或 A区）" />
+              <input v-model="newTask.skuCode" placeholder="关联货号/库区（如 513211540026 或 A区）" />
               <input v-model="newTask.deadline" placeholder="交付时间，例如 今日 18:00" />
               <select v-model="newTask.assigneeId">
                 <option v-for="w in WORKERS" :key="w.id" :value="w.id">{{ w.name }}</option>
@@ -343,9 +358,10 @@ import {
   skuBatteryStatus
 } from '../store/warehouseStore.js'
 
+const hdrMoreOpen = ref(false)
 const WORKERS = ACCOUNTS.filter(a => a.role === 'WAREHOUSE' || a.role === 'SUPERVISOR')
 const filter = ref('all')
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 const collab = computed(() => store.data.collab)
 const legacyBlockedRedCount = computed(() => (store.data.skus || []).filter(s => skuPreSalesGates(s).lvl === 'red').length)
 const activeWipCount = computed(() => (store.data.wipBorrows || []).filter(b => b.status === 'BORROWED').length)
@@ -386,6 +402,12 @@ const wmsOrderUrgentCount = computed(() =>
 const wmsMergeableCount = computed(() =>
   (store.data.salesOrderPool || []).filter(o => o.aggState === 'MERGEABLE').length
 )
+const activePickupCount = computed(() =>
+  (store.data.pickups || []).filter(p => !(p.released || p.status === 'RELEASED')).length
+)
+const activeWalkinCount = computed(() =>
+  (store.data.walkinRecycles || []).filter(w => w.status !== 'STOCKED' && w.status !== 'CANCELLED_RETURNED').length
+)
 const wmsWaitSignCount = computed(() =>
   (store.data.inboundAsns || []).filter(a => a.status === 'IN_TRANSIT' || a.status === 'UNCLAIMED_HOLD').length
 )
@@ -409,10 +431,6 @@ function fmtSec(sec) {
 }
 
 function runTask(t) {
-  if (locked.value) {
-    notify('真实任务先锁着：请先点左侧「学」完成 3 个防呆练习', 'err')
-    return
-  }
   go(t.route || 'today', t.targetId || '')
 }
 

@@ -2,18 +2,13 @@
   <div class="page">
     <header class="head">
       <div>
-        <div class="eyebrow">日常标准化 WMS · 采购在途签收 → 验货 → SPU防混赋码 → 智能库位上架</div>
         <h1>到货签收与上架<Q k="asn" /></h1>
-        <p class="sub">
-          承接上游采购在途单（<code>PO-...</code>）：门口扫码核验<b>顺丰收件手机后 4 位</b>签收、登记卖家漏填单号无主快件、按<b>标准 SPU 商品库防混匹配</b>打印一物一码机身贴纸，并双扫码绑定具体 WMS 格口上架入账。
-        </p>
+        <p class="sub">核尾号签收、无主件入 C-03、标准型号防混核对与扫码上架</p>
       </div>
       <div class="acts">
-        <span class="tag amb">演示 · 热敏条码与 UHF 写签为本机模拟</span>
-        <button class="btn" :disabled="locked" @click="unclaimedOpen = true">
-          <Icon name="inbound" />登记无主/漏填单号包裹
+        <button class="btn pri" :disabled="locked" @click="unclaimedOpen = true">
+          <Icon name="inbound" />登记无主包裹
         </button>
-        <button class="btn" @click="openHelp('asn')"><Icon name="help" />怎么用</button>
       </div>
     </header>
 
@@ -26,7 +21,7 @@
         <span>2</span><div><b>拆封全检联动</b><p>高拍仪录像逐项实测</p></div>
       </li>
       <li :class="curStage >= 3 ? (curStage > 3 ? 'passed' : 'current') : ''">
-        <span>3</span><div><b>SPU匹配与赋码</b><p>防近似款混绑 · 打机身标</p></div>
+        <span>3</span><div><b>核对型号与打标</b><p>防近似款混绑 · 打机身标</p></div>
       </li>
       <li :class="curStage >= 4 ? (selAsn?.status === 'PUTAWAY_DONE' ? 'passed' : 'current') : ''">
         <span>4</span><div><b>双扫码上架入位</b><p>扫商品码 + 扫货架库位码</p></div>
@@ -60,7 +55,7 @@
           </p>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">
             <span v-if="a.skuCode" class="tag dark">#{{ a.skuCode }}</span>
-            <span v-if="a.spuCode" class="tag">{{ a.spuCode }}</span>
+            <span v-if="a.spuCode" class="tag">{{ fmtCodeLabel(a.spuCode) }}</span>
             <span v-if="a.putawayBin" class="tag grn">已入 {{ a.putawayBin }}</span>
             <span v-else-if="a.recommendedBin" class="tag acc">推荐库位 {{ a.recommendedBin }}</span>
           </div>
@@ -147,17 +142,17 @@
             </div>
           </div>
 
-          <!-- 第 3 步：演示员工甲 SPU 标准型号匹配防呆 + 一物一码贴纸打印 -->
+          <!-- 第 3 步：邹景华 SPU 标准型号匹配防呆 + 一物一码贴纸打印 -->
           <div class="step-box" :class="{ done: Boolean(selAsn.spuCode && selAsn.labelPrinted) }">
             <div class="sb-head">
-              <b>第 3 步 · SPU 标准商品库防混匹配与一物一码打标</b>
-              <span v-if="selAsn.spuCode && selAsn.labelPrinted" class="tag grn">✓ 已绑 {{ selAsn.spuCode }} 并出标</span>
+              <b>第 3 步 · 标准型号防混核对与一物一码打标</b>
+              <span v-if="selAsn.spuCode && selAsn.labelPrinted" class="tag grn">✓ 已绑 {{ fmtCodeLabel(selAsn.spuCode) }} 并出标</span>
             </div>
             <div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.9fr);gap:8px">
               <label style="font-size:12.5px;font-weight:600;display:grid;gap:4px;min-width:0">
-                选择标准 SPU 型号（核对尾缀/容量/刷新率）
+                选择标准型号（核对尾缀/容量/刷新率）
                 <select v-model="spuForm.spuCode" class="inp" style="width:100%;min-width:0" :disabled="selAsn.status === 'PUTAWAY_DONE'">
-                  <option value="">-- 请选择标准 SPU 编码 --</option>
+                  <option value="">-- 请选择标准型号 --</option>
                   <option v-for="sp in store.data.spuCatalog" :key="sp.spuCode" :value="sp.spuCode">
                     {{ sp.brand }} · {{ sp.model }}（{{ sp.spec.slice(0, 18) }}）
                   </option>
@@ -181,25 +176,25 @@
 
             <!-- 近似型号防混绑黄框警示 -->
             <div v-if="pickedSpuObj" class="why-box amb">
-              <b>SPU 匹配防呆核对：</b><code>{{ pickedSpuObj.spuCode }}</code> · {{ pickedSpuObj.spec }}<br />
+              <b>型号防混核对：</b><code>{{ fmtCodeLabel(pickedSpuObj.spuCode) }}</code> · {{ pickedSpuObj.spec }}<br />
               <span>⚠ {{ pickedSpuObj.confuseWarn }}</span>
             </div>
 
             <!-- 一物一码机身贴纸预览 + 打印按钮 -->
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
               <div v-if="selAsn.skuCode" class="sku-sticker">
-                <div style="font-size:11px;color:var(--mute);font-weight:700">泛亚一物一码机身贴 · UHF抗金属签</div>
+                <div style="font-size:11px;color:var(--mute);font-weight:700">泛亚一物一码机身贴 · 感应抗金属签</div>
                 <div class="mono" style="font-size:16px;font-weight:800">#{{ selAsn.skuCode }}</div>
-                <div style="font-size:11.5px">{{ spuForm.spuCode || selAsn.spuCode || '待绑SPU' }} · {{ spuForm.conditionGrade }}</div>
+                <div style="font-size:11.5px">{{ fmtCodeLabel(spuForm.spuCode || selAsn.spuCode) || '待绑型号' }} · {{ spuForm.conditionGrade }}</div>
               </div>
               <Lock
                 v-if="selAsn.status !== 'PUTAWAY_DONE'"
                 :ok="Boolean(spuForm.spuCode) && selAsn.status !== 'IN_TRANSIT' && !locked"
-                :reason="locked ? '先完成练习' : selAsn.status === 'IN_TRANSIT' ? '请先完成第 1 步包裹扫码签收' : '请从下拉列表选择精确匹配的 SPU 标准编码'"
+                :reason="locked ? '先完成练习' : selAsn.status === 'IN_TRANSIT' ? '请先完成第 1 步包裹扫码签收' : '请从下拉列表选择精确匹配的标准型号'"
                 kind="sm pri"
                 @go="doBindSpu"
               >
-                <Icon name="printer" />校验 SPU 防呆并打印一物一码标
+                <Icon name="printer" />校验型号防呆并打印一物一码标
               </Lock>
             </div>
           </div>
@@ -240,7 +235,7 @@
             </template>
 
             <div v-else class="why-box grn">
-              ✓ 单件 <b>#{{ selAsn.skuCode }}</b>（<code>{{ selAsn.spuCode }}</code>）已正式上架至 <b>{{ selAsn.putawayBin }}</b>，可前往「WMS 库位管理」或「库存总账与流水」实时查看。
+              ✓ 单件 <b>#{{ selAsn.skuCode }}</b>（<code>{{ fmtCodeLabel(selAsn.spuCode) }}</code>）已正式上架至 <b>{{ selAsn.putawayBin }}</b>，可前往「货架库位管理」或「库存总账与流水」实时查看。
               <div style="margin-top:8px;display:flex;gap:8px">
                 <button class="btn sm" @click="go('locations')">去库位矩阵查看 ›</button>
                 <button class="btn sm" @click="go('ledger')">去库存总账核对流水 ›</button>
@@ -258,7 +253,7 @@
         <p class="muted" style="font-size:13px">
           门口收到快递但 ERP 采购在途单搜不到该运单号时，先登记入 <b>C-03 无主待认领专格</b>，推送采购群认领后再拆封录像，严禁乱堆或无单私拆。
         </p>
-        <label>快递运单号<input v-model="uncForm.trackingNo" placeholder="如 DEMO-SF-020" /></label>
+        <label>快递运单号<input v-model="uncForm.trackingNo" placeholder="如 SF1430098871" /></label>
         <label>承运快递<input v-model="uncForm.carrier" placeholder="顺丰速运 / 京东 / 圆通" /></label>
         <label>面单寄件人线索（省市/姓氏/尾号）<input v-model="uncForm.senderHint" placeholder="如 江苏苏州 李* 尾号3309" /></label>
         <label>外包装状态备注<input v-model="uncForm.cartonNote" placeholder="如 27寸显示器黄纸箱封口完好" /></label>
@@ -287,13 +282,12 @@ import {
   registerUnclaimedParcel,
   claimUnclaimedParcel,
   bindAsnSpuAndPrintTag,
-  completeAsnPutaway
-} from '../store/warehouseStore.js'
+  completeAsnPutaway, fmtCodeLabel } from '../store/warehouseStore.js'
 
 const flt = ref('ALL')
-const selectedAsnId = ref(store.routeParam?.startsWith('ADEMO-SN-017') ? store.routeParam : 'ADEMO-SN-017261114-02')
+const selectedAsnId = ref(store.routeParam?.startsWith('ASN-') ? store.routeParam : 'ASN-261114-02')
 const unclaimedOpen = ref(false)
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 
 const waitSignCount = computed(() => (store.data.inboundAsns || []).filter(a => a.status === 'IN_TRANSIT').length)
 const waitPutCount = computed(() => (store.data.inboundAsns || []).filter(a => a.status === 'INSPECTED_WAIT_PUTAWAY').length)
@@ -323,7 +317,7 @@ const signForm = reactive({ inputSuffix: '8836', cartonNote: '外箱封口完好
 const spuForm = reactive({ spuCode: '', conditionGrade: '98新·准新', bagCode: '' })
 const putForm = reactive({ scannedSku: '', scannedBin: '' })
 const claimForm = reactive({ poNo: 'PO-20261114-22', purchaser: '张敏（采购一组）', declaredBrand: 'AOC', declaredModel: '24G10ZNE 24寸显示器', declaredPrice: 515 })
-const uncForm = reactive({ trackingNo: 'DEMO-SF-020', carrier: '顺丰速运', senderHint: '浙江宁波 陈* 尾号1092', cartonNote: '原装纸箱完好' })
+const uncForm = reactive({ trackingNo: 'SF1430098871', carrier: '顺丰速运', senderHint: '浙江宁波 陈* 尾号1092', cartonNote: '原装纸箱完好' })
 
 function syncForms(a) {
   if (!a) return
@@ -367,13 +361,13 @@ function fillPutawayScan() {
 const putawayCheck = computed(() => {
   const a = selAsn.value
   if (!a) return { ok: false, why: '未选择到货单' }
-  if (locked.value) return { ok: false, why: '先完成首日 3 个练习' }
+  if (locked.value) return { ok: false, why: '当前账号无操作权限' }
   if (a.status === 'IN_TRANSIT') return { ok: false, why: '请先完成第 1 步包裹扫码签收' }
   if (a.status !== 'INSPECTED_WAIT_PUTAWAY') {
     return { ok: false, why: '步进式防呆拦截：该件尚未完成高拍仪全检（或检出碎屏异常未闭环），严禁跳过验货直接上架可售货架！' }
   }
   if (!a.spuCode || !a.labelPrinted) {
-    return { ok: false, why: '请先完成第 3 步「校验 SPU 标准型号并打印一物一码标」' }
+    return { ok: false, why: '请先完成第 3 步「校验标准型号并打印一物一码标」' }
   }
   if (putForm.scannedSku.trim() !== a.skuCode) {
     return { ok: false, why: `请扫描或核对机身一物一码贴纸「${a.skuCode}」` }

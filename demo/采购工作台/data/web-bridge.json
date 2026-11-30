@@ -1,0 +1,343 @@
+{
+  "config": {
+    "appName": "咸鱼外卖助手",
+    "theme": "dark",
+    "primaryColor": "#f0a020",
+    "layout": "sidebar",
+    "enablePrivacyMask": false,
+    "dingtalkRobots": [
+      {
+        "id": "BOT-01",
+        "name": "采购捡漏一线群机器人（已加签通过）",
+        "webhook": "https://oapi.dingtalk.com/robot/send?access_token=demo_panasia_bot_01",
+        "secret": "SEC_panasia_valid_hmac_secret_01",
+        "enabled": true,
+        "testOk": true
+      },
+      {
+        "id": "BOT-02",
+        "name": "备用二组通知机器人（待测试）",
+        "webhook": "https://oapi.dingtalk.com/robot/send?access_token=demo_panasia_bot_02",
+        "secret": "",
+        "enabled": false,
+        "testOk": false
+      }
+    ],
+    "sxjkGlobalMatchSub": "国行|个人|自用|一手|原装|无拆无修",
+    "sxjkGlobalExcludeKeywords": "尸体|配件|主板机|模型机|展示机|有锁|卡贴",
+    "sxjkSellerBlacklist": [
+      {
+        "userId": "BLK-SELLER-991",
+        "plainUserId": "221999881122",
+        "nick": "华强北专业翻新老李",
+        "avatar": "/evidence/item_rog_2k.jpg",
+        "reason": "历史高纠纷二道贩子：曾用换壳扩容机伪装个人自用",
+        "addedAt": "2026-11-30T03:25:37.172Z"
+      },
+      {
+        "userId": "BLK-SELLER-992",
+        "plainUserId": "221777665544",
+        "nick": "暴躁哥数码",
+        "avatar": "/evidence/item_rog_2k.jpg",
+        "reason": "拒绝验货且曾威胁恶意投诉小二介入",
+        "addedAt": "2026-11-30T03:25:37.172Z"
+      }
+    ],
+    "dingtalkPushCardMode": "multi",
+    "dingtalkPushDisplayMode": "markdown",
+    "dingtalkPushFields": {
+      "itemTitle": true,
+      "price": true,
+      "city": true,
+      "time": true,
+      "sellerNick": true,
+      "yanhuobao": true,
+      "sellerCredit": true,
+      "want": true,
+      "buyerCredit": true,
+      "services": true,
+      "link": true
+    },
+    "autoLaunch": false,
+    "alwaysOnTop": false
+  },
+  "pushLogs": [
+    {
+      "id": "PLOG-HIT-8804",
+      "at": "2026-11-30T03:25:37.632Z",
+      "taskId": "TASK-ROG-2K",
+      "keyword": "27寸 2K 高刷电竞屏 急出盯梢",
+      "pollAccountId": "ACC-GF-03",
+      "filterSummary": "已通过行情上限与关键词筛查",
+      "itemCount": 1,
+      "success": true,
+      "dingtalkSkipped": false,
+      "error": "",
+      "preview": "ROG 27寸 2K 180Hz 超频电竞显示器 充新箱说全 · ¥1260",
+      "pushItems": [
+        {
+          "itemId": "GF-990104",
+          "title": "ROG 27寸 2K 180Hz 超频电竞显示器 充新箱说全",
+          "price": "1260",
+          "city": "江苏 南京 鼓楼区",
+          "timeDisplay": "2分钟前发布",
+          "pic": "/evidence/item_rog_2k.jpg",
+          "pics": [
+            "/evidence/item_rog_2k.jpg",
+            "/evidence/IMG_5881.PNG"
+          ],
+          "seller": "南京电竞哥",
+          "sellerUserId": "SELLER-NEW-904",
+          "sellerBlacklistId": "SELLER-NEW-904",
+          "sellerPlainUserId": "2218300372701",
+          "sellerAvatar": "/evidence/item_rog_2k.jpg",
+          "yanhuobaoLabel": "验货宝",
+          "sellerCredit": "信用极好",
+          "wantLabel": "12人想要",
+          "buyerCreditLabel": "实人认证",
+          "serviceLabels": [
+            "个人闲置",
+            "验货宝",
+            "顺丰包邮"
+          ],
+          "serviceIcons": [],
+          "hitId": "HIT-8804"
+        }
+      ]
+    },
+    {
+      "id": "PLOG-HIT-8801",
+      "at": "2026-11-30T03:25:37.632Z",
+      "taskId": "TASK-MBP-M3",
+      "keyword": "MacBook Pro 14 M3 个人自用捡漏线",
+      "pollAccountId": "ACC-GF-03",
+      "filterSummary": "已通过行情上限与关键词筛查",
+      "itemCount": 1,
+      "success": true,
+      "dingtalkSkipped": false,
+      "error": "",
+      "preview": "MacBook Pro 14 M3 16+512 几乎全新 自用备用机急出 · ¥7150",
+      "pushItems": [
+        {
+          "itemId": "GF-990101",
+          "title": "MacBook Pro 14 M3 16+512 几乎全新 自用备用机急出",
+          "price": "7150",
+          "city": "浙江 杭州 余杭区",
+          "timeDisplay": "3分钟前发布",
+          "pic": "/evidence/item_mbp_m3.jpg",
+          "pics": [
+            "/evidence/item_mbp_m3.jpg",
+            "/evidence/IMG_5878.PNG"
+          ],
+          "seller": "杭州极客小陈",
+          "sellerUserId": "SELLER-NEW-901",
+          "sellerBlacklistId": "SELLER-NEW-901",
+          "sellerPlainUserId": "2218300372702",
+          "sellerAvatar": "/evidence/item_mbp_m3.jpg",
+          "yanhuobaoLabel": "验货宝",
+          "sellerCredit": "信用极好",
+          "wantLabel": "15人想要",
+          "buyerCreditLabel": "实人认证",
+          "serviceLabels": [
+            "个人闲置",
+            "验货宝",
+            "顺丰包邮"
+          ],
+          "serviceIcons": [],
+          "hitId": "HIT-8801"
+        }
+      ]
+    },
+    {
+      "id": "PLOG-HIT-8802",
+      "at": "2026-11-30T03:25:37.632Z",
+      "taskId": "TASK-IP15P",
+      "keyword": "iPhone 15 Pro 256G 国行个人单",
+      "pollAccountId": "ACC-GF-03",
+      "filterSummary": "已通过行情上限与关键词筛查",
+      "itemCount": 1,
+      "success": true,
+      "dingtalkSkipped": false,
+      "error": "",
+      "preview": "iPhone 15 Pro 256G 国行原色 99新无磕碰 电池94% · ¥4580",
+      "pushItems": [
+        {
+          "itemId": "GF-990102",
+          "title": "iPhone 15 Pro 256G 国行原色 99新无磕碰 电池94%",
+          "price": "4580",
+          "city": "浙江 杭州 西湖区",
+          "timeDisplay": "4分钟前发布",
+          "pic": "/evidence/item_ip15p.jpg",
+          "pics": [
+            "/evidence/item_ip15p.jpg",
+            "/evidence/IMG_5881.PNG"
+          ],
+          "seller": "西溪果粉阿泽",
+          "sellerUserId": "SELLER-NEW-902",
+          "sellerBlacklistId": "SELLER-NEW-902",
+          "sellerPlainUserId": "2218300372703",
+          "sellerAvatar": "/evidence/item_ip15p.jpg",
+          "yanhuobaoLabel": "验货宝",
+          "sellerCredit": "信用极好",
+          "wantLabel": "18人想要",
+          "buyerCreditLabel": "实人认证",
+          "serviceLabels": [
+            "个人闲置",
+            "验货宝",
+            "顺丰包邮"
+          ],
+          "serviceIcons": [],
+          "hitId": "HIT-8802"
+        }
+      ]
+    },
+    {
+      "id": "PLOG-HIT-8803",
+      "at": "2026-11-30T03:25:37.632Z",
+      "taskId": "SHOP-MON-02",
+      "keyword": "店铺上新 · 杭州影像工作室老周",
+      "pollAccountId": "ACC-GF-01",
+      "filterSummary": "已通过行情上限与关键词筛查",
+      "itemCount": 1,
+      "success": true,
+      "dingtalkSkipped": false,
+      "error": "",
+      "preview": "Sony A7M4 单机身 快门8600次 工作室备机全套 · ¥9850",
+      "pushItems": [
+        {
+          "itemId": "GF-990103",
+          "title": "Sony A7M4 单机身 快门8600次 工作室备机全套",
+          "price": "9850",
+          "city": "浙江 杭州 滨江区",
+          "timeDisplay": "5分钟前发布",
+          "pic": "/evidence/item_a7m4.jpg",
+          "pics": [
+            "/evidence/item_a7m4.jpg"
+          ],
+          "seller": "杭州影像工作室老周",
+          "sellerUserId": "SELLER-GF-008",
+          "sellerBlacklistId": "SELLER-GF-008",
+          "sellerPlainUserId": "2218300372704",
+          "sellerAvatar": "/evidence/item_a7m4.jpg",
+          "yanhuobaoLabel": "验货宝",
+          "sellerCredit": "信用极好",
+          "wantLabel": "21人想要",
+          "buyerCreditLabel": "实人认证",
+          "serviceLabels": [
+            "个人闲置",
+            "验货宝",
+            "顺丰包邮"
+          ],
+          "serviceIcons": [],
+          "hitId": "HIT-8803"
+        }
+      ]
+    }
+  ],
+  "grabLogs": [
+    {
+      "id": "GRAB-01",
+      "at": "2026-11-30T03:07:37.679Z",
+      "ok": true,
+      "keyword": "iPhone 15 Pro 256G",
+      "taskId": "TASK-IP15P",
+      "itemId": "GF-990102",
+      "title": "iPhone 15 Pro 256G 国行原色 99新无磕碰 电池94%",
+      "price": "4580",
+      "city": "杭州 西湖",
+      "pic": "/evidence/item_ip15p.jpg",
+      "accountId": "ACC-GF-03",
+      "orderId": "XY20261126091802",
+      "error": "",
+      "source": "auto"
+    },
+    {
+      "id": "GRAB-02",
+      "at": "2026-11-30T02:43:37.679Z",
+      "ok": false,
+      "keyword": "Sony A7M4 单机身",
+      "taskId": "TASK-A7M4",
+      "itemId": "GF-990109",
+      "title": "Sony A7M4 单机身 工作室备用 成色新",
+      "price": "9980",
+      "city": "上海 静安",
+      "pic": "/evidence/item_a7m4.jpg",
+      "accountId": "ACC-GF-01",
+      "orderId": "",
+      "error": "已被其他买家提前拍下付款",
+      "source": "manual"
+    }
+  ],
+  "shopPushLogs": [
+    {
+      "id": "SPLOG-01",
+      "at": "2026-11-30T03:16:37.679Z",
+      "monitorId": "SHOP-MON-02",
+      "sellerUserId": "2218300372708",
+      "shopNick": "杭州影像工作室老周",
+      "keyword": "Sony | A7M4",
+      "pollAccountId": "ACC-GF-01",
+      "itemCount": 1,
+      "success": true,
+      "dingtalkSkipped": false,
+      "error": "",
+      "preview": "Sony A7M4 单机身 快门8600次 · ¥9850",
+      "pushItems": [
+        {
+          "itemId": "GF-990103",
+          "title": "Sony A7M4 单机身 快门8600次 工作室备机全套",
+          "price": "9850",
+          "city": "浙江 杭州 滨江区",
+          "timeDisplay": "9分钟前",
+          "pic": "/evidence/item_a7m4.jpg",
+          "pics": [
+            "/evidence/item_a7m4.jpg",
+            "/evidence/IMG_5878.PNG"
+          ],
+          "seller": "杭州影像工作室老周",
+          "sellerUserId": "SELLER-GF-008",
+          "sellerPlainUserId": "2218300372708",
+          "sellerCredit": "信用极好"
+        }
+      ]
+    }
+  ],
+  "pollCheckLogs": [
+    {
+      "id": "CHK-01",
+      "at": "2026-11-30T03:23:37.679Z",
+      "taskId": "TASK-MBP-M3",
+      "keyword": "MacBook Pro 14 M3",
+      "pollAccountId": "ACC-GF-03",
+      "success": true,
+      "error": "",
+      "filterSummary": "抓取 20 条，排除配件/模型 11 条，超限价过滤 8 条，命中推送 1 条"
+    },
+    {
+      "id": "CHK-02",
+      "at": "2026-11-30T03:20:37.679Z",
+      "taskId": "TASK-IP15P",
+      "keyword": "iPhone 15 Pro 256G",
+      "pollAccountId": "ACC-GF-03",
+      "success": true,
+      "error": "",
+      "filterSummary": "抓取 20 条，命中推送 1 条（已自动通知钉钉群）"
+    }
+  ],
+  "clientPrefs": {
+    "listen_poll_interval_sec": 20
+  },
+  "keywordHistory": [
+    "MacBook Pro 14 M3",
+    "iPhone 15 Pro 256G",
+    "Sony A7M4",
+    "iPad Pro 11 M2"
+  ],
+  "listingSnapshots": {},
+  "dingtalkTestState": {},
+  "guestCookie": {
+    "cookie": "web-guest-cookie-ready",
+    "updatedAt": "2026-11-30T03:25:37.679Z"
+  },
+  "sellerPlainMap": {}
+}

@@ -2,17 +2,13 @@
   <div class="page">
     <header class="head">
       <div>
-        <div class="eyebrow">日常标准化 WMS · WH01 深圳龙华主仓四级储位体系</div>
-        <h1>WMS 库位管理<Q k="locations" /></h1>
-        <p class="sub">
-          按<b>「仓库 → 6 大标准库区（A~F） → 排架 → 层格位」</b>可视化管控每一格容量、在库单件、条码标签与扫码移库；执行<b>带货禁停防呆</b>与<b>隔离件禁入可售架硬拦截</b>。
-        </p>
+        <h1>货架库位管理<Q k="locations" /></h1>
+        <p class="sub">六大库区四级货架定位、配件分格箱与工位扫码借还管理</p>
       </div>
       <div class="acts">
         <button class="btn pri" :disabled="locked" @click="createModal = true">
-          <Icon name="pin" />+ 新建 / 批量生成货架库位
+          <Icon name="pin" />+ 新建货架库位
         </button>
-        <button class="btn" @click="openHelp('locations')"><Icon name="help" />怎么用</button>
       </div>
     </header>
 
@@ -40,10 +36,16 @@
     </section>
 
     <!-- 2. 一机多码 LPN 配件分格周转箱 + 库内 WIP 工位暂借挂名台（货动码必动，消灭三岗拆分找货扯皮） -->
-    <section class="lpn-wip-grid">
+    <details class="compact-fold">
+      <summary>
+        <span>📦 配件分格箱 &amp; 工位扫码暂借管理（当前借出 {{ activeBorrows.length }} 台 · 盘点自动对冲）</span>
+        <span class="muted">展开管理 ▾</span>
+      </summary>
+      <div class="cf-body">
+<section class="lpn-wip-grid">
       <div class="card" style="padding:14px 16px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <b>📦 一机多码 · 容器分格周转箱 LPN（存 #BAG 附件袋副码）</b>
+          <b>📦 配件分格周转箱（集中存放配件袋副码）</b>
           <span class="tag acc">主机放层架 · 电源配件入分格箱</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -63,7 +65,7 @@
 
       <div class="card" style="padding:14px 16px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <b>⚙ 库内 WIP 工位借出 / 暂离挂名（货动码必动 · 在借 {{ activeBorrows.length }} 台）</b>
+          <b>⚙ 工位扫码借出 / 暂离挂名（在借 {{ activeBorrows.length }} 台）</b>
           <button class="btn sm pri" :disabled="locked" @click="wipModal = true">+ 扫码借出至拍照/复测工位</button>
         </div>
         <div v-if="activeBorrows.length" style="display:grid;gap:7px">
@@ -71,7 +73,7 @@
             <div>
               <b class="mono">#{{ brw.skuCode }}</b> · {{ brw.model }}
               <div class="muted" style="font-size:12px">
-                原储位 <b>{{ brw.fromBin }}</b> → 暂借至 <code>{{ brw.wipCode }}</code> · 借用人：<b>{{ brw.borrower }}</b>（{{ brw.borrowedAt }} · {{ brw.purpose }}）
+                原储位 <b>{{ brw.fromBin }}</b> → 暂借至 <code>{{ fmtCodeLabel(brw.wipCode) }}</code> · 借用人：<b>{{ brw.borrower }}</b>（{{ brw.borrowedAt }} · {{ brw.purpose }}）
               </div>
             </div>
             <button class="btn sm ok" :disabled="locked" @click="returnSkuFromWip(brw, brw.fromBin)">
@@ -82,6 +84,8 @@
         <p v-else class="muted" style="font-size:12.5px">当前无工位暂借在外商品，全部实物均在货架原位。</p>
       </div>
     </section>
+      </div>
+    </details>
 
     <!-- 3. 筛选栏 -->
     <div class="bar-row">
@@ -124,7 +128,7 @@
             <div v-for="s in binSkus(b.code)" :key="s.code" class="mini-sku">
               <span class="mono">#{{ s.code }}</span>
               <span v-if="activeWipBorrowOfSku(s.code)" class="tag amb" style="font-size:10.5px;min-height:18px;padding:0 5px">
-                ⇄ 暂借 {{ activeWipBorrowOfSku(s.code).wipCode }}
+                ⇄ 暂借 {{ fmtCodeLabel(activeWipBorrowOfSku(s.code).wipCode) }}
               </span>
               <span v-else class="muted">{{ s.brand }} {{ s.model.slice(0, 12) }}</span>
             </div>
@@ -159,7 +163,7 @@
         <!-- 货架横梁条码贴预览 -->
         <div class="barcode-box">
           <div>
-            <div style="font-size:11px;color:var(--mute);font-weight:700">PANASIA WMS · 货架层格条码签</div>
+            <div style="font-size:11px;color:var(--mute);font-weight:700">泛亚仓库 · 货架层格条码签</div>
             <div class="mono" style="font-size:18px;font-weight:800;letter-spacing:1px">LOC-{{ curBin.code }}</div>
             <svg viewBox="0 0 210 34" width="190" height="32" aria-hidden="true" style="margin-top:3px">
               <rect v-for="(w, idx) in barcodeBars(curBin.code)" :key="idx" :x="idx * 6" y="2" :width="w" height="28" fill="#17233b" />
@@ -219,11 +223,11 @@
           >确认扫码移库并记入总账流水</Lock>
         </div>
 
-        <!-- 库位启停维护（带货禁停防呆锁） -->
+        <!-- 库位启停维护 -->
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
           <Lock
-            :ok="(!curBin.enabled || curBinSkus.length === 0) && !locked"
-            :reason="locked ? '先完成首日练习' : `库位 ${curBin.code} 内当前仍有 ${curBinSkus.length} 件在库实物（#${curBinSkus[0]?.code}），严禁带货停用或冻结库位！请先扫码移库清空后再维护`"
+            :ok="!curBin.enabled || curBinSkus.length === 0"
+            :reason="`库位 ${curBin.code} 内当前仍有 ${curBinSkus.length} 件在库实物（#${curBinSkus[0]?.code}），严禁带货停用或冻结库位！请先扫码移库清空后再维护`"
             :kind="curBin.enabled ? 'bad sm' : 'ok sm'"
             @go="toggleWmsLocationEnabled(curBin)"
           >
@@ -235,7 +239,7 @@
 
     <!-- 新建 / 批量生成货架库位弹窗 -->
     <div v-if="createModal" class="mask" @click.self="createModal = false">
-      <div class="modal big" role="dialog" aria-label="新建或批量生成WMS库位">
+      <div class="modal big" role="dialog" aria-label="新建或批量生成货架库位">
         <h3>新建 / 批量生成标准货架库位</h3>
         <div class="seg" style="justify-self:start">
           <button :class="{ on: createMode === 'single' }" @click="createMode = 'single'">单格精准新建</button>
@@ -291,8 +295,8 @@
 
     <!-- WIP 工位扫码暂借弹窗 -->
     <div v-if="wipModal" class="mask" @click.self="wipModal = false">
-      <div class="modal" role="dialog" aria-label="库内WIP工位暂借">
-        <h3>⚙ 扫码办理库内 WIP 工位借出（挂名防丢）</h3>
+      <div class="modal" role="dialog" aria-label="工位扫码暂借">
+        <h3>⚙ 扫码办理工位借出（挂名防丢）</h3>
         <p class="muted" style="font-size:13px">运营借去补拍、技术借去复测或客服借去拍细节时，必须扫机身码+工位码挂名，盘点时自动豁免不误报盘亏。</p>
         <label>
           扫描/选择在库单件
@@ -303,9 +307,9 @@
           </select>
         </label>
         <label>
-          目标 WIP 工位码
+          目标借用工位
           <select v-model="wipForm.wipCode">
-            <option v-for="w in store.data.wipStations" :key="w.code" :value="w.code">{{ w.code }} · {{ w.name }}</option>
+            <option v-for="w in store.data.wipStations" :key="w.code" :value="w.code">{{ fmtCodeLabel(w.code) }} · {{ w.name }}</option>
           </select>
         </label>
         <label>借用人姓名与岗位<input v-model="wipForm.borrower" placeholder="如 陈小满（销售客服）" /></label>
@@ -337,8 +341,7 @@ import {
   transferSkuBetweenBins,
   activeWipBorrowOfSku,
   checkoutSkuToWip,
-  returnSkuFromWip
-} from '../store/warehouseStore.js'
+  returnSkuFromWip, fmtCodeLabel } from '../store/warehouseStore.js'
 
 const zoneFlt = ref('ALL')
 const stateFlt = ref('ALL')
@@ -347,7 +350,7 @@ const selectedBinCode = ref('A-05')
 const createModal = ref(false)
 const createMode = ref('single')
 const wipModal = ref(false)
-const wipForm = reactive({ skuCode: '910000000002', wipCode: 'WIP-PHOTO-01', borrower: '林强国（摄影补图）', purpose: '补拍显示器10秒轮播切片视频' })
+const wipForm = reactive({ skuCode: '513211540026', wipCode: 'WIP-PHOTO-01', borrower: '林强国（摄影补图）', purpose: '补拍显示器10秒轮播切片视频' })
 const activeBorrows = computed(() => (store.data.wipBorrows || []).filter(b => b.status === 'BORROWED'))
 
 function submitWipCheckout() {
@@ -355,7 +358,7 @@ function submitWipCheckout() {
     wipModal.value = false
   }
 }
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 
 const ZONE_META = [
   { zone: 'A区', shortName: '主力可售架' },
@@ -417,7 +420,7 @@ const curBinSkus = computed(() => (curBin.value ? binSkus(curBin.value.code) : [
 const allInStockSkus = computed(() => (store.data.skus || []).filter(s => s.zone !== '已出库在途'))
 
 const mvForm = reactive({
-  skuCode: '910000000003',
+  skuCode: '513211540029',
   toBinCode: 'A-01',
   reason: 'A-05满载分流至A-01空储位'
 })
@@ -438,7 +441,6 @@ function prefillTransfer(skuCode) {
 }
 
 const transferValidation = computed(() => {
-  if (locked.value) return { ok: false, why: '先完成首日 3 个练习' }
   const sku = allInStockSkus.value.find(s => s.code === mvForm.skuCode)
   if (!sku) return { ok: false, why: '请先选择要移库的单件货号' }
   const target = (store.data.locations || []).find(l => l.code === mvForm.toBinCode)

@@ -10,7 +10,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-02",
@@ -23,7 +23,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-03",
@@ -36,7 +36,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-04",
@@ -49,7 +49,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-05",
@@ -62,7 +62,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-06",
@@ -75,7 +75,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-07",
@@ -88,7 +88,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH01-08",
@@ -101,7 +101,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 原ERP单据映射",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-01",
@@ -179,7 +179,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-07",
@@ -192,7 +192,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-08",
@@ -205,7 +205,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-09",
@@ -218,7 +218,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-10",
@@ -231,7 +231,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-11",
@@ -244,7 +244,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-12",
@@ -257,7 +257,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-13",
@@ -270,7 +270,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-14",
@@ -283,7 +283,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "standards",
     "view_label": "验货标准库与爱回收增量审核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH02-15",
@@ -309,7 +309,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-02",
@@ -322,7 +322,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-03",
@@ -335,7 +335,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-04",
@@ -348,7 +348,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-05",
@@ -361,7 +361,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-06",
@@ -374,7 +374,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-07",
@@ -387,7 +387,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-08",
@@ -400,7 +400,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-09",
@@ -413,7 +413,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-10",
@@ -426,7 +426,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-11",
@@ -439,7 +439,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-12",
@@ -452,7 +452,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-13",
@@ -465,7 +465,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH03-14",
@@ -478,7 +478,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 按型号逐项全检(坏货全检)",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-01",
@@ -517,7 +517,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-04",
@@ -530,7 +530,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-05",
@@ -543,7 +543,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-06",
@@ -556,7 +556,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-07",
@@ -569,7 +569,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-08",
@@ -582,7 +582,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-09",
@@ -595,7 +595,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-10",
@@ -608,7 +608,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-11",
@@ -621,7 +621,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-12",
@@ -634,7 +634,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-13",
@@ -647,7 +647,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-14",
@@ -660,7 +660,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-15",
@@ -673,7 +673,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-16",
@@ -686,7 +686,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-17",
@@ -699,7 +699,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-18",
@@ -712,7 +712,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inspect",
     "view_label": "收货开箱与全检 · 拆封前起录与中断复核",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH04-19",
@@ -751,7 +751,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-02",
@@ -764,7 +764,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-03",
@@ -777,7 +777,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-04",
@@ -790,7 +790,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-05",
@@ -803,7 +803,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-06",
@@ -816,7 +816,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-07",
@@ -829,7 +829,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-08",
@@ -842,7 +842,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-09",
@@ -855,7 +855,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-10",
@@ -868,7 +868,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-11",
@@ -881,7 +881,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-12",
@@ -894,7 +894,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH05-13",
@@ -907,7 +907,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "inventory",
     "view_label": "在库实物台账 · 单件全景凭证共享",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-01",
@@ -920,7 +920,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-02",
@@ -933,7 +933,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-03",
@@ -946,7 +946,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-04",
@@ -959,7 +959,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-05",
@@ -972,7 +972,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-06",
@@ -985,7 +985,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-07",
@@ -998,7 +998,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-08",
@@ -1011,7 +1011,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-09",
@@ -1024,7 +1024,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-10",
@@ -1037,7 +1037,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-11",
@@ -1050,7 +1050,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-12",
@@ -1063,7 +1063,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH06-13",
@@ -1076,7 +1076,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "learn",
     "view_label": "学习中心与步骤内「？」手把手教程",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-01",
@@ -1089,7 +1089,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-02",
@@ -1102,7 +1102,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-03",
@@ -1115,7 +1115,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-04",
@@ -1128,7 +1128,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-05",
@@ -1141,7 +1141,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-06",
@@ -1154,7 +1154,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-07",
@@ -1180,7 +1180,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-09",
@@ -1193,7 +1193,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-10",
@@ -1206,7 +1206,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-11",
@@ -1219,7 +1219,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-12",
@@ -1232,7 +1232,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-13",
@@ -1245,7 +1245,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "10分钟异常首报与三路并行监控",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH07-14",
@@ -1271,7 +1271,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-02",
@@ -1284,7 +1284,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-03",
@@ -1297,7 +1297,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-04",
@@ -1310,7 +1310,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-05",
@@ -1336,7 +1336,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-07",
@@ -1349,7 +1349,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-08",
@@ -1362,7 +1362,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-09",
@@ -1375,7 +1375,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-10",
@@ -1388,7 +1388,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-11",
@@ -1401,7 +1401,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-12",
@@ -1414,7 +1414,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-13",
@@ -1427,7 +1427,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-14",
@@ -1440,7 +1440,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-15",
@@ -1453,7 +1453,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "anomaly",
     "view_label": "拒签退回货轨×采购退款钱轨与议价留货锁",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH08-16",
@@ -1479,7 +1479,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-02",
@@ -1492,7 +1492,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-03",
@@ -1505,7 +1505,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-04",
@@ -1518,7 +1518,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-05",
@@ -1531,7 +1531,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-06",
@@ -1544,7 +1544,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-07",
@@ -1557,7 +1557,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-08",
@@ -1570,7 +1570,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-09",
@@ -1583,7 +1583,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-10",
@@ -1596,7 +1596,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-11",
@@ -1609,7 +1609,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-12",
@@ -1622,7 +1622,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-13",
@@ -1635,7 +1635,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-14",
@@ -1648,7 +1648,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-15",
@@ -1661,7 +1661,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-16",
@@ -1674,7 +1674,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-17",
@@ -1687,7 +1687,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-18",
@@ -1700,7 +1700,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH09-19",
@@ -1713,7 +1713,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "media",
     "view_label": "补图工单与显示器壁纸10秒切片台",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-01",
@@ -1726,7 +1726,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-02",
@@ -1739,7 +1739,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-03",
@@ -1752,7 +1752,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-04",
@@ -1765,7 +1765,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-05",
@@ -1778,7 +1778,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-06",
@@ -1791,7 +1791,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-07",
@@ -1804,7 +1804,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-08",
@@ -1817,7 +1817,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-09",
@@ -1830,7 +1830,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH10-10",
@@ -1843,7 +1843,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库双复核、自提与客户退回三代影像复验",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-01",
@@ -1856,7 +1856,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-02",
@@ -1869,7 +1869,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-03",
@@ -1882,7 +1882,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-04",
@@ -1895,7 +1895,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-05",
@@ -1908,7 +1908,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-06",
@@ -1921,7 +1921,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-07",
@@ -1934,7 +1934,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-08",
@@ -1947,7 +1947,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-09",
@@ -1973,7 +1973,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-11",
@@ -1986,7 +1986,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-12",
@@ -2025,7 +2025,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-15",
@@ -2038,7 +2038,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-16",
@@ -2051,7 +2051,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-17",
@@ -2064,7 +2064,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-18",
@@ -2090,7 +2090,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-20",
@@ -2116,7 +2116,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-22",
@@ -2142,7 +2142,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-24",
@@ -2155,7 +2155,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "status": "UI与交互逻辑已闭环",
     "route": "readiness",
     "view_label": "禅道闭环自检与程序员联调验收",
-    "boundary": "本机SQLite持久化后端+前端状态机完整可点通，含角色权限与防呆硬拦截"
+    "boundary": "本机联机持久化存储，所有页面按钮、权限与防呆拦截均可直接点通"
   },
   {
     "id": "WH11-25",
@@ -2190,7 +2190,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "group_title": "采购、仓管、销售的状态与业务放行矩阵",
     "title": "消费主系统真实状态",
     "priority": "P0",
-    "acceptance": "同一SKU在三台状态与WMS真源一致；未知或过期状态不伪装正常。",
+    "acceptance": "同一件货品在各工作台状态与仓库总账一致；未知或过期状态不伪装正常。",
     "status": "界面已闭环·待真机/外部联调",
     "route": "inventory",
     "view_label": "在库实物台账",
@@ -2203,7 +2203,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "group_title": "采购、仓管、销售的状态与业务放行矩阵",
     "title": "动作前重新核条件",
     "priority": "P0",
-    "acceptance": "排队期间售出或新增瑕疵的SKU不会按旧资格继续出库或发布。",
+    "acceptance": "排队期间售出或新增瑕疵的货品不会按旧资格继续出库或发布。",
     "status": "UI与交互逻辑已闭环",
     "route": "outbound",
     "view_label": "出库复核与新增瑕疵拦截",
@@ -2310,7 +2310,7 @@ export const ZENTAO_AUDIT_ROWS = [
     "acceptance": "满28天滞销、盘亏、锁定过久自动生成待办并绑定责任人。",
     "status": "UI与交互逻辑已闭环",
     "route": "stocktake",
-    "view_label": "RFID批次盘点与滞销预警",
+    "view_label": "货架盲盘与批次盘点预警",
     "boundary": "盘点差异自动编号立项，满28天滞销标红预警"
   },
   {
@@ -2353,17 +2353,17 @@ export const ZENTAO_AUDIT_ROWS = [
     "boundary": "卡片明写待补实拍/待补库位，拍完实时消红灯"
   },
   {
-    "id": "RFID-WH1",
-    "card": "RFID",
-    "group": "RFID",
-    "group_title": "RFID批次盘点五步规范",
+    "id": "CHK-WH1",
+    "card": "盘点",
+    "group": "盘点",
+    "group_title": "批次盘点五步规范",
     "title": "冻结账面快照、预检读取器、无法读取留证与批后调账",
     "priority": "P0",
     "acceptance": "先冻结批次范围快照并做读取器预检；无法读取标签拍图留证；未经主管批准禁止调账。",
     "status": "界面已闭环·待真机/外部联调",
     "route": "stocktake",
-    "view_label": "RFID批次盘点",
-    "boundary": "五步流程与主管批后调账已闭环；真实iData/RFID硬件SDK待现场联调"
+    "view_label": "批次盘点复核",
+    "boundary": "五步流程与主管批后调账已闭环；真实USB/无线激光枪及桌面感应读卡器硬件联调待现场接入（不做手持PDA H5小屏）"
   },
   {
     "id": "GATE-WH1",

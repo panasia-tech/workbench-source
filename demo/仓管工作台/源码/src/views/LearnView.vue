@@ -1,21 +1,26 @@
 <template>
-  <div class="dpage">
+  <div class="dpage" @click="hdrMoreOpen = false">
     <div class="ph">
       <div>
-        <h1>学 · 首日 3 项防呆沙盒演练与视频微课 <Q k="learn-practice" /></h1>
-        <p class="sub">先在隔离假数据沙盒里亲手走完 3 个高频防呆判断，再碰真实库存与工单；故意点错也能看到系统怎么拦你</p>
+        <h1>沙盒练习（选修 · 不锁真实操作）<Q k="learn" /></h1>
+        <p class="sub">隔离假数据练习台，随时点开练手不改真账；新同事可直接上岗作业</p>
       </div>
       <div class="row">
-        <button class="btn" @click="resetPracticeProgress">一键从头再学（只重置学习进度）</button>
+        <button class="btn pri" @click="go('tutorials')"><Icon name="play" />教程与视频台账</button>
+        <div class="more-wrap" @click.stop>
+          <button class="more-btn" :class="{ on: hdrMoreOpen }" aria-label="更多操作" @click="hdrMoreOpen = !hdrMoreOpen">
+            <Icon name="more" />
+          </button>
+          <div v-if="hdrMoreOpen" class="more-pop">
+            <button @click="hdrMoreOpen = false; resetPracticeProgress()"><Icon name="refresh" />一键从头再学（只重置练习记录）</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 新人通关提示条 -->
-    <div v-if="!currentUser.practiceDone" class="why-box amb" style="margin-bottom:14px">
-      <b>! 当前账号「{{ currentUser.name }}」还有未完成的沙盒练习：</b>真实工作台的写入按钮已自动上锁保护。在下方依次点开 3 张卡片做完（每张 3 步，共约 2 分钟），真实任务与库存操作立即解锁！
-    </div>
-    <div v-else class="why-box grn" style="margin-bottom:14px">
-      <b>✓ 当前账号「{{ currentUser.name }}」已完成全部 3 项上岗沙盒演练！</b>真实库存与工单操作已开放；随时可点「再练一遍」或右上角切换「陈新宇 · 新同事」演示新员工门禁。
+    <!-- 选修沙盒说明条（无强制门禁阻断） -->
+    <div class="why-box grn" style="margin-bottom:14px">
+      <b>✓ 已取消新人强制锁：</b>当前账号「{{ currentUser.name }}」可直接操作全部真实入库、打单与发货页面；以下 3 项隔离沙盒供新同事按需练手 <Q k="learn-practice" />。
     </div>
 
     <!-- 3张交互沙盒练习卡（与销售工作台 Learn.vue 同构） -->
@@ -48,11 +53,16 @@
     </div>
 
     <!-- 分段实操视频微课库 -->
-    <div class="card" style="margin-top:16px">
+    <details class="compact-fold" style="margin-top:16px">
+      <summary>
+        <span>🎬 仓管岗位实操示范短片（6 节分步示范 · 点开按需观看）</span>
+        <span class="muted">展开选片 ▾</span>
+      </summary>
+      <div class="cf-body"><div class="card" style="margin-top:16px">
       <div class="ch">
         <div>
-          <h2>仓内标准动作分段视频库（按岗位动作拆条）</h2>
-          <p class="muted" style="font-size:13px">不放几十分钟长培训录像，每段 1–3 分钟对准一个具体工位动作</p>
+          <h2>各关键工位独立节点视频直达（从 00:00 起播）</h2>
+          <p class="muted" style="font-size:13px">每个节点独立成片配专属 Wiki 子页，点击即播真实桌面演示（不跳转长片时间码）</p>
         </div>
       </div>
 
@@ -63,17 +73,22 @@
             <b>{{ v.title }}</b>
             <p class="muted" style="font-size:12px;margin-top:2px">{{ v.note }}</p>
           </div>
-          <span class="tag">{{ v.dur }}</span>
+          <span class="tag acc mono">00:00 · {{ v.dur }}</span>
         </div>
       </div>
-    </div>
+    </div></div>
+    </details>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import Q from '../components/Q.vue'
 import Icon from '../components/Icon.vue'
-import { store, currentUser, openPractice, resetPracticeProgress } from '../store/warehouseStore.js'
+import { TUTORIAL_NODES } from '../data/tutorialCatalog.js'
+import { store, currentUser, go, openPractice, resetPracticeProgress } from '../store/warehouseStore.js'
+
+const hdrMoreOpen = ref(false)
 
 const cases = [
   {
@@ -97,12 +112,12 @@ const cases = [
 ]
 
 const videos = [
-  { title: '1. 高拍仪拆封前起录与六面封口留证规范', dur: '02:10', note: '演示运单号对焦、封口特写与录制中断如实登记流程。' },
-  { title: '2. 为什么碎屏手机也必须做完「坏货全检」', dur: '03:40', note: '真实案例复盘：避免只退碎屏差价却漏检主板暗病造成二次亏损。' },
-  { title: '3. 显示器专用编号附件袋与 10 秒轮播视频切图', dur: '02:30', note: '演示 BAG 编号袋绑定电源适配器，以及通电拍 10 秒壁纸轮播自动分图。' },
-  { title: '4. 10分钟异常三路首报与议价留货 4 项反悔锁', dur: '03:10', note: '演示快递拒签、采购首轮凭证核验与主管解除隔离全流程。' },
-  { title: '5. 17:00 前锁单扫码防串件与买家退回三代比对', dur: '03:25', note: '演示同型号防拿错扫码拦截，以及退回件原入库/原发货/本次拆封同屏核查。' },
-  { title: '6. UHF 手持机批次盘点与抗金属标签漏读兜底', dur: '02:40', note: '演示开盘样签试读、在途待验单列与金属背板屏蔽微距留证。' }
+  { nodeId: 'WH-06', title: '1. 收货：爱回收 100 款跨品类步入式验货与点选传凭证', dur: '01:42', note: '演示 48px 极窄单行顶栏一屏免拖动验货、点选成色立刻高拍/本地上传凭证、原封防后封分支与碎屏继续全检。' },
+  { nodeId: 'WH-13', title: '2. 沙盒练习（选修 · 无新人硬锁）与「？」独立帮助', dur: '01:45', note: '演示隔离假数据练手（已取消新人 3 关硬锁，新员工可直接上岗）及各页面蓝色「？」独立帮助。' },
+  { nodeId: 'WH-09', title: '3. 历史存量当日清零与 10 秒轮播视频切多店图', dur: '01:22', note: '演示四灯转绿清零老库存，以及拍 10 秒壁纸轮播自动剔废帧分给多闲鱼店。' },
+  { nodeId: 'WH-12', title: '4. 10 分钟异常三路首报与货钱双轨/4 项反悔锁', dur: '01:23', note: '演示快递拒签、采购首轮凭证核验、双清核平与折让留货四锁主管解锁。' },
+  { nodeId: 'WH-07', title: '5. 波次四码防串件出库与退单红屏拦截归架', dur: '01:19', note: '演示主机 + 附件袋码 + 原盒码 + 机身序列号四码全绿打面单，以及突发退单撕单扫回原架。' },
+  { nodeId: 'WH-11', title: '6. 权责分离 10 分钟循环盲盘与激光枪抗金属兜底', dur: '01:21', note: '演示盲盘隐藏账面防假打勾、工位暂借自动对冲、相邻串位纠偏与激光点扫。' }
 ]
 
 function stepOf(key) {
@@ -110,7 +125,17 @@ function stepOf(key) {
 }
 
 function playVideo(v) {
-  store.videoModal = { title: v.title, note: v.note }
+  const n = TUTORIAL_NODES.find(x => x.nodeId === v.nodeId) || TUTORIAL_NODES[0]
+  store.videoModal = {
+    title: v.title,
+    videoSrc: n?.localVideoUrl || '',
+    srtSrc: n?.srtUrl || '',
+    wikiUrl: n?.wikiUrl || '',
+    videoUrl: n?.videoUrl || '',
+    sourceArchiveUrl: n?.sourceArchiveUrl || '',
+    humanReviewStatus: n?.humanReviewStatus || '待人工复核',
+    note: `${v.note}（独立节点 ${n?.nodeId || v.nodeId} · 00:00 起播）`
+  }
 }
 </script>
 
@@ -119,10 +144,12 @@ function playVideo(v) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
+  align-items: stretch;
 }
 .p-card {
   display: flex;
   flex-direction: column;
+  height: 100%;
   border-top: 3px solid var(--acc);
 }
 .p-card.done {

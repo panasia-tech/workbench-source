@@ -1,29 +1,30 @@
 <template>
-  <div class="gal">
+  <div class="gal" @click="hdrMoreOpen = false">
     <header class="head">
       <div class="ttl">
-        <h1>库存实物</h1>
+        <h1>库存实物 <Q k="gallery" /></h1>
         <p class="sum" data-tour="gal-counts">
           <button class="big red" @click="flt = flt === 'red' ? 'all' : 'red'"><b>{{ cnt.red }}</b> 件要处理</button>
           <button class="big amb" @click="flt = flt === 'amb' ? 'all' : 'amb'"><b>{{ cnt.amb }}</b> 件注意</button>
           <button class="big grn" @click="flt = flt === 'grn' ? 'all' : 'grn'"><b>{{ cnt.grn }}</b> 件正常</button>
-          <span class="muted">共 {{ skus.length }} 件单件实物（WMS 唯一库存真源）</span><Q k="g-counts" />
+          <span class="muted">共 {{ skus.length }} 件</span><Q k="g-counts" />
         </p>
       </div>
       <div class="tools">
-        <label class="search"><Icon name="search" /><input v-model="q" placeholder="搜型号、货号、SN、库位、附件袋" /></label>
-        <button class="btn" @click="go('aux')">附属与原盒台账 ›</button>
-        <button class="btn" @click="openHelp('gallery')"><Icon name="help" />怎么用</button>
+        <label class="search"><Icon name="search" /><input v-model="q" placeholder="搜型号、货号、序列号、库位" /></label>
+        <button class="btn pri" @click="go('legacy-wash')"><Icon name="spark" />历史清洗</button>
+        <div class="more-wrap" @click.stop>
+          <button class="more-btn" :class="{ on: hdrMoreOpen }" aria-label="更多操作" @click="hdrMoreOpen = !hdrMoreOpen">
+            <Icon name="more" />
+          </button>
+          <div v-if="hdrMoreOpen" class="more-pop">
+            <button @click="hdrMoreOpen = false; go('today')"><Icon name="today" />今天待办队列</button>
+            <button @click="hdrMoreOpen = false; go('aux')"><Icon name="box" />附属与原盒台账</button>
+            <button @click="hdrMoreOpen = false; openHelp('gallery')"><Icon name="help" />查看本页操作帮助</button>
+          </div>
+        </div>
       </div>
     </header>
-
-    <div class="clean-notice">
-      <div>
-        <b>✨ 历史存量库存阻塞当日清零 Gallery（对齐销售工作台待洗 Gallery）</b>
-        <span style="margin-left:8px">把「缺全量验货、缺完整通电视频、缺本机实拍图、缺 SPU/子母码」致客服卖不了的商品集中列出，当场逐关补齐转绿。</span>
-      </div>
-      <button class="btn sm pri" @click="go('legacy-wash')">进入历史库存阻塞清洗 Gallery →</button>
-    </div>
 
     <div class="bar2">
       <div class="seg" data-tour="gal-seg" role="tablist" aria-label="动作紧急度">
@@ -39,7 +40,7 @@
       </div><Q k="g-group" />
     </div>
 
-    <section v-for="g in groups" :key="g.key" class="grp">
+    <section v-for="g in pinnedGroups" :key="g.key" class="grp">
       <h2>
         <span v-if="g.dot" class="dot" :class="g.dot"></span>
         {{ g.title }}<em>{{ g.items.length }}</em>
@@ -80,19 +81,53 @@
               <span class="b" :class="it.age.lvl">{{ it.age.short }}</span>
             </div>
             <div class="chips">
-              <span class="tag">袋 {{ it.bagCode || '无' }}</span>
+              <span class="tag">{{ it.bagCode ? fmtCodeLabel(it.bagCode) : '无配件袋' }}</span>
               <span class="tag">{{ it.boxCode ? '有原盒' : '无原盒' }}</span>
             </div>
             <div class="why" :class="it.lvl">
               <span>
                 {{ it.issues[0]?.text || '图、库位、附件袋、库龄均正常，不用管' }}
                 <b v-if="it.issues.length > 1"> +{{ it.issues.length - 1 }}</b>
+                <em v-if="it.lvl !== 'grn'" style="font-style:normal;font-weight:700;margin-left:6px">步入解决 ›</em>
               </span>
             </div>
           </div>
         </article>
       </div>
     </section>
+
+    <!-- 默认状态视图且未搜索时，绿灯正常队列安静折叠在底部 -->
+    <details v-if="collapsedGreenGroup" class="qfold">
+      <summary>
+        <span>✓ 正常，不用管（{{ collapsedGreenGroup.items.length }} 件，图、库位、库龄全齐）· 搜索或点击展开</span>
+        <span class="tag grn">点击展开 ▾</span>
+      </summary>
+      <div class="qfold-body">
+        <div class="grid">
+          <article
+            v-for="it in collapsedGreenGroup.items"
+            :key="it.code"
+            class="gc"
+            :class="it.lvl"
+            tabindex="0"
+            @click="openItemDetail(it.code)"
+            @keydown.enter="openItemDetail(it.code)"
+          >
+            <div class="img">
+              <img v-if="it.realImgCount > 0 && it.realThumb" :src="it.realThumb" :alt="it.model" />
+              <div v-else class="noimg"><b>待补实拍图</b></div>
+              <span class="badge" :class="it.lvl">{{ LV[it.lvl].icon }} {{ LV[it.lvl].text }}</span>
+              <span class="kind">{{ it.zone }}</span>
+            </div>
+            <div class="body">
+              <h3>{{ it.brand }} {{ it.model }}</h3>
+              <p class="sub">货号 <code>{{ it.code }}</code> · 库位 <b>{{ it.location }}</b></p>
+              <div class="why grn"><span>一切正常，不用管</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </details>
 
     <div v-if="!enrichedShown.length" class="card" style="text-align:center;padding:56px 20px;margin-top:20px">
       <b style="font-size:18px;display:block;margin-bottom:6px">{{ q ? `没有找到「${q}」` : '这一类现在没有商品' }}</b>
@@ -103,11 +138,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import Q from '../components/Q.vue'
-import { store, LV, ageOf, skuIssues, skuLevel, openItemDetail, openHelp, go } from '../store/warehouseStore.js'
+import { store, LV, ageOf, skuIssues, skuLevel, openItemDetail, openHelp, go, fmtCodeLabel } from '../store/warehouseStore.js'
 
+defineProps({ embedded: { type: Boolean, default: false } })
+
+const hdrMoreOpen = ref(false)
 const KIND_NAME = { monitor: '显示器', phone: '手机', audio: '音响', camera: '微单相机', dryer: '个护电器', mac: '电脑主机' }
 const BY = [
   { k: 'status', t: '状态' },
@@ -167,4 +205,14 @@ const groups = computed(() => {
   }
   return [...map].map(([k, items]) => ({ key: k, title: k, items }))
 })
+
+const shouldCollapseGreen = computed(() =>
+  by.value === 'status' && flt.value === 'all' && !q.value.trim()
+)
+const pinnedGroups = computed(() =>
+  shouldCollapseGreen.value ? groups.value.filter(g => g.key !== 'grn') : groups.value
+)
+const collapsedGreenGroup = computed(() =>
+  shouldCollapseGreen.value ? (groups.value.find(g => g.key === 'grn') || null) : null
+)
 </script>

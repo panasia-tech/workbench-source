@@ -1,0 +1,1 @@
+export function parseEmbedTabs(e){if(!e||e.content_type!=="embed")return[];let r=e.embed_tabs;if(typeof r=="string")try{r=JSON.parse(r)}catch{return[]}return Array.isArray(r)?r.filter(o=>o&&String(o.iframeUrl||"").trim()&&/^https?:\/\//i.test(String(o.iframeUrl).trim())):[]}

@@ -215,16 +215,16 @@
       <div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <span class="tag acc">架构选型定案：自研内聚扩表（拒绝双系统割裂）</span>
-          <span class="tag grn">终端形态：电脑宽屏工位 H5 + iData 50 走动手持 H5 共码</span>
+          <span class="tag grn">终端形态：纯桌面宽屏工位 H5（min-width: 1200px，USB/无线激光扫码枪）</span>
           <span class="tag amb">供程序员直接参考落地</span>
         </div>
         <h1>全链路业务闭环流程图 & FastAPI + MySQL 8 开发落地蓝图</h1>
         <p>
-          本蓝图完整串起<b>标准化日常 WMS 底座</b>与<b>二手 3C 非标防呆闭环</b>，可直接作为后端建表、状态机硬门禁校验与前后端接口联调的唯一工程依据。
+          本文件与同目录下的 Markdown 源码文档（<code>业务依据/仓管工作台_终极版全链路流程图与开发蓝图.md</code>）一一对应，完整串起<b>标准化日常 WMS 底座</b>与<b>二手 3C 非标防呆闭环</b>，可直接作为后端建表、状态机硬门禁校验与前后端接口联调的唯一工程依据。
         </p>
       </div>
       <div style="display:grid;gap:8px;min-width:220px">
-        <a class="btn pri" style="text-align:center" href="./index.html#/today">打开终极版 H5 工作台实测 ›</a>
+        <a class="btn pri" style="text-align:center" href="./仓管工作台-电脑版H5-单文件直开版.html">打开终极版 H5 工作台实测 ›</a>
         <button class="btn" onclick="window.print()">打印 / 导出 PDF 给开发组</button>
       </div>
     </section>
@@ -237,7 +237,7 @@
       </div>
       <div class="flow-lanes">
         <div class="lane">
-          <div class="lane-ttl">阶段 ① 到货签收建档<small>收货台宽屏 + 激光枪 / PDA</small></div>
+          <div class="lane-ttl">阶段 ① 到货签收建档<small>收货台宽屏 + USB/无线激光枪</small></div>
           <div class="nodes">
             <div class="nd acc"><b>1. 采购下单同步 ASN</b><span>生成在途预报单，带运单号、卖家手机后4位、期望 SPU</span></div>
             <div class="arr">→</div>
@@ -263,7 +263,7 @@
         </div>
 
         <div class="lane">
-          <div class="lane-ttl">阶段 ③ 库位·清洗·暂借<small>巷道 PDA + 清洗画廊</small></div>
+          <div class="lane-ttl">阶段 ③ 库位·清洗·暂借<small>无线激光枪 + 清洗画廊</small></div>
           <div class="nodes">
             <div class="nd acc"><b>1. 双扫码防混上架</b><span>扫商品码+库位码 <code>LOC-*</code>；小件与附件袋入 <code>LPN-BOX-*</code> 分格箱</span></div>
             <div class="arr">→</div>
@@ -436,7 +436,7 @@
           <h3>闭环 ①：主码 + #BAG + #BOX + 原厂 SN 四码防漏防串</h3>
           <ul>
             <li><b>痛点：</b>二手 3C 主机放 A 区货架、专用电源线/遥控器装附件袋放 <code>LPN-BOX-01</code> 分格箱、原装彩盒扁平化存 E 区大件层，单靠人工勾选极易漏拿附件袋或拿错隔壁同款机器。</li>
-            <li><b>系统硬锁：</b>打包复核台生成 4 枚待扫胶囊——<code>910000000001</code>（主机码）、<code>910000000001#BAG</code>（附件袋副码）、<code>910000000001#BOX</code>（原盒/合单副码）、<code>DEMO-SN-0172540025</code>（机身铭牌原厂 SN）。</li>
+            <li><b>系统硬锁：</b>打包复核台生成 4 枚待扫胶囊——<code>513211540025</code>（主机码）、<code>513211540025#BAG</code>（附件袋副码）、<code>513211540025#BOX</code>（原盒/合单副码）、<code>SN-2540025</code>（机身铭牌原厂 SN）。</li>
             <li><b>放行条件：</b>激光扫码枪逐一扫绿全部 4 码（扫错非本单码立即触发 250Hz 红闪蜂鸣硬拦截），4 码全绿后才解锁热敏电子面单打印与发货放行按钮。</li>
           </ul>
         </div>

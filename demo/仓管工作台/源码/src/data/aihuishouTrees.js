@@ -1,455 +1,902 @@
-// 爱回收回收估价问卷 → 泛亚仓管结构化逐项分级验货标准库（去报价化 · 保留分步折叠、判别图例、多选瑕疵自动汇总、未拆封独立分支）
+// 爱回收实采 21 大品类真实问卷树 → 泛亚仓管验货口径全集（零 SVG 假图）
+// 数据与实拍图全量采自 m.aihuishou.com / 爱回收公开商品库，已本地化至 public/media/aihuishou/
 
-function svgUri(svg) {
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim())
-}
+import { reactive } from 'vue'
+import { AIHUISHOU_REAL_TREES, AIHUISHOU_DEMO_PRODUCTS } from './aihuishouRealData.js'
+import { AIHUISHOU_CATALOG_100, AIHUISHOU_CATALOG_GROUPS } from './aihuishouCatalog100.js'
 
-// 高清判别标准与查询方法图例（1:1 复刻爱回收录屏 E06 / E09 / E18 / E20 / E25 / E28 / E32 / E33）
-export const AIHUISHOU_GUIDES = {
-  apple_channel: {
-    title: '购买渠道与官换/展示机查询方法（复刻爱回收标准）',
-    rule: '路径：设置 → 通用 → 关于本机 → 型号号码。首字母“M...CH/A”为大陆国行零售机；“N...CH/A”为国行官换机；“...ZP/A”为港澳行货；“3”或数字开头为商场展示机。',
-    img: svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250">
-        <rect width="460" height="250" rx="12" fill="#f8fafc"/>
-        <rect x="24" y="20" width="185" height="210" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-        <text x="116" y="48" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="700">设置 › 通用 › 关于本机</text>
-        <line x1="40" y1="60" x2="194" y2="60" stroke="#e2e8f0"/>
-        <text x="42" y="86" fill="#64748b" font-size="11.5">名称</text><text x="190" y="86" text-anchor="end" fill="#0f172a" font-size="11.5">iPhone</text>
-        <rect x="34" y="100" width="165" height="32" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-        <text x="42" y="120" fill="#1d4ed8" font-size="12" font-weight="700">型号号码</text>
-        <text x="190" y="120" text-anchor="end" fill="#1d4ed8" font-family="monospace" font-size="12" font-weight="700">MTQ83CH/A</text>
-        <text x="42" y="156" fill="#64748b" font-size="11.5">序列号</text><text x="190" y="156" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="11">G6TZ90105X</text>
-        <rect x="230" y="28" width="206" height="194" rx="10" fill="#0f172a"/>
-        <text x="246" y="56" fill="#93c5fd" font-size="12.5" font-weight="700">型号首尾字母核验口诀：</text>
-        <text x="246" y="84" fill="#f8fafc" font-size="12">• M 开头 + CH/A ＝ 大陆国行正机</text>
-        <text x="246" y="110" fill="#fcd34d" font-size="12">• N 开头 + CH/A ＝ 官方售后官换机</text>
-        <text x="246" y="136" fill="#f8fafc" font-size="12">• ZP/A 结尾 ＝ 港澳行货版本</text>
-        <text x="246" y="162" fill="#fca5a5" font-size="12">• 3 / 数字开头 ＝ 柜台展示机</text>
-        <text x="246" y="196" fill="#94a3b8" font-size="11">若卖家报零售机实为官换/展示机，须记异常</text>
-      </svg>
-    `)
+export const AIHUISHOU_CATEGORY_GROUPS = [
+  {
+    "id": "GRP-PHONE",
+    "name": "手机与穿戴",
+    "icon": "📱",
+    "desc": "直板手机、折叠屏、智能手表、智能手环"
   },
-  phone_frame_dent: {
-    title: '外壳磕碰掉漆 vs 轻微划痕判别标尺',
-    rule: '判别红线：屏幕上存在密集 >2cm 长划痕，或机身边框存在直径 >0.5cm 的磕碰掉漆凹坑，即归入「明显磕碰/掉漆」并必拍微距特写。',
-    img: svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250">
-        <rect width="460" height="250" rx="12" fill="#18181b"/>
-        <path d="M50 160 Q50 75 140 75 L390 75 L390 190 L50 190 Z" fill="#cbd5e1" stroke="#94a3b8" stroke-width="3"/>
-        <rect x="68" y="82" width="310" height="32" rx="8" fill="#0f172a"/>
-        <ellipse cx="165" cy="148" rx="22" ry="11" fill="#475569"/>
-        <circle cx="165" cy="148" r="48" fill="none" stroke="#ffffff" stroke-width="3"/>
-        <rect x="34" y="132" width="96" height="34" rx="8" fill="#09090b" opacity="0.82"/>
-        <text x="82" y="154" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="700">磕碰掉漆 •</text>
-        <line x1="143" y1="210" x2="187" y2="210" stroke="#ef4444" stroke-width="2.5"/>
-        <text x="165" y="230" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">直径 &gt; 0.5cm 凹坑掉漆（必拍微距）</text>
-      </svg>
-    `)
+  {
+    "id": "GRP-PC",
+    "name": "平板与电脑办公",
+    "icon": "💻",
+    "desc": "iPad平板、笔记本、Mac mini、显示器、手写笔"
   },
-  sealed_check: {
-    title: '全新未拆封防“后封机”核验规范',
-    rule: '不能把卖家口头“未拆封”直接等同于完好二手机！未拆封分支必须核验：原厂上下撕拉封条纤维防伪、包装盒三码与官网未激活状态、精准电子秤克重比对。一旦已开封则必须切回二手机全检分支！',
-    img: svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250">
-        <rect width="460" height="250" rx="12" fill="#f1f5f9"/>
-        <rect x="52" y="34" width="160" height="182" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
-        <rect x="66" y="54" width="132" height="18" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-        <text x="132" y="67" text-anchor="middle" fill="#166534" font-size="10.5" font-weight="700">✓ 原厂拉链封条完好平整</text>
-        <rect x="66" y="168" width="132" height="18" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-        <text x="132" y="181" text-anchor="middle" fill="#166534" font-size="10.5" font-weight="700">✓ 底部封签无二次胶痕</text>
-        <rect x="242" y="34" width="184" height="182" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="258" y="64" fill="#0f172a" font-size="13" font-weight="700">未拆封三必查（不拆膜）：</text>
-        <text x="258" y="94" fill="#334155" font-size="12">1. 官网查 SN：未激活状态</text>
-        <text x="258" y="122" fill="#334155" font-size="12">2. 电子秤复重：误差 ≤ ±2g</text>
-        <text x="258" y="150" fill="#334155" font-size="12">3. 紫外灯照封签：无热吹风翘边</text>
-        <text x="258" y="186" fill="#b91c1c" font-size="11.5" font-weight="700">⚠ 凡封条已断一律按二手机全检</text>
-      </svg>
-    `)
+  {
+    "id": "GRP-CAM",
+    "name": "摄影摄像与航拍",
+    "icon": "📷",
+    "desc": "微单机身、专业镜头、无人机、Pocket 云台相机"
   },
-  monitor_back_scratch: {
-    title: '显示器边框背板划痕判别标准（复刻 HKC 录屏 E28）',
-    rule: '迎光 45° 检视背壳与四周边框：存在长度 >1cm 肉眼清晰可见擦痕或支架安装刮痕即选「外壳划痕」；卡扣断裂或壳体开裂选「外壳破损」。',
-    img: svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250">
-        <rect width="460" height="250" rx="12" fill="#e2e8f0"/>
-        <rect x="78" y="24" width="304" height="166" rx="6" fill="#1e293b"/>
-        <rect x="208" y="72" width="44" height="142" fill="#cbd5e1"/>
-        <rect x="164" y="210" width="132" height="10" rx="3" fill="#94a3b8"/>
-        <circle cx="152" cy="108" r="54" fill="#334155" stroke="#ffffff" stroke-width="3"/>
-        <path d="M118 88 Q148 104 176 132" stroke="#020617" stroke-width="2.5" fill="none"/>
-        <rect x="192" y="92" width="88" height="36" rx="10" fill="#09090b" opacity="0.85"/>
-        <text x="236" y="115" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">• 划痕 &gt;1cm</text>
-      </svg>
-    `)
+  {
+    "id": "GRP-ENT",
+    "name": "游戏娱乐与声学",
+    "icon": "🎮",
+    "desc": "Switch/游戏机、蓝牙耳机、音箱、投影仪、电子书"
   },
-  monitor_screen_fault: {
-    title: '显示器屏幕通电显示分级标准（复刻录屏 E32 / E33）',
-    rule: '纯白/纯黑/红绿蓝五色全屏切换检视：0坏点无白斑为「显示完好」；1~2颗暗点或轻微漏光为「轻微背光/暗点」；彩色竖线、漏液黑块、花屏闪屏归入严重显示故障并必拍特写。',
-    img: svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250">
-        <rect width="460" height="250" rx="12" fill="#f8fafc"/>
-        <rect x="30" y="34" width="184" height="114" rx="5" fill="#0f172a"/>
-        <rect x="36" y="40" width="172" height="100" fill="#38bdf8"/>
-        <circle cx="84" cy="86" r="14" fill="#0284c7" stroke="#fff" stroke-width="1.5"/>
-        <text x="122" y="172" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">轻微背光 / 暗点漏光</text>
-        <rect x="246" y="34" width="184" height="114" rx="5" fill="#0f172a"/>
-        <rect x="252" y="40" width="172" height="100" fill="#1d4ed8"/>
-        <line x1="296" y1="40" x2="296" y2="140" stroke="#ef4444" stroke-width="3"/>
-        <line x1="348" y1="40" x2="348" y2="140" stroke="#22c55e" stroke-width="3"/>
-        <circle cx="390" cy="70" r="22" fill="#020617"/>
-        <text x="338" y="172" text-anchor="middle" fill="#dc2626" font-size="12" font-weight="700">漏液黑斑 / 竖线 / 花屏</text>
-        <text x="230" y="216" text-anchor="middle" fill="#475569" font-size="11.5">注意：验屏幕坏点必须切纯色背景拍微距，严禁用风景壁纸冒充完美屏</text>
-      </svg>
-    `)
+  {
+    "id": "GRP-DIY",
+    "name": "DIY硬件与品质家电",
+    "icon": "🧩",
+    "desc": "电脑显卡、CPU处理器、戴森吹风机等"
+  }
+]
+
+const CATEGORY_META = {
+  "STD-PHONE": {
+    "category": "智能手机",
+    "groupId": "GRP-PHONE",
+    "groupName": "手机与穿戴",
+    "kind": "phone",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=161414",
+      "productId": 161414,
+      "primarySampledModel": "Apple iPhone 16 Pro",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持未拆封 5 步分支",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "iPhone 16 Pro 256G 沙漠色钛金属",
+          "spec": "国行 · 支持未拆封5步防后封/二手9步全检",
+          "bin": "A-11"
+        },
+        {
+          "brand": "Apple",
+          "model": "iPhone 15 Pro 256G 原色钛金属",
+          "spec": "国行 · 钛金属旗舰 9步+15项功能实测",
+          "bin": "A-10"
+        },
+        {
+          "brand": "Xiaomi",
+          "model": "小米 15 Pro 16G+512G",
+          "spec": "国行 · 电池与屏幕纯色实测全检",
+          "bin": "A-12"
+        },
+        {
+          "brand": "Huawei",
+          "model": "华为 Mate 70 Pro 12G+512G",
+          "spec": "国行 · 鸿蒙系统关于本机与潜望镜检测",
+          "bin": "A-12"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 1042,
+      "baselineModel": "苹果 iPhone 16 Pro（9步单选+15项多选 · 含未拆封5步分支）",
+      "mergedUniqueItems": "已并入「原封UV+克重防后封」、iPhone 16 相机控制侧键、ESIM占用与国行官换/展示机识别规则"
+    }
+  },
+  "STD-FOLD": {
+    "category": "折叠屏手机",
+    "groupId": "GRP-PHONE",
+    "groupName": "手机与穿戴",
+    "kind": "fold",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=155749",
+      "productId": 155749,
+      "primarySampledModel": "三星 Galaxy Z Fold6 (5G版)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持未拆封 & 主屏不撕膜规范",
+      "sampledModels": [
+        {
+          "brand": "Samsung",
+          "model": "Galaxy Z Fold6 12G+512G (5G版)",
+          "spec": "内折叠双屏 10步全检 + 转轴专项",
+          "bin": "A-13"
+        },
+        {
+          "brand": "Huawei",
+          "model": "华为 Mate X5 16G+512G 典藏版",
+          "spec": "国行双屏折叠旗舰",
+          "bin": "A-13"
+        },
+        {
+          "brand": "HONOR",
+          "model": "荣耀 Magic V3 12G+512G",
+          "spec": "轻薄折叠屏铰链实测",
+          "bin": "A-14"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 184,
+      "baselineModel": "三星 Galaxy Z Fold6（10步双屏全检 + 转轴16项多选）",
+      "mergedUniqueItems": "已收录主屏出厂膜「禁止撕膜」规范、副屏独立显色分级及铰链转轴开合异常项"
+    }
+  },
+  "STD-TABLET": {
+    "category": "平板电脑",
+    "groupId": "GRP-PC",
+    "groupName": "平板与电脑办公",
+    "kind": "tablet",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=143640",
+      "productId": 143640,
+      "primarySampledModel": "苹果 iPad Pro (M4) 11英寸",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 5 步成色含全新未拆封档",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "iPad Pro 11英寸 (M4) 256G WiFi",
+          "spec": "国行 · 含屏幕版本(标准/纳米纹理)与5档成色凭证",
+          "bin": "A-15"
+        },
+        {
+          "brand": "Apple",
+          "model": "iPad Air 6 (M2) 11英寸 128G",
+          "spec": "国行 · 平板标准5步核验",
+          "bin": "A-15"
+        },
+        {
+          "brand": "Huawei",
+          "model": "华为 MatePad Pro 13.2英寸",
+          "spec": "国行 · OLED柔性屏检验",
+          "bin": "A-16"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 412,
+      "baselineModel": "苹果 iPad Pro (M4) 11英寸（渠道/容量/蜂窝/纳米屏/成色5步）",
+      "mergedUniqueItems": "已收录蜂窝网络版识别、纳米纹理玻璃版本核验与 5 级实物成色凭证留档"
+    }
+  },
+  "STD-LAPTOP": {
+    "category": "笔记本电脑",
+    "groupId": "GRP-PC",
+    "groupName": "平板与电脑办公",
+    "kind": "laptop",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=113951",
+      "productId": 113951,
+      "primarySampledModel": "苹果 MacBook Pro 23年 14寸",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 4 步含全新机未拆封档",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "MacBook Pro 14 M3 16G+512G 银色",
+          "spec": "国行 · 含内存/处理器/硬盘核对 + 6级成色凭证",
+          "bin": "A-09"
+        },
+        {
+          "brand": "Apple",
+          "model": "MacBook Pro 14 M3 Max 36G/128G 1TB",
+          "spec": "高配工作站配置核验",
+          "bin": "A-09"
+        },
+        {
+          "brand": "Lenovo",
+          "model": "联想拯救者 Y9000P RTX4060",
+          "spec": "独显游戏本满载散热与键盘检测",
+          "bin": "A-09"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 520,
+      "baselineModel": "苹果 MacBook Pro 23年 14寸（内存/芯片/SSD/成色4步）",
+      "mergedUniqueItems": "已并入关于本机系统报告硬件验真 + 转轴D面防压痕 + 6档成色（全新~7成新以下）分级"
+    }
+  },
+  "STD-DESKTOP": {
+    "category": "台式机/迷你主机",
+    "groupId": "GRP-PC",
+    "groupName": "平板与电脑办公",
+    "kind": "desktop",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=165677",
+      "productId": 165677,
+      "primarySampledModel": "苹果 Mac mini 2024年 (M4)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 6 步外观含全新包装未拆封档",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "Mac mini 2024款 M4 16G+256G",
+          "spec": "国行 · 8步全检+HDMI/USB/硬件锁排查",
+          "bin": "D-03"
+        },
+        {
+          "brand": "Apple",
+          "model": "Mac mini M4 Pro 24G+512G",
+          "spec": "高性能迷你主机",
+          "bin": "A-09"
+        },
+        {
+          "brand": "Lenovo",
+          "model": "联想 ThinkCentre 迷你品牌主机",
+          "spec": "i5/16G/512G 商用台式机",
+          "bin": "A-09"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 145,
+      "baselineModel": "苹果 Mac mini 2024年（内存/SSD/渠道/保修/处理器/外观/开机/电源线 8步）",
+      "mergedUniqueItems": "已收录云账号激活锁/硬件锁、开机密码隔离逻辑与电源线齐套检查"
+    }
+  },
+  "STD-MON": {
+    "category": "显示器",
+    "groupId": "GRP-PC",
+    "groupName": "平板与电脑办公",
+    "kind": "monitor",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=53605",
+      "productId": 53605,
+      "primarySampledModel": "LG 27GP850 (27英寸 NanoIPS)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 6 步包装可记录原封彩盒",
+      "sampledModels": [
+        {
+          "brand": "LG",
+          "model": "LG 27GP850 27寸 2K NanoIPS 165Hz",
+          "spec": "国行 · 6步+接口摇杆功能复核",
+          "bin": "A-06"
+        },
+        {
+          "brand": "AOC",
+          "model": "AOC 24G10ZNE 24寸 240Hz 电竞显示器",
+          "spec": "纯屏测坏点 + 原装配件袋绑定",
+          "bin": "A-06"
+        },
+        {
+          "brand": "HKC",
+          "model": "HKC G25H4 24.5寸 240Hz 显示器",
+          "spec": "涂层划痕/摇杆按键细查",
+          "bin": "A-08"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 386,
+      "baselineModel": "LG 27GP850（边框背板/底座支架/屏幕外观/屏幕显示/配件/包装 6步+多选）",
+      "mergedUniqueItems": "叠加泛亚仓管 配件袋副码 专用配件袋及原盒副码强约束 + 纯色测屏拍照凭证"
+    }
+  },
+  "STD-CAM": {
+    "category": "微单/单反相机机身",
+    "groupId": "GRP-CAM",
+    "groupName": "摄影摄像与航拍",
+    "kind": "camera",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=77087",
+      "productId": 77087,
+      "primarySampledModel": "索尼 ILCE-7M4 (A7M4)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持全新未拆封分支",
+      "sampledModels": [
+        {
+          "brand": "Sony",
+          "model": "Alpha 7 IV (A7M4) 全画幅单机身",
+          "spec": "微单 · 8步全检+CMOS白墙+快门计数",
+          "bin": "D-01"
+        },
+        {
+          "brand": "Canon",
+          "model": "佳能 EOS R6 Mark II 机身",
+          "spec": "微单 · 双卡槽及全像素双核对焦复测",
+          "bin": "A-18"
+        },
+        {
+          "brand": "Fujifilm",
+          "model": "富士 X-T5 单机身 黑色",
+          "spec": "微单 · 4000万像素CMOS与波轮拨盘检验",
+          "bin": "A-18"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 215,
+      "baselineModel": "索尼 ILCE-7M4 (8步单选+快门>30000/无电池/卡槽等7项多选)",
+      "mergedUniqueItems": "已收录爱回收官方「开机反应判定」、CMOS表面/成像分离项、EVF取景器与无测试镜/无电池挂起流"
+    }
+  },
+  "STD-LENS": {
+    "category": "相机镜头",
+    "groupId": "GRP-CAM",
+    "groupName": "摄影摄像与航拍",
+    "kind": "lens",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=84514",
+      "productId": 84514,
+      "primarySampledModel": "索尼 FE 24-70mm f/2.8 GM II",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持全新未拆封分支 + 碎裂无法使用分支",
+      "sampledModels": [
+        {
+          "brand": "Sony",
+          "model": "FE 24-70mm f/2.8 GM II (SEL2470GM2)",
+          "spec": "大师G头 · 镜片霉斑透光/对焦马达实测",
+          "bin": "A-18"
+        },
+        {
+          "brand": "Canon",
+          "model": "佳能 RF 24-70mm f/2.8L IS USM",
+          "spec": "RF卡口防抖与纳米USM检测",
+          "bin": "A-18"
+        },
+        {
+          "brand": "Sigma",
+          "model": "适马 24-70mm f/2.8 DG DN Art II",
+          "spec": "副厂大三元通光与变焦阻尼检查",
+          "bin": "A-18"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 310,
+      "baselineModel": "索尼 FE 24-70mm f/2.8 GM II（使用/外壳/霉斑异物/镜片磨损/拆修/对焦 6步）",
+      "mergedUniqueItems": "已收录前/后镜片手电斜射查霉斑、变焦阻尼与遮光罩/脚架环清点"
+    }
+  },
+  "STD-DRONE": {
+    "category": "无人机",
+    "groupId": "GRP-CAM",
+    "groupName": "摄影摄像与航拍",
+    "kind": "drone",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=124550",
+      "productId": 124550,
+      "primarySampledModel": "大疆 DJI Mini 4 Pro",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持「全新机」4 步清点分支",
+      "sampledModels": [
+        {
+          "brand": "DJI",
+          "model": "DJI Mini 4 Pro (RC 2 带屏三电畅飞包)",
+          "spec": "国行 · 12步全检+实名解绑+电池循环次数核验",
+          "bin": "A-19"
+        },
+        {
+          "brand": "DJI",
+          "model": "DJI Air 3 三电畅飞套装",
+          "spec": "双摄航拍 · 桨叶云台排线检验",
+          "bin": "A-19"
+        },
+        {
+          "brand": "DJI",
+          "model": "DJI Avata 2 飞行眼镜畅飞版",
+          "spec": "FPV 穿梭机 · 眼镜与穿越摇杆齐套检验",
+          "bin": "A-19"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 118,
+      "baselineModel": "大疆 Mini 4 Pro（12步完整验机链 + 全新机4步核验）",
+      "mergedUniqueItems": "完整还原爱回收 12 步：带屏遥控版本/电数/管家/实名飞丢解绑/飞行器/云台/电池循环(0-15/16-45/>45)"
+    }
+  },
+  "STD-ACTION": {
+    "category": "运动/云台相机",
+    "groupId": "GRP-CAM",
+    "groupName": "摄影摄像与航拍",
+    "kind": "action",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=134253",
+      "productId": 134253,
+      "primarySampledModel": "大疆 Osmo Pocket 3 标准版",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持全新未拆封分支",
+      "sampledModels": [
+        {
+          "brand": "DJI",
+          "model": "DJI Osmo Pocket 3 标准版 / 全能套装",
+          "spec": "1英寸口袋云台 · 旋转屏+云台锁紧核验",
+          "bin": "A-19"
+        },
+        {
+          "brand": "DJI",
+          "model": "DJI Osmo Action 5 Pro 标准版",
+          "spec": "运动相机 · 前后双彩屏防水胶圈检查",
+          "bin": "A-19"
+        },
+        {
+          "brand": "Insta360",
+          "model": "影石 X4 全景运动相机 8K",
+          "spec": "前后鱼眼双镜头防划核验",
+          "bin": "A-19"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 96,
+      "baselineModel": "大疆 Osmo Pocket 3（使用/激活/云台成色/遥控/官方飞丢维修记录/屏幕/核心配件 8步）",
+      "mergedUniqueItems": "已收录旋转屏幕异响排查、全能手柄/麦克风/增广镜核心配件核点及设备绑定未解除拦截"
+    }
+  },
+  "STD-CONSOLE": {
+    "category": "游戏机/掌机",
+    "groupId": "GRP-ENT",
+    "groupName": "游戏娱乐与声学",
+    "kind": "console",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=66583",
+      "productId": 66583,
+      "primarySampledModel": "任天堂 Switch OLED款",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持全新未拆封 2 步分支",
+      "sampledModels": [
+        {
+          "brand": "Nintendo",
+          "model": "Switch OLED 白色/红蓝全套",
+          "spec": "港版/日版 · 6步+11项附件(手柄/腕带/底座/读卡)复核",
+          "bin": "A-20"
+        },
+        {
+          "brand": "Sony",
+          "model": "PlayStation 5 Slim 光驱版",
+          "spec": "国行/港版 · DualSense 手柄与光驱读盘核验",
+          "bin": "A-20"
+        },
+        {
+          "brand": "Valve",
+          "model": "Steam Deck OLED 512G 掌机",
+          "spec": "便携PC掌机摇杆死区检验",
+          "bin": "A-20"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 162,
+      "baselineModel": "任天堂 Switch OLED款（使用/渠道/外观/屏幕外观/手柄/维修 6步+11项底座线材多选）",
+      "mergedUniqueItems": "已并入一对 Joy-Con 摇杆漂移检测、底座/腕带/握把/HDMI 缺失项、卡带槽读卡功能检验"
+    }
+  },
+  "STD-WATCH": {
+    "category": "智能手表",
+    "groupId": "GRP-PHONE",
+    "groupName": "手机与穿戴",
+    "kind": "watch",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=161405",
+      "productId": 161405,
+      "primarySampledModel": "Apple Watch Series 10",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 5 步含全新未拆封档",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "Apple Watch Series 10 46mm 铝金属 GPS",
+          "spec": "国行 · 毫米级外观尺+心率GPS配对13项复测",
+          "bin": "A-14"
+        },
+        {
+          "brand": "Apple",
+          "model": "Apple Watch Ultra 2 49mm 钛金属蜂窝",
+          "spec": "高端户外穿戴 · 蓝宝石镜面与动作按钮核验",
+          "bin": "A-14"
+        },
+        {
+          "brand": "Huawei",
+          "model": "华为 WATCH GT 5 Pro 钛空版",
+          "spec": "鸿蒙穿戴 · 表圈划痕与ECG检测",
+          "bin": "A-14"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 240,
+      "baselineModel": "Apple Watch Series 10（渠道/尺寸/材质/连接/框壳/屏外/显色/电池 8步+13项）",
+      "mergedUniqueItems": "已收录爱回收毫米级边框(>4mm/>7mm)及屏幕硬划痕(>10mm/>5×3mm)卡尺与 iCloud 解绑必查"
+    }
+  },
+  "STD-BAND": {
+    "category": "智能手环",
+    "groupId": "GRP-PHONE",
+    "groupName": "手机与穿戴",
+    "kind": "band",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=156403",
+      "productId": 156403,
+      "primarySampledModel": "小米手环 9",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 2 步含全新未拆封使用档",
+      "sampledModels": [
+        {
+          "brand": "Xiaomi",
+          "model": "小米手环 9 标准版 / NFC版",
+          "spec": "国行 · 版本+外观+磁吸线+功能4步验货",
+          "bin": "B-04"
+        },
+        {
+          "brand": "Huawei",
+          "model": "华为手环 9 NFC版",
+          "spec": "超轻腕带与心率功能实测",
+          "bin": "B-04"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 64,
+      "baselineModel": "小米手环 9（版本/外观/充电器/功能 4步）",
+      "mergedUniqueItems": "校验标准/NFC/陶瓷版本差异，避免普通版充当NFC版上架"
+    }
+  },
+  "STD-EARPHONE": {
+    "category": "蓝牙耳机/耳麦",
+    "groupId": "GRP-ENT",
+    "groupName": "游戏娱乐与声学",
+    "kind": "earphone",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=99584",
+      "productId": 99584,
+      "primarySampledModel": "苹果 AirPods Pro 2 (第二代)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持未拆封 4 步分支（渠道+接口+A码型号）",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "AirPods Pro 2 (USB-C 版 A3047/3048/3049)",
+          "spec": "国行 · 6步+降噪/入耳7项及左右耳防串码校验",
+          "bin": "B-05"
+        },
+        {
+          "brand": "Sony",
+          "model": "索尼 WH-1000XM5 头戴式降噪耳机",
+          "spec": "国行 · 头梁海绵压痕+ANC降噪实测",
+          "bin": "B-05"
+        },
+        {
+          "brand": "Bose",
+          "model": "Bose QuietComfort Ultra 消噪耳塞",
+          "spec": "充放电触点与App配对检验",
+          "bin": "B-05"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 340,
+      "baselineModel": "苹果 AirPods Pro 2（使用/渠道/USB-C口/A码型号/外观/双耳配对 6步+7项）",
+      "mergedUniqueItems": "重点防范 USB-C(A3047) 与 Lightning(A2931) 混仓，及单只耳机失联/后配三码不合一"
+    }
+  },
+  "STD-AUDIO": {
+    "category": "蓝牙/智能音箱",
+    "groupId": "GRP-ENT",
+    "groupName": "游戏娱乐与声学",
+    "kind": "audio",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=115005",
+      "productId": 115005,
+      "primarySampledModel": "马歇尔 Marshall STANMORE III",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 1 步外观含全新包装未拆封",
+      "sampledModels": [
+        {
+          "brand": "Marshall",
+          "model": "Stanmore III 家用蓝牙音响 黑色",
+          "spec": "国行 · Marshall App正品核验+声学扫频",
+          "bin": "B-02"
+        },
+        {
+          "brand": "Apple",
+          "model": "HomePod (第二代) 午夜色",
+          "spec": "WiFi与顶部触控LED波纹核验",
+          "bin": "B-02"
+        },
+        {
+          "brand": "Harman Kardon",
+          "model": "哈曼卡顿 Aura Studio 4 琉璃4代",
+          "spec": "透明亚克力罩防划痕+氛围灯",
+          "bin": "B-02"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 168,
+      "baselineModel": "马歇尔 STANMORE III（外观成色/音箱电源线 2步+6项声学配对多选）",
+      "mergedUniqueItems": "针对高值马歇尔增加 Marshall 官方 App 真伪连接确认与 80% 音量低音破音实测凭证"
+    }
+  },
+  "STD-GPU": {
+    "category": "电脑显卡",
+    "groupId": "GRP-DIY",
+    "groupName": "DIY硬件与品质家电",
+    "kind": "gpu",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=128737",
+      "productId": 128737,
+      "primarySampledModel": "七彩虹 iGame RTX 4070 Ultra W OC",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 1 步校验原包装与易碎贴",
+      "sampledModels": [
+        {
+          "brand": "Colorful",
+          "model": "七彩虹 iGame RTX 4070 Ultra W OC 12G",
+          "spec": "三风扇 · 原盒SN合一+FurMark温控10分钟实测",
+          "bin": "D-04"
+        },
+        {
+          "brand": "ASUS",
+          "model": "华硕 TUF RTX 4080 SUPER O16G",
+          "spec": "PCIe金手指+易碎贴+啸叫检测",
+          "bin": "D-04"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 92,
+      "baselineModel": "七彩虹 iGame RTX 4070（包装情况/外观成色/运行情况 3步）",
+      "mergedUniqueItems": "结合仓管验货补充「PCIe金手指+易碎贴防拆」和「测试台FurMark烤机温控」实拍"
+    }
+  },
+  "STD-CPU": {
+    "category": "CPU 处理器",
+    "groupId": "GRP-DIY",
+    "groupName": "DIY硬件与品质家电",
+    "kind": "cpu",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=167095",
+      "productId": 167095,
+      "primarySampledModel": "Intel Core i7-14700K",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "常规拆机散片/盒装实测点亮",
+      "sampledModels": [
+        {
+          "brand": "Intel",
+          "model": "Intel Core i7-14700K (散片/盒装)",
+          "spec": "顶盖激光码核验 + R23 烤机点亮稳定",
+          "bin": "D-04"
+        },
+        {
+          "brand": "AMD",
+          "model": "AMD Ryzen 7 9800X3D",
+          "spec": "AM5 触点与电容胶封检查",
+          "bin": "D-04"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 48,
+      "baselineModel": "Intel Core i7 14700K（运行状态 + 外观损伤防呆）",
+      "mergedUniqueItems": "重点要求上传「顶盖激光字体+底部触点防烧焦+测试主机CPU-Z点亮截图」三合一防掉包凭证"
+    }
+  },
+  "STD-PROJECTOR": {
+    "category": "智能投影仪",
+    "groupId": "GRP-ENT",
+    "groupName": "游戏娱乐与声学",
+    "kind": "projector",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=124180",
+      "productId": 124180,
+      "primarySampledModel": "极米 XGIMI Z7X",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "开机/外观/镜头光斑/遥控电源 4 步核验",
+      "sampledModels": [
+        {
+          "brand": "XGIMI",
+          "model": "极米 Z7X 高亮轻薄投影仪",
+          "spec": "国行 · 投白墙DMD坏点与镜头划痕专项",
+          "bin": "B-03"
+        },
+        {
+          "brand": "JMGO",
+          "model": "坚果 N1S Pro 4K 三色激光云台投影",
+          "spec": "三色激光色斑、云台阻尼与对焦TOF检测",
+          "bin": "B-03"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 72,
+      "baselineModel": "极米 Z7X（开机/外观/灯泡镜头/配件 4步+投影画面/网络2项多选）",
+      "mergedUniqueItems": "新增投射白墙核查 DMD 芯片黑白坏点（星空点）实拍图规范"
+    }
+  },
+  "STD-STYLUS": {
+    "category": "智能手写笔",
+    "groupId": "GRP-PC",
+    "groupName": "平板与电脑办公",
+    "kind": "stylus",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=28163",
+      "productId": 28163,
+      "primarySampledModel": "Apple Pencil（第二代 / Pro）",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "第 2 步含全新包装未拆封档",
+      "sampledModels": [
+        {
+          "brand": "Apple",
+          "model": "Apple Pencil (第二代) 磁吸充电",
+          "spec": "防刻字裂尖校验 + 压感倾斜断触实画",
+          "bin": "B-06"
+        },
+        {
+          "brand": "Apple",
+          "model": "Apple Pencil Pro (捏一捏悬停)",
+          "spec": "适配 M4 iPad · 侧捏挤与陀螺仪旋转核验",
+          "bin": "B-06"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 38,
+      "baselineModel": "Apple Pencil 第二代（保修时长/外观含刻字/手写压感4项多选）",
+      "mergedUniqueItems": "重点核查私刻字(影响二次转卖)、磁吸边发黑烧印及拧下笔尖检查金属针头是否弯曲"
+    }
+  },
+  "STD-DYSON": {
+    "category": "吹风机/个护电器",
+    "groupId": "GRP-DIY",
+    "groupName": "DIY硬件与品质家电",
+    "kind": "dryer",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=116656",
+      "productId": 116656,
+      "primarySampledModel": "戴森 Dyson HD15 吹风机",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "支持全新未拆封 2 步分支",
+      "sampledModels": [
+        {
+          "brand": "Dyson",
+          "model": "戴森 Supersonic HD15 吹风机（4风嘴版）",
+          "spec": "国行 · 通电三档温风+插头防伪铭牌+风嘴齐套",
+          "bin": "B-07"
+        },
+        {
+          "brand": "Dyson",
+          "model": "戴森 Airwrap HS05 多功能美发棒",
+          "spec": "温控恒温与配件磁吸锁定检验",
+          "bin": "B-07"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 85,
+      "baselineModel": "戴森 HD15 吹风机（使用/渠道/机身外观/维修/配件 5步）",
+      "mergedUniqueItems": "已结合个护电器规范要求核查「线签SN + 插头三包铭牌」与磁吸防飞翘风嘴齐套照"
+    }
+  },
+  "STD-EREADER": {
+    "category": "电子书阅读器",
+    "groupId": "GRP-ENT",
+    "groupName": "游戏娱乐与声学",
+    "kind": "ereader",
+    "crawledMeta": {
+      "sourceUrl": "https://m.aihuishou.com/n/#/inquiry?productId=32669",
+      "productId": 32669,
+      "primarySampledModel": "Kindle Oasis 3 (7英寸金属防水)",
+      "collectedAt": "2026-11-24",
+      "sealedBranchSummary": "墨水屏前光均匀度、黑点老化与亚马逊账号退出核查",
+      "sampledModels": [
+        {
+          "brand": "Amazon",
+          "model": "Kindle Oasis 3 32G 银灰/香槟金",
+          "spec": "墨水屏 · 翻页实体键+冷暖阅读灯均匀度检测",
+          "bin": "B-08"
+        },
+        {
+          "brand": "BOOX",
+          "model": "文石 BOOX Leaf 3 7英寸电子书",
+          "spec": "开放安卓系统电纸书",
+          "bin": "B-08"
+        }
+      ]
+    },
+    "baselineStats": {
+      "crawledModels": 42,
+      "baselineModel": "Kindle Oasis 3（内存/边框背板/屏幕外观/屏幕显示 4步+7项阅读灯/账号多选）",
+      "mergedUniqueItems": "针对 E-Ink 墨水屏补充「全屏刷黑再刷白检验漏光点、局部极小黑死点与账号注销」规范"
+    }
   }
 }
 
-// 四大品类爱回收式分步验货问卷定义（支持未拆封分支 + 分级单选 + 多选异常汇总 + 无法检测兜底）
-export const AIHUISHOU_TREES = {
-  'STD-PHONE': {
-    stdId: 'STD-PHONE',
-    category: '智能手机',
-    version: 'v3.0-AHS',
-    baselineStats: {
-      crawledModels: 1042,
-      baselineModel: 'iPhone 16 Pro Max / 小米 15 Ultra（二手已使用最长超集 8 大步 + 未拆封独立 4 步分支）',
-      mergedUniqueItems: '已并入潜望长焦防抖、相机控制电容键、ESIM/双卡信号、气密性拆修核验等跨机型独有项'
+function enrichTree(realTree, stdIdOverride = '') {
+  const sid = stdIdOverride || realTree.stdId || 'STD-PHONE'
+  const meta = CATEGORY_META[sid] || {}
+  const baseCrawled = meta.crawledMeta || {}
+  const sampledModels = (baseCrawled.sampledModels || []).map(m => ({
+    ...m,
+    productImage: m.productImage || realTree.productImage || ''
+  }))
+  return {
+    ...realTree,
+    stdId: sid,
+    category: meta.category || realTree.category || '数码设备',
+    groupId: meta.groupId || 'GRP-PHONE',
+    groupName: meta.groupName || realTree.groupName || '手机与穿戴',
+    kind: meta.kind || 'phone',
+    version: 'v3.4-AHS实采全量',
+    crawledMeta: {
+      ...baseCrawled,
+      sourceUrl: realTree.sourceUrl || baseCrawled.sourceUrl,
+      productId: realTree.productId || baseCrawled.productId,
+      primarySampledModel: realTree.productName || baseCrawled.primarySampledModel,
+      collectedAt: realTree.collectedAt || '2026-11-27',
+      sampledModels
     },
-    entryStep: {
-      key: 'usage_mode',
-      title: '1. 使用情况与拆封状态（决定后续适用检查分支）',
-      guideKey: 'sealed_check',
-      options: [
-        { val: 'USED_OK', label: '正常开机进入桌面（二手已使用机）', desc: '开机顺畅无激活锁，展开完整二手机逐项分级全检', isDefect: false },
-        { val: 'SEALED_NEW', label: '全新包装未拆封（原厂封条完好）', desc: '严禁直接默认内部完好！切换至「未拆封防后封 4 步核验分支」', isDefect: false },
-        { val: 'BOOT_FAIL', label: '无法开机 / 离开充电断电 / 激活锁未退', desc: '记核心阻断瑕疵，同时仍须完成外观/镜头玻璃/卡托等安全项全检', isDefect: true, gradeCap: '故障/隔离件' }
-      ]
-    },
-    sealedSteps: [
-      {
-        key: 'seal_strip',
-        title: '2. 原厂上下封条与塑封防后封核验',
-        guideKey: 'sealed_check',
-        options: [
-          { val: 'SEAL_ORIG', label: '原厂拉链封签平整无二次胶痕（UV灯核验通过）', isDefect: false },
-          { val: 'SEAL_DOUBT', label: '封签有翘边/二次热缩膜嫌疑（疑似后封机）', isDefect: true },
-          { val: 'UNABLE', label: '! 当前无法判定（需主管紫外灯复核）', isUnable: true }
-        ]
-      },
-      {
-        key: 'seal_sn',
-        title: '3. 包装盒序列号与官网激活状态核查',
-        guideKey: 'apple_channel',
-        options: [
-          { val: 'SN_UNACTIVATED', label: '盒标型号/容量与采购单一致，官网查为「未激活」', isDefect: false },
-          { val: 'SN_ACTIVATED', label: '官网查询已激活或容量/版本与申报不符（货不对版）', isDefect: true }
-        ]
-      },
-      {
-        key: 'seal_weight',
-        title: '4. 精密电子秤整盒克重与摇晃异响核验',
-        options: [
-          { val: 'WEIGHT_OK', label: '整盒克重符合官方标称（±2g内），轻晃无异物松动', isDefect: false },
-          { val: 'WEIGHT_ABNORMAL', label: '克重明显偏差或盒内异响（高度疑似调包空盒）', isDefect: true }
-        ]
-      },
-      {
-        key: 'seal_box',
-        title: '5. 原厂彩盒八角品相分级',
-        options: [
-          { val: 'BOX_PERFECT', label: '八角尖尖无压痕污渍（准充新礼品级）', isDefect: false },
-          { val: 'BOX_DENT', label: '外盒边角有快递挤压折痕（封条未断）', isDefect: true }
-        ]
-      }
-    ],
-    usedSteps: [
-      {
-        key: 'channel_ver',
-        title: '2. 购买渠道与型号版本（核对关于本机）',
-        guideKey: 'apple_channel',
-        options: [
-          { val: 'CN_RETAIL', label: '大陆国行零售机（M...CH/A 或国行入网标）', isDefect: false },
-          { val: 'CN_REPLACE', label: '国行官换机 / 官方翻新机（N/F...CH/A）', isDefect: true },
-          { val: 'HK_OVERSEA', label: '港澳版 / 海外有锁或无锁版（ZP/LL 等）', isDefect: true },
-          { val: 'DEMO_UNIT', label: '数字开头柜台展示机 / 监管锁机', isDefect: true }
-        ]
-      },
-      {
-        key: 'storage_match',
-        title: '3. 存储容量、运行内存与机身颜色核对',
-        options: [
-          { val: 'SPEC_MATCH', label: '容量/内存/官方配色与原采购单申报 100% 一致', isDefect: false },
-          { val: 'SPEC_MISMATCH', label: '实机容量或配色与卖家申报不符（货不对版！）', isDefect: true },
-          { val: 'UNABLE', label: '! 不开机暂无法读容量（待通电补核）', isUnable: true }
-        ]
-      },
-      {
-        key: 'battery_health',
-        title: '4. 电池健康度与充电循环实测',
-        options: [
-          { val: 'BAT_95_100', label: '电池原装且健康度 95%～100%', isDefect: false },
-          { val: 'BAT_85_94', label: '电池原装且健康度 85%～94%（正常二手损耗）', isDefect: false },
-          { val: 'BAT_80_84', label: '电池健康度 80%～84%（偏低需销售披露）', isDefect: true },
-          { val: 'BAT_LOW_REPAIR', label: '低于 80% / 提示维修 / 第三方非原装更换电池', isDefect: true },
-          { val: 'UNABLE', label: '! 当前无法读取电池健康度', isUnable: true }
-        ]
-      },
-      {
-        key: 'body_grade',
-        title: '5. 外观成色分级（外壳 + 外屏玻璃迎光检视）',
-        guideKey: 'phone_frame_dent',
-        options: [
-          { val: 'BODY_PERFECT', label: '机器屏幕和外壳完好（充新无任何痕迹）', isDefect: false, suggestGrade: '99新·充新' },
-          { val: 'BODY_FINE', label: '外壳完好，屏幕仅迎光细微使用痕迹', isDefect: false, suggestGrade: '98新·准新' },
-          { val: 'BODY_LIGHT', label: '外壳或屏幕有轻微划痕 / 小擦碰（≤2mm）', isDefect: true, suggestGrade: '95新·微瑕' },
-          { val: 'BODY_HEAVY', label: '外壳明显磕碰/掉漆（>0.5cm），或屏幕明显长划痕（>2cm）', isDefect: true, suggestGrade: '9成新·明显磕划' },
-          { val: 'BODY_CRACK', label: '外屏碎裂/缺角、背板玻璃碎裂或机身弯曲变形【有其一】', isDefect: true, suggestGrade: '碎屏/结构受损隔离' }
-        ]
-      },
-      {
-        key: 'screen_display',
-        title: '6. 屏幕通电显示与全屏触控（纯白/纯黑最高亮度）',
-        options: [
-          { val: 'DISP_PERFECT', label: '显示完美无瑕疵，原彩与全屏边缘触控顺畅', isDefect: false },
-          { val: 'DISP_SLIGHT', label: '轻微色差 / 边缘轻微发黄 / 极小亮斑', isDefect: true },
-          { val: 'DISP_BURNIN', label: '轻微烧屏透图图标残影 / 1～2颗小黑点', isDefect: true },
-          { val: 'DISP_BROKEN', label: '严重烧屏 / 漏液黑块 / 绿线竖线 / 花屏断触', isDefect: true },
-          { val: 'UNABLE', label: '! 因不开机当前无法测内屏显示', isUnable: true }
-        ]
-      },
-      {
-        key: 'camera_repair',
-        title: '7. 摄像头模组与拆修/进水情况',
-        options: [
-          { val: 'CAM_ORIG', label: '全原无拆修，前后摄 1x/3x/5x 对焦防抖清晰无斑', isDefect: false },
-          { val: 'CAM_OFFICIAL', label: '有官方售后维修记录，当前拍照录像全正常', isDefect: true },
-          { val: 'CAM_DEFECT', label: '第三方拆修痕迹 / 镜头进灰黑斑抖动 / 防尘防水标变红', isDefect: true },
-          { val: 'UNABLE', label: '! 当前无法测试相机模组', isUnable: true }
-        ]
-      }
-    ],
-    multiFaultsTitle: '8. 细分功能情况（存在异常请多选；若全部正常必须点「确认实测全正常」）',
-    multiFaults: [
-      { code: 'F_WIFI_BT', label: 'WIFI / 蓝牙连接异常或信号弱' },
-      { code: 'F_SIM_CALL', label: '插卡无信号 / 无法通话 / ESIM占用' },
-      { code: 'F_AUDIO', label: '无声或破音杂音（听筒 / 外放扬声器 / 录音麦克风）' },
-      { code: 'F_CHARGE', label: '有线快充 / 无线充电无反应或尾插接触不良' },
-      { code: 'F_BIO', label: '面容 FaceID / 指纹解锁失灵无法录入' },
-      { code: 'F_SENSOR_BTN', label: '静音键 / 相机控制键 / 指南针陀螺仪失灵' }
-    ]
-  },
-
-  'STD-MON': {
-    stdId: 'STD-MON',
-    category: '显示器',
-    version: 'v3.0-AHS',
-    baselineStats: {
-      crawledModels: 386,
-      baselineModel: 'HKC G25H4 / 飞利浦 27M2N5510P（爱回收显示器问卷 + 泛亚纯色测屏&附件袋超集 8 步）',
-      mergedUniqueItems: '融合爱回收「多选明显瑕疵自动汇总」+ 泛亚「高刷实测、编号附件袋 #BAG 与独立原盒 #BOX 绑定」'
-    },
-    entryStep: {
-      key: 'usage_mode',
-      title: '1. 通电状态与拆封情况',
-      options: [
-        { val: 'USED_OK', label: '正常通电点亮进入 OSD 菜单（二手已使用显示器）', desc: '展开边框、支架、息屏表面、五色纯屏、接口配件完整 8 步全检', isDefect: false },
-        { val: 'SEALED_NEW', label: '原厂彩盒封条未拆封（全新未开箱）', desc: '核验原厂封条、铭牌型号尾缀与外箱破损情况', isDefect: false },
-        { val: 'BOOT_FAIL', label: '通电黑屏不亮 / 反复重启 / 电源板烧毁', desc: '记核心故障，仍须继续检查外屏玻璃是否压碎及配件是否齐全', isDefect: true }
-      ]
-    },
-    sealedSteps: [
-      {
-        key: 'mon_seal_strip',
-        title: '2. 原厂封箱胶带与外箱铭牌尾缀核验',
-        options: [
-          { val: 'SEAL_OK', label: '原厂封箱条完好无重贴，外箱铭牌型号/刷新率与采购单一致', isDefect: false },
-          { val: 'SEAL_DIFF', label: '封条破损重贴或外箱型号尾缀不符（如 5500 错发）', isDefect: true }
-        ]
-      },
-      {
-        key: 'mon_seal_box',
-        title: '3. 外箱六面抗压完整性（防暗碎屏）',
-        options: [
-          { val: 'CARTON_OK', label: '外箱六面平整无穿孔踩踏痕', isDefect: false },
-          { val: 'CARTON_HIT', label: '外箱正面有撞击凹坑（须申请录制开箱验屏防内碎）', isDefect: true }
-        ]
-      }
-    ],
-    usedSteps: [
-      {
-        key: 'frame_back',
-        title: '2. 边框与背板成色（含铭牌型号尺寸核实）',
-        guideKey: 'monitor_back_scratch',
-        options: [
-          { val: 'SHELL_OK', label: '外壳完好无明显擦痕，背部铭牌型号尺寸与申报一致', isDefect: false, suggestGrade: '99新·充新' },
-          { val: 'SHELL_SCRATCH', label: '外壳划痕（背板或边框划痕长度 >1cm）', isDefect: true, suggestGrade: '95新·微瑕' },
-          { val: 'SHELL_DENT', label: '外壳磕碰 / 掉漆 / 边角磨白', isDefect: true, suggestGrade: '9成新·磕划' },
-          { val: 'SHELL_WRONG_MODEL', label: '实机尺寸/型号与卖家申报不符（如报27寸实发24寸·货不对版！）', isDefect: true, suggestGrade: '货不对版隔离' }
-        ]
-      },
-      {
-        key: 'stand_base',
-        title: '3. 底座与升降旋转支架',
-        options: [
-          { val: 'STAND_OK', label: '底座支架正常（升降/俯仰阻尼稳固、卡扣螺丝齐）', isDefect: false },
-          { val: 'STAND_WEAR', label: '底座轻微划痕或升降阻尼偏松', isDefect: true },
-          { val: 'STAND_MISSING', label: '缺原装底座支架（仅裸屏需配悬臂）', isDefect: true }
-        ]
-      },
-      {
-        key: 'panel_surface',
-        title: '4. 屏幕外表面（息屏侧光 45° 检查外膜涂层）',
-        options: [
-          { val: 'SURF_OK', label: '屏幕外表面完好，无硬划痕无脱膜', isDefect: false },
-          { val: 'SURF_HAIRLINE', label: '极细微擦痕（通电亮屏状态下完全不可见）', isDefect: false },
-          { val: 'SURF_SCRATCH', label: '屏幕明显划痕或防眩光涂层脱落（亮屏可见白痕）', isDefect: true },
-          { val: 'SURF_CRACK', label: '屏幕外玻璃压伤 / 碎裂', isDefect: true }
-        ]
-      },
-      {
-        key: 'panel_display',
-        title: '5. 屏幕通电显示（纯白/纯黑/RGB 五色轮播检视）',
-        guideKey: 'monitor_screen_fault',
-        options: [
-          { val: 'MON_DISP_OK', label: '显示完好（0亮暗坏点、无明显漏光、标称高刷稳定）', isDefect: false },
-          { val: 'MON_DISP_MINOR', label: '轻微背光不均、1～2颗暗点或暗室边缘轻微漏光', isDefect: true },
-          { val: 'MON_DISP_HEAVY_BL', label: '严重背光暗带 / 大面积白斑亮斑 / 阴阳屏', isDefect: true },
-          { val: 'MON_DISP_BROKEN', label: '漏液黑块、花屏、彩色竖线/断线（有其一）', isDefect: true },
-          { val: 'UNABLE', label: '! 缺对应高压电源暂无法点亮测屏', isUnable: true }
-        ]
-      },
-      {
-        key: 'accessories_kit',
-        title: '6. 随箱配件清点（装入编号附件袋打印 #BAG 副码）',
-        options: [
-          { val: 'ACC_FULL', label: '配件齐全（原装匹配功率电源适配器 + DP/HDMI信号线）', isDefect: false },
-          { val: 'ACC_PARTIAL', label: '配件不全（缺高清信号线，或配非原装兼容电源）', isDefect: true },
-          { val: 'ACC_NONE', label: '无电源无线材裸机', isDefect: true }
-        ]
-      },
-      {
-        key: 'orig_box',
-        title: '7. 原装包装情况（完好原盒独立打 #BOX 副码建账）',
-        options: [
-          { val: 'PACK_ORIG', label: '有完好原包装彩盒 + 原厂保丽龙泡沫内衬', isDefect: false },
-          { val: 'PACK_NONE', label: '无原包装或普通黄纸箱/破损外箱', isDefect: false }
-        ]
-      }
-    ],
-    multiFaultsTitle: '8. 功能与接口情况（存在异常请多选；若全部正常必须点「确认实测全正常」）',
-    multiFaults: [
-      { code: 'M_BTN_PORT', label: 'OSD摇杆按键失灵 / HDMI或DP接口接触不良 / 指示灯异常' },
-      { code: 'M_HIGH_HZ', label: '开启标称最高刷新率（180Hz/240Hz）黑屏闪屏跳帧' },
-      { code: 'M_SPEAKER', label: '内置音箱破音或 3.5mm 音频口无声' },
-      { code: 'M_TYPEC_USB', label: 'Type-C 反向供电或 USB Hub 下行口失灵' }
-    ]
-  },
-
-  'STD-AUDIO': {
-    stdId: 'STD-AUDIO',
-    category: '蓝牙/智能音响',
-    version: 'v2.5-AHS',
-    baselineStats: {
-      crawledModels: 168,
-      baselineModel: 'Marshall Stanmore III / B&O Beolit 20（声学+防伪超集 6 步）',
-      mergedUniqueItems: '包含马歇尔 App 正品连机防伪识别、20Hz-200Hz 低频扫频破音检测'
-    },
-    entryStep: {
-      key: 'usage_mode',
-      title: '1. 通电状态与防伪识别',
-      options: [
-        { val: 'USED_OK', label: '正常通电开机，官方 App / 序列号防伪核验正品', desc: '继续外观蒙皮网罩与声学全检', isDefect: false },
-        { val: 'FAKE_OR_DEAD', label: '无法通电 或 疑似高仿假货无法连官方 App', desc: '记重大异常，仍拍齐外观铭牌留证', isDefect: true }
-      ]
-    },
-    sealedSteps: [],
-    usedSteps: [
-      {
-        key: 'audio_body',
-        title: '2. 金属网罩、荔枝纹蒙皮与铜质旋钮外观',
-        options: [
-          { val: 'AU_BODY_OK', label: '网罩平整无凹、蒙皮完好无破皮、铜件无氧化', isDefect: false, suggestGrade: '98新·准新' },
-          { val: 'AU_BODY_MINOR', label: '底部脚垫轻微磨损或旋钮细微氧化', isDefect: true, suggestGrade: '95新·微瑕' },
-          { val: 'AU_BODY_DENT', label: '正面金属网罩凹陷掉漆 或 蒙皮磕破开胶', isDefect: true, suggestGrade: '瑕疵待议价' }
-        ]
-      },
-      {
-        key: 'audio_sound',
-        title: '3. 高低音扫频与最大音量声学测试',
-        options: [
-          { val: 'AU_SND_OK', label: '高低音清晰饱满，80%以上大音量无破音无箱体共振', isDefect: false },
-          { val: 'AU_SND_BUZZ', label: '低频共振杂音 / 喇叭破音偏音', isDefect: true }
-        ]
-      },
-      {
-        key: 'audio_acc',
-        title: '4. 原装八字电源线与包装彩盒',
-        options: [
-          { val: 'AU_ACC_OK', label: '原装电源线 + 防伪原盒内衬齐全', isDefect: false },
-          { val: 'AU_ACC_LACK', label: '缺原装线材或无原装外盒', isDefect: true }
-        ]
-      }
-    ],
-    multiFaultsTitle: '5. 连接与旋钮功能（多选异常；无异常请点确认全正常）',
-    multiFaults: [
-      { code: 'A_BT_DROP', label: '蓝牙 5 米内断连卡顿' },
-      { code: 'A_AUX_RCA', label: 'AUX / RCA 有线音频口接触不良杂音' },
-      { code: 'A_KNOB_LED', label: '高音/低音实体调节旋钮失灵或红格刻度灯不亮' }
-    ]
-  },
-
-  'STD-CAM': {
-    stdId: 'STD-CAM',
-    category: '微单相机/镜头',
-    version: 'v2.2-AHS',
-    baselineStats: {
-      crawledModels: 215,
-      baselineModel: 'Sony A7M4 / 佳能 R6 II（影像机身最长超集 6 步）',
-      mergedUniqueItems: '支持缺卡口测试镜头时显式挂起「当前无法检测」并指定补测责任人'
-    },
-    entryStep: {
-      key: 'usage_mode',
-      title: '1. 开机与快门数读取状态',
-      options: [
-        { val: 'USED_OK', label: '正常开机，底壳 SN 一致且成功读取机械快门次数', desc: '继续 CMOS、卡口防抖与卡槽全检', isDefect: false },
-        { val: 'BOOT_FAIL', label: '不开机 / 快门帘卡死报错', desc: '记核心故障并拍齐证据', isDefect: true }
-      ]
-    },
-    sealedSteps: [],
-    usedSteps: [
-      {
-        key: 'cam_body',
-        title: '2. 镁合金机身、蒙皮与热靴卡口成色',
-        options: [
-          { val: 'CM_BODY_OK', label: '机身无掉漆磕碰，蒙皮紧致无发白鼓包', isDefect: false, suggestGrade: '98新·准新' },
-          { val: 'CM_BODY_WEAR', label: '底角三角环处轻微露白磨损（正常使用痕）', isDefect: true, suggestGrade: '95新·微瑕' },
-          { val: 'CM_BODY_DENT', label: '机身磕碰变形或翻转屏转轴松旷', isDefect: true, suggestGrade: '9成新·磕碰' }
-        ]
-      },
-      {
-        key: 'cam_cmos',
-        title: '3. CMOS 传感器表面与 EVF 取景器',
-        options: [
-          { val: 'CM_CMOS_OK', label: 'CMOS 洁净无划痕无霉斑无激光烧点，EVF/屏幕正常', isDefect: false },
-          { val: 'CM_CMOS_BAD', label: 'CMOS 有划痕/霉丝/彩点（F16白墙可见死点）', isDefect: true }
-        ]
-      },
-      {
-        key: 'cam_mount',
-        title: '4. 装镜头实测自动对焦、机身五轴防抖与光圈触点',
-        options: [
-          { val: 'CM_AF_OK', label: '装测试镜实测 AF 追焦迅速、五轴防抖无异响', isDefect: false },
-          { val: 'CM_AF_BAD', label: '不识别镜头触点或防抖组件异响抖动', isDefect: true },
-          { val: 'UNABLE', label: '! 现场缺对应卡口测试镜头，当前无法测试（必填补测人）', isUnable: true }
-        ]
-      }
-    ],
-    multiFaultsTitle: '5. 卡槽接口与按键功能（多选异常；无异常请点确认全正常）',
-    multiFaults: [
-      { code: 'C_SLOT', label: 'SD / CFexpress 卡槽不读卡或卡扣弹不出' },
-      { code: 'C_PORT', label: 'HDMI / Type-C / 监听耳机口接触不良' },
-      { code: 'C_DIAL', label: '前后波轮跳格失灵或热靴不引闪' }
-    ]
+    baselineStats: meta.baselineStats || {
+      crawledModels: 1,
+      baselineModel: `${realTree.productName}（实采 ${1 + (realTree.usedSteps?.length || 0)} 单选+${realTree.multiFaults?.length || 0} 多选）`,
+      mergedUniqueItems: '已还原爱回收完整步入式询问步骤与真实图例，隐藏回收报价并绑定必传实拍凭证'
+    }
   }
 }
+
+export const AIHUISHOU_TREES = Object.fromEntries(
+  Object.entries(AIHUISHOU_REAL_TREES).map(([sid, tree]) => [sid, enrichTree(tree, sid)])
+)
+
+const ENRICHED_DEMO_BY_PID = Object.fromEntries(
+  Object.entries(AIHUISHOU_DEMO_PRODUCTS).map(([pid, tree]) => [String(pid), enrichTree(tree, tree.stdId)])
+)
+
+export { AIHUISHOU_DEMO_PRODUCTS, AIHUISHOU_CATALOG_100, AIHUISHOU_CATALOG_GROUPS }
+
+export const DYNAMIC_PRODUCT_TREES = reactive({})
+const INFLIGHT_LOADS = new Map()
+
+export async function loadProductTree(productId) {
+  const pid = String(productId || '').trim()
+  if (!pid || pid === '0') return null
+  if (ENRICHED_DEMO_BY_PID[pid]) return ENRICHED_DEMO_BY_PID[pid]
+  if (DYNAMIC_PRODUCT_TREES[pid]) return DYNAMIC_PRODUCT_TREES[pid]
+  if (INFLIGHT_LOADS.has(pid)) return INFLIGHT_LOADS.get(pid)
+
+  const p = (async () => {
+    try {
+      const resp = await fetch(`./data/aihuishou/products/${pid}.json`)
+      if (!resp.ok) return null
+      const raw = await resp.json()
+      const enriched = enrichTree(raw, raw.stdId || 'STD-PHONE')
+      DYNAMIC_PRODUCT_TREES[pid] = enriched
+      return enriched
+    } catch (_) {
+      return null
+    } finally {
+      INFLIGHT_LOADS.delete(pid)
+    }
+  })()
+  INFLIGHT_LOADS.set(pid, p)
+  return p
+}
+
+export function getTreeForInspection(item) {
+  const pid = item?.ahsProductId ? String(item.ahsProductId) : ''
+  if (pid && DYNAMIC_PRODUCT_TREES[pid]) {
+    return DYNAMIC_PRODUCT_TREES[pid]
+  }
+  if (pid && ENRICHED_DEMO_BY_PID[pid]) {
+    return ENRICHED_DEMO_BY_PID[pid]
+  }
+  return AIHUISHOU_TREES[item?.standardId] || AIHUISHOU_TREES['STD-PHONE']
+}
+
+// 从实采步骤中聚合所有真实的「？」查询方法与判别图例（零 SVG）
+export const AIHUISHOU_GUIDES = (() => {
+  const map = {}
+  const allTrees = [...Object.values(AIHUISHOU_TREES), ...Object.values(ENRICHED_DEMO_BY_PID)]
+  for (const tr of allTrees) {
+    const steps = [tr.entryStep, ...(tr.usedSteps || []), ...(tr.sealedSteps || [])].filter(Boolean)
+    for (const st of steps) {
+      if (st.guide && (st.guide.rule || st.guide.images?.length || st.guide.optionGallery?.length)) {
+        const key = `${tr.stdId}_${st.key}`
+        map[key] = st.guide
+        if (!map[st.key]) map[st.key] = st.guide
+      }
+    }
+  }
+  return map
+})()

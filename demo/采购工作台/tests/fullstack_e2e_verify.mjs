@@ -4,15 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
 import { createAppServer } from '../server/index.js';
 
-const tempDir = fs.mkdtempSync(path.join(tmpdir(), 'panasia-v6-e2e-'));
-const TMP_DB = path.join(tempDir, 'demo.sqlite');
-const demoPassword = randomUUID();
-process.env.DEMO_PASSWORD = demoPassword;
+const TMP_DB = `/tmp/panasia_v6_e2e_${Date.now()}.sqlite`;
 
 async function req(baseUrl, pathUrl, opts = {}) {
   const headers = {
@@ -37,7 +31,7 @@ async function req(baseUrl, pathUrl, opts = {}) {
   return { status: resp.status, headers: resp.headers, json };
 }
 
-async function login(baseUrl, username, password = demoPassword) {
+async function login(baseUrl, username, password = 'Panasia@2026') {
   const r = await req(baseUrl, '/api/auth/login', {
     method: 'POST',
     body: { username, password },
@@ -57,7 +51,7 @@ function check(name, fn) {
 }
 
 try {
-  console.log(`\n🚀 Running PanAsia Workbench × Xianyu Monitor v6.0 Fullstack E2E Verify @ ${BASE}\n`);
+  console.log(`\n🚀 Running PanAsia Workbench × Xianyu Monitor v6.1 Fullstack E2E Verify @ ${BASE}\n`);
 
   // 1. 未登录受保护路由返回 401
   const unauth = await req(BASE, '/api/dashboard');
@@ -76,30 +70,56 @@ try {
     assert.equal(locked429.json.code, 'TOO_MANY_LOGIN_ATTEMPTS');
   });
 
-  // 3. 新员工 newbie 登录 -> 0/3 被 403 拦截 -> 错题 400 -> 通关 3 题解锁
+  // 3. 极速闭环默认放行：newbie 0/3 直接解锁可干活；可选 STRICT_PRACTICE_GATE=1 拦截；可选自测仍可提交
   const nbLogin = await login(BASE, 'newbie');
   assert.equal(nbLogin.status, 200);
   const nbTok = nbLogin.json.token;
-  check('newbie 登录初始未解锁 practice_unlocked === false', () => {
-    assert.equal(nbLogin.json.staff.practice_unlocked, false);
+  check('默认极速闭环模式下 newbie 登录直接解锁 practice_unlocked === true', () => {
+    assert.equal(nbLogin.json.staff.practice_unlocked, true);
+    assert.equal(nbLogin.json.staff.practice_passed_gates.length, 0);
   });
 
-  const nbBlocked = await req(BASE, '/api/monitor/tasks', {
+  const nbDirectTask = await req(BASE, '/api/monitor/tasks', {
     method: 'POST',
     token: nbTok,
-    body: { name: '新员工测试任务', search_keyword: 'iPhone', price_to: 3000 },
+    body: {
+      name: '新员工极速直发任务',
+      search_keyword: 'iPhone',
+      price_from: 2000,
+      price_to: 3000,
+      interval_seconds: 30,
+      listen_account_ids: ['ACC-GF-03'],
+    },
   });
-  check('未通关 newbie 创建监控被 403 PRACTICE_GATE_LOCKED 硬拦截', () => {
-    assert.equal(nbBlocked.status, 403);
-    assert.equal(nbBlocked.json.code, 'PRACTICE_GATE_LOCKED');
+  check('默认极速闭环模式下 newbie 无需闯关直接创建监控返回 200', () => {
+    assert.equal(nbDirectTask.status, 200);
   });
+
+  const prevStrictGate = process.env.STRICT_PRACTICE_GATE;
+  try {
+    process.env.STRICT_PRACTICE_GATE = '1';
+    const strictMe = await req(BASE, '/api/auth/me', { token: nbTok });
+    const nbBlocked = await req(BASE, '/api/monitor/tasks', {
+      method: 'POST',
+      token: nbTok,
+      body: { name: '严格模式测试任务', search_keyword: 'iPhone', price_to: 3000 },
+    });
+    check('开启 STRICT_PRACTICE_GATE=1 时未闯关 newbie 返回 practice_unlocked=false 且被 403 PRACTICE_GATE_LOCKED 拦截', () => {
+      assert.equal(strictMe.json.staff.practice_unlocked, false);
+      assert.equal(nbBlocked.status, 403);
+      assert.equal(nbBlocked.json.code, 'PRACTICE_GATE_LOCKED');
+    });
+  } finally {
+    if (prevStrictGate === undefined) delete process.env.STRICT_PRACTICE_GATE;
+    else process.env.STRICT_PRACTICE_GATE = prevStrictGate;
+  }
 
   const wrongQuiz = await req(BASE, '/api/onboarding/practice', {
     method: 'POST',
     token: nbTok,
     body: { gate_id: 'gate1', answer: 'A' },
   });
-  check('新员工闯关选错答案返回 400 WRONG_PRACTICE_ANSWER', () => {
+  check('可选防踩坑自测选错答案返回 400 WRONG_PRACTICE_ANSWER', () => {
     assert.equal(wrongQuiz.status, 400);
     assert.equal(wrongQuiz.json.code, 'WRONG_PRACTICE_ANSWER');
   });
@@ -113,7 +133,8 @@ try {
     assert.equal(passG.status, 200);
   }
   const nbMe = await req(BASE, '/api/auth/me', { token: nbTok });
-  check('通过 gate1/2/3 后 newbie 解锁 practice_unlocked === true', () => {
+  check('通过可选自测 gate1/2/3 后 newbie 记录 3/3 通关且 practice_unlocked === true', () => {
+    assert.equal(nbMe.json.staff.practice_passed_gates.length, 3);
     assert.equal(nbMe.json.staff.practice_unlocked, true);
   });
 
@@ -133,7 +154,7 @@ try {
       pricebook_sku: 'IP15P-256-NAT',
       price_from: 3500,
       price_to: 4900, // 超过上限 4750
-      interval_seconds: 15,
+      interval_seconds: 30,
       listen_account_ids: ['ACC-GF-03'],
     },
   });
@@ -151,7 +172,7 @@ try {
       pricebook_sku: 'IP15P-256-NAT',
       price_from: 3500,
       price_to: 4900,
-      interval_seconds: 15,
+      interval_seconds: 30,
       listen_account_ids: ['ACC-GF-03'],
     },
   });
@@ -159,7 +180,7 @@ try {
     assert.equal(adminOverride.status, 200);
   });
 
-  // 5. 防风控轮询过频 < 3s (400) 与价格反转 (400)
+  // 5. 防风控轮询围栏（只可设慢，不可设快：1号下限30s）与价格反转 (400)
   const fastPoll = await req(BASE, '/api/monitor/tasks', {
     method: 'POST',
     token: lmTok,
@@ -177,6 +198,55 @@ try {
     assert.equal(fastPoll.json.code, 'POLL_INTERVAL_TOO_FAST');
   });
 
+  const tooFastSingle = await req(BASE, '/api/monitor/tasks', {
+    method: 'POST',
+    token: lmTok,
+    body: {
+      name: '单账号15秒测试',
+      search_keyword: 'iPad',
+      price_from: 2000,
+      price_to: 3500,
+      interval_seconds: 15,
+      listen_account_ids: ['ACC-GF-03'],
+    },
+  });
+  check('单账号 15 秒轮询（低于30s围栏）被防风控 400 POLL_INTERVAL_TOO_FAST 拦截', () => {
+    assert.equal(tooFastSingle.status, 400);
+    assert.equal(tooFastSingle.json.code, 'POLL_INTERVAL_TOO_FAST');
+  });
+
+  const slowerSingle = await req(BASE, '/api/monitor/tasks', {
+    method: 'POST',
+    token: lmTok,
+    body: {
+      name: '单账号45秒安全测试',
+      search_keyword: 'iPad',
+      price_from: 2000,
+      price_to: 3500,
+      interval_seconds: 45,
+      listen_account_ids: ['ACC-GF-03'],
+    },
+  });
+  check('单账号 45 秒轮询（只可设慢）允许放行返回 200', () => {
+    assert.equal(slowerSingle.status, 200);
+  });
+
+  const dualAcct15 = await req(BASE, '/api/monitor/tasks', {
+    method: 'POST',
+    token: lmTok,
+    body: {
+      name: '双账号15秒安全测试',
+      search_keyword: 'iPad',
+      price_from: 2000,
+      price_to: 3500,
+      interval_seconds: 15,
+      listen_account_ids: ['ACC-GF-01', 'ACC-GF-03'],
+    },
+  });
+  check('双账号 15 秒轮询（达2号下限）允许放行返回 200', () => {
+    assert.equal(dualAcct15.status, 200);
+  });
+
   const badRange = await req(BASE, '/api/monitor/tasks', {
     method: 'POST',
     token: lmTok,
@@ -185,7 +255,7 @@ try {
       search_keyword: 'iPad',
       price_from: 5000,
       price_to: 4000,
-      interval_seconds: 15,
+      interval_seconds: 30,
       listen_account_ids: ['ACC-GF-03'],
     },
   });
@@ -203,7 +273,7 @@ try {
       search_keyword: 'MacBook',
       price_from: 5000,
       price_to: 7000,
-      interval_seconds: 15,
+      interval_seconds: 30,
       dingtalk_robot_ids: ['BOT-02'],
       listen_account_ids: ['ACC-GF-03'],
     },
@@ -227,8 +297,8 @@ try {
     body: {
       id: 'BOT-02',
       name: '备用二组通知机器人',
-      webhook: 'https://robot.demo.invalid/robot/02',
-      secret: 'demo-placeholder',
+      webhook: 'https://oapi.dingtalk.com/robot/send?access_token=demo_panasia_bot_02',
+      secret: 'SEC_panasia_valid_02',
     },
   });
   assert.equal(saveBot.status, 200);
@@ -246,7 +316,7 @@ try {
       search_keyword: 'MacBook',
       price_from: 5000,
       price_to: 7000,
-      interval_seconds: 15,
+      interval_seconds: 30,
       dingtalk_robot_ids: ['BOT-02'],
       listen_account_ids: ['ACC-GF-03'],
     },
@@ -264,7 +334,7 @@ try {
       search_keyword: 'iPhone',
       price_from: 3800,
       price_to: 4600,
-      interval_seconds: 15,
+      interval_seconds: 30,
       miaopai_enabled: true,
       miaopai_account_ids: ['ACC-GF-02'],
       miaopai_price_to: 4500,
@@ -406,12 +476,12 @@ try {
   const whRoleFail = await req(BASE, '/api/cases/CASE-004/warehouse-inspect', {
     method: 'POST',
     token: lmTok,
-    body: { outcome: 'pass_good', warehouse_video_url: '/evidence/unbox-sample.mp4' },
+    body: { outcome: 'pass_good', warehouse_video_url: '/evidence/v.mp4' },
   });
   const wh95338Lock = await req(BASE, '/api/cases/CASE-009/warehouse-inspect', {
     method: 'POST',
     token: zcgTok,
-    body: { outcome: 'pass_good', warehouse_video_url: '/evidence/unbox-sample.mp4' },
+    body: { outcome: 'pass_good', warehouse_video_url: '/evidence/v.mp4' },
   });
   const unlock95338 = await req(BASE, '/api/aftersales/TK-2403/advance', {
     method: 'POST',
@@ -439,7 +509,7 @@ try {
       settle_mode: 'corp_alipay_close',
       agreed_reduction_yuan: 500,
       payee_real_name: '苏州陈先生',
-      payee_alipay_account: 'finance-test@example.invalid',
+      payee_alipay_account: '13900139000',
     },
   });
   assert.equal(setRes.status, 200);
@@ -476,20 +546,109 @@ try {
     assert.equal(postAfter.status, 'confirmed');
   });
 
-  // 16. 内置教程视频 HTTP 206 Partial Content 分片流式验证
-  const vidResp = await fetch(`${BASE}/media/tutorial-v6.mp4`, {
-    headers: { Range: 'bytes=0-1023' },
+  // 16. 独立 13 节点教程视频 HTTP 206 分片流式验证 + 旧版总片已清退（404）
+  const legacyVidResp = await fetch(`${BASE}/media/tutorial-v6.mp4`);
+  check('旧版合并总片 /media/tutorial-v6.mp4 已彻底下线（返回 404）', () => {
+    assert.equal(legacyVidResp.status, 404);
   });
-  const vidBuf = new Uint8Array(await vidResp.arrayBuffer());
-  check('/media/tutorial-v6.mp4 支持 HTTP 206 Partial Content 且返回 video/mp4 (1024 bytes)', () => {
-    assert.equal(vidResp.status, 206);
-    assert.equal(vidResp.headers.get('content-type'), 'video/mp4');
-    assert.equal(vidResp.headers.get('content-length'), '1024');
-    assert.equal(vidBuf.byteLength, 1024);
+
+  const EXPECTED_NODES = Array.from({ length: 13 }, (_, idx) => `PUR-N${String(idx + 1).padStart(2, '0')}`);
+  for (const nid of EXPECTED_NODES) {
+    const vidResp = await fetch(`${BASE}/media/nodes/${nid}.mp4`, {
+      headers: { Range: 'bytes=0-1023' },
+    });
+    const vidBuf = new Uint8Array(await vidResp.arrayBuffer());
+    check(`/media/nodes/${nid}.mp4 支持 HTTP 206 Partial Content 且返回 video/mp4 (1024 bytes)`, () => {
+      assert.equal(vidResp.status, 206);
+      assert.equal(vidResp.headers.get('content-type'), 'video/mp4');
+      assert.equal(vidResp.headers.get('content-length'), '1024');
+      assert.equal(vidBuf.byteLength, 1024);
+    });
+  }
+
+  // 17. v6.2 原生 13 节点「教程与视频台账」（独立视频/专属 Wiki 子页/源码包/00:00 起播）验证
+  const INDEX_WIKI_URL = 'https://alidocs.dingtalk.com/i/nodes/7QG4Yx2JpL5rPazvcpYpe0nKJ9dEq3XD';
+  const LEGACY_MASTER_VIDEO_URL = 'https://alidocs.dingtalk.com/i/nodes/3NwLYZXWyne7Lympi0Q4d65aVkyEqBQm';
+  const ledgerRes = await req(BASE, '/api/tutorials/ledger', { token: lmTok });
+  check('原生教程与视频台账返回 v6.3 全部 13 个独立节点且覆盖率 13/13 零缺口', () => {
+    assert.equal(ledgerRes.status, 200);
+    assert.equal(ledgerRes.json.version, 'v6.3');
+    assert.equal(ledgerRes.json.revision, 'v6.3-shoptut-20261125');
+    assert.equal(ledgerRes.json.summary.total, 13);
+    assert.equal(ledgerRes.json.summary.covered, 13);
+    assert.equal(ledgerRes.json.summary.pending_review_count, 13);
+    assert.equal(ledgerRes.json.summary.gap_count, 0);
+    assert.equal(ledgerRes.json.items.length, 13);
+    const wikiSet = new Set();
+    const videoSet = new Set();
+    const sourceSet = new Set();
+    for (const row of ledgerRes.json.items) {
+      assert.equal(row.timecode, '00:00');
+      assert.equal(row.start_sec, 0);
+      assert.equal(row.revision, 'v6.3-shoptut-20261125');
+      assert.equal(row.human_review_status, 'pending');
+      assert.equal(row.local_video_path, `/media/nodes/${row.node_id}.mp4`);
+      assert.match(row.wiki_url, /^https:\/\/alidocs\.dingtalk\.com\/i\/nodes\/[A-Za-z0-9]+/);
+      assert.match(row.generic_video_url, /^https:\/\/alidocs\.dingtalk\.com\/i\/nodes\/[A-Za-z0-9]+/);
+      assert.match(row.source_url, /^https:\/\/alidocs\.dingtalk\.com\/i\/nodes\/[A-Za-z0-9]+/);
+      assert.notEqual(row.wiki_url, INDEX_WIKI_URL);
+      assert.notEqual(row.generic_video_url, INDEX_WIKI_URL);
+      assert.notEqual(row.generic_video_url, LEGACY_MASTER_VIDEO_URL);
+      assert.ok(row.codex_skill && row.fallback_condition);
+      wikiSet.add(row.wiki_url);
+      videoSet.add(row.generic_video_url);
+      sourceSet.add(row.source_url);
+    }
+    assert.equal(wikiSet.size, 13);
+    assert.equal(videoSet.size, 13);
+    assert.equal(sourceSet.size, 13);
+  });
+
+  const whLedgerRes = await req(BASE, '/api/tutorials/ledger?role=WAREHOUSE', { token: zcgTok });
+  check('教程台账支持按岗位（WAREHOUSE）过滤且仅返回含仓管权节点', () => {
+    assert.equal(whLedgerRes.status, 200);
+    assert.ok(whLedgerRes.json.items.length >= 4);
+    for (const row of whLedgerRes.json.items) {
+      assert.ok(row.role_codes.includes('WAREHOUSE') || row.role_codes.includes('ALL'));
+    }
+  });
+
+  const nonAdminPatch = await req(BASE, '/api/tutorials/ledger/PUR-N01', {
+    method: 'PATCH',
+    token: lmTok,
+    body: { verify_status: 'verified' },
+  });
+  check('普通采购员越权修改教程台账核验状态被 403 ROLE_FORBIDDEN 硬拦截', () => {
+    assert.equal(nonAdminPatch.status, 403);
+    assert.equal(nonAdminPatch.json.code, 'ROLE_FORBIDDEN');
+  });
+
+  const adminPatch = await req(BASE, '/api/tutorials/ledger/PUR-N01', {
+    method: 'PATCH',
+    token: wzgTok,
+    body: { verify_status: 'verified', gap_note: '主管E2E实测通过' },
+  });
+  check('ADMIN 主管更新教程台账核验状态返回 200 并持久落库', () => {
+    assert.equal(adminPatch.status, 200);
+    assert.equal(adminPatch.json.node.verify_status, 'verified');
+    assert.equal(adminPatch.json.node.human_review_status, 'reviewed');
+    assert.equal(adminPatch.json.node.gap_note, '主管E2E实测通过');
+  });
+
+  const shellText = fs.readFileSync(new URL('../src/renderer/src/layout/AppMainShell.vue', import.meta.url), 'utf8');
+  const cssText = fs.readFileSync(new URL('../src/renderer/src/styles/index.css', import.meta.url), 'utf8');
+  check('融合架构保留原版 AppMainShell 与桌面主样式且无旧版 .mbdock 残留', () => {
+    assert.ok(shellText.includes('AppMainShell'));
+    assert.ok(shellText.includes('ProcurementHelpDrawer'));
+    assert.ok(cssText.includes('sxjk-page-root'));
+    assert.ok(!cssText.includes('.mbdock'));
+    assert.ok(!cssText.includes('useDesktop'));
   });
 
   console.log(`\n🎉 ALL ${passedCount} FULLSTACK E2E CHECKS PASSED SUCCESSFULLY!\n`);
 } finally {
   await app.close();
-  fs.rmSync(tempDir, { recursive: true, force: true });
+  try { fs.unlinkSync(TMP_DB); } catch {}
+  try { fs.unlinkSync(`${TMP_DB}-wal`); } catch {}
+  try { fs.unlinkSync(`${TMP_DB}-shm`); } catch {}
 }

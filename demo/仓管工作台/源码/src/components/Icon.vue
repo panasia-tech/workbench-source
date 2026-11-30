@@ -28,13 +28,16 @@
     <template v-else-if="name === 'printer'"><path d="M7 8V4h10v4" /><rect x="4" y="8" width="16" height="8" rx="2" /><path d="M7 13h10v7H7z" /></template>
     <template v-else-if="name === 'transfer'"><path d="M4 8h13l-3-3M20 16H7l3 3" /></template>
     <template v-else-if="name === 'inbound'"><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5" /></template>
-    <template v-else-if="name === 'pda'"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M9 6.5h6M9.5 17.5h5" /></template>
     <template v-else-if="name === 'spark'"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 16v4M17 18h4" /></template>
     <template v-else-if="name === 'flow'"><rect x="3" y="4" width="6" height="5" rx="1.5" /><rect x="15" y="4" width="6" height="5" rx="1.5" /><rect x="9" y="15" width="6" height="5" rx="1.5" /><path d="M9 6.5h6M12 9v6" /></template>
     <template v-else-if="name === 'chat'"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.8 8.8 0 0 1-3.8-.8L3 20.5l1.5-4.7A8.3 8.3 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.4 8.5 8.5 0 0 1 9 8.4z" /><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" /></template>
     <template v-else-if="name === 'battery'"><rect x="2.5" y="7" width="16.5" height="10" rx="2" /><path d="M21.5 10.5v3M11.5 9.5l-2 2.5h3l-2 2.5" /></template>
     <template v-else-if="name === 'shield'"><path d="M12 3 19 6v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6z" /><path d="m9 12 2 2 4-4" /></template>
     <template v-else-if="name === 'chart'"><path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-8" /></template>
+    <template v-else-if="name === 'sun'"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></template>
+    <template v-else-if="name === 'moon'"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" /></template>
+    <template v-else-if="name === 'settings'"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.18.4-1.51 1z" /></template>
+    <template v-else-if="name === 'more'"><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></template>
     <template v-else><circle cx="12" cy="12" r="8" /></template>
   </svg>
 </template>

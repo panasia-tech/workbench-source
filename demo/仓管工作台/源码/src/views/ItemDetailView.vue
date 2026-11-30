@@ -100,7 +100,7 @@
               <img v-if="sku.realThumb" :src="sku.realThumb" alt="本件实拍图" />
               <p v-else class="muted">空槽位：历史迁移未继承老图，请现场新拍本机实拍图</p>
             </div>
-            <Lock :ok="!locked" reason="先去「学」完成 3 个练习" kind="" @go="captureSkuPhotoDirect(sku, 'real')">+ 现场补拍本件实拍图</Lock>
+            <Lock :ok="true" reason="" kind="" @go="captureSkuPhotoDirect(sku, 'real')">+ 现场补拍本件实拍图</Lock>
           </div>
 
           <div class="slot-card">
@@ -109,7 +109,7 @@
               <img v-if="sku.locThumb" :src="sku.locThumb" alt="库位同框图" />
               <p v-else class="muted">空槽位：需拍清层板编码 {{ sku.location }} 与附件袋 {{ sku.bagCode }}</p>
             </div>
-            <Lock :ok="!locked" reason="先去「学」完成 3 个练习" kind="" @go="captureSkuPhotoDirect(sku, 'loc')">+ 现场补拍库位同框照</Lock>
+            <Lock :ok="true" reason="" kind="" @go="captureSkuPhotoDirect(sku, 'loc')">+ 现场补拍库位同框照</Lock>
           </div>
 
           <div class="slot-card">
@@ -155,7 +155,7 @@
               </div>
             </div>
             <p class="muted" style="font-size:12.5px;margin-top:10px">
-              <i class="dot grn"></i> 0–14 天正常在售　<i class="dot amb"></i> 15–27 天清仓调价期　<i class="dot red"></i> ≥28 天滞销复盘（需主管授权清仓方案）
+              <i class="dot grn"></i> 0–14 天正常在售　<i class="dot amb"></i> 15–27 天清仓调价期　<i class="dot red"></i> ≥28 天滞销提醒（建议联系销售降价清仓）
             </p>
           </section>
 
@@ -186,17 +186,12 @@
           <span class="tag acc">当前分位：{{ sku.zone }}</span>
         </div>
 
-        <!-- 场景 A：异常隔离待主管放行 -->
+        <!-- 场景 A：异常隔离暂不可售 -->
         <div v-if="sku.zone === '异常隔离（不可售）'" class="fp-body">
-          <h4>这件货处于「异常隔离区」：采购议价减 ¥260 改留货待核验</h4>
-          <p class="muted">解除异常隔离前，必须核清「撤回原退款、实物在仓、成本回写、披露同步销售」4 项防呆锁，并由仓管主管点放行。</p>
+          <h4>这件货当前在「异常隔离区」：暂不可售</h4>
+          <p class="muted">采购协商结果未核实前先隔离保管，以免误发给买家；确认后可在「异常双轨」改回可售。</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn pri" @click="go('anomaly', relatedAnomaly?.id || '')">去「异常双轨」核对 4 项防呆锁 ›</button>
-            <Lock
-              :ok="isSupervisor && relatedAnomaly?.keepGoodsSwitch?.disclosureSynced && !locked"
-              :reason="locked ? '先做完 3 个练习' : !relatedAnomaly?.keepGoodsSwitch?.disclosureSynced ? '第 4 项「最新瑕疵披露同步销售端」还没在异常双轨页勾选确认' : '只有「仓管主管」角色可点解除异常隔离（右上角可切换周卫东体验）'"
-              @go="approveKeepGoodsBySupervisor(relatedAnomaly)"
-            >主管一键解除隔离转可售</Lock>
+            <button class="btn pri" @click="go('anomaly', relatedAnomaly?.id || '')">查看异常双轨记录 ›</button>
           </div>
         </div>
 
@@ -209,8 +204,8 @@
             <input v-model="retestNote" placeholder="例如：连续通电烤机 40 分钟高压板无闪烁黑屏，HDMI/DP 全亮，外壳拆修细痕已拍微距" />
           </label>
           <Lock
-            :ok="Boolean(retestNote.trim().length >= 6) && !locked"
-            :reason="locked ? '先做完 3 个练习' : '还没填写修回受影响功能的复检实测结论（至少 6 个字），未复检严禁恢复可售！'"
+            :ok="Boolean(retestNote.trim().length >= 6)"
+            reason="还没填写修回受影响功能的复检实测结论（至少 6 个字），未复检严禁恢复可售！"
             penalty="恢复可售后保留历史送修记录与 ¥65 维修成本，供销售重核披露与底价。"
             @go="doRetest"
           >确认修回复检通过 · 转入可售库区</Lock>
@@ -218,11 +213,11 @@
 
         <!-- 场景 C：锁单待发 / 自提待交接 -->
         <div v-else-if="sku.zone === '锁单待发' || relatedOutbound" class="fp-body">
-          <h4>这件货已被买家订单锁住：请前往「出库与退回」执行齐套扫码复核</h4>
+          <h4>这件货已被买家订单锁住：请前往「打单扫码发货」扫码复核</h4>
           <p class="muted">
             {{ relatedOutbound ? `关联订单 ${relatedOutbound.orderNo}（${relatedOutbound.buyer}） · ${relatedOutbound.deadline}` : '关联同城自提预约单，请在1楼独立接待区出示实物由客户自验。' }}
           </p>
-          <button class="btn pri" style="margin-top:8px" @click="go('outbound', relatedOutbound?.id || '')">去「出库与退回」处理这单 ›</button>
+          <button class="btn pri" style="margin-top:8px" @click="go('outbound', relatedOutbound?.id || '')">去「打单扫码发货」处理这单 ›</button>
         </div>
 
         <!-- 场景 D：常规在库（缺图补拍 + 库位移位留痕） -->
@@ -238,8 +233,8 @@
             <label>新库位编码<input v-model="newLoc" placeholder="例如 A-07" /></label>
             <label>移位原因<input v-model="moveReason" placeholder="例如 同尺寸显示器归拢整理" /></label>
             <Lock
-              :ok="Boolean(newLoc.trim()) && !locked"
-              :reason="locked ? '先做完 3 个练习' : '先填写目标新库位编码，移位后系统会自动保留原库位并重生成库位图'"
+              :ok="Boolean(newLoc.trim())"
+              reason="先填写目标新库位编码，移位后系统会自动保留原库位并重生成库位图"
               @go="doMove"
             >确认移位并留痕</Lock>
           </div>
@@ -279,7 +274,7 @@ const sku = computed(() => store.data.skus.find(s => s.code === activeCode.value
 const issues = computed(() => skuIssues(sku.value))
 const lvl = computed(() => skuLevel(sku.value))
 const age = computed(() => ageOf(sku.value?.ageDays || 0))
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 
 const zoom = ref(false)
 const curImg = ref(0)
@@ -299,7 +294,7 @@ const sampleDefect = computed(() =>
   makeDefectPhoto({
     title: '本件细节披露存档',
     ts: '00:01:22',
-    code: props.code || 'SKU',
+    code: props.code || 'ITEM',
     detail: sku.value?.defectNote || '无外观功能异常'
   })
 )

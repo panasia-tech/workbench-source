@@ -17,7 +17,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(BASE_DIR, "dist")
 RUNTIME_DIR = os.environ.get(
     "WH_RUNTIME_DIR",
-    os.path.join(BASE_DIR, ".demo-runtime"),
+    os.path.expanduser("~/Library/Caches/panasia-warehouse-stitch-20261114"),
 )
 os.makedirs(RUNTIME_DIR, exist_ok=True)
 DB_PATH = os.path.join(RUNTIME_DIR, "warehouse_demo.sqlite")
@@ -207,28 +207,7 @@ class WarehouseHandler(BaseHTTPRequestHandler):
                 },
             )
 
-        # 服务端新人演练门禁校验
-        prog = (data.get("practiceProgress") or {}).get(actor)
-        if (
-            actor == "newbie"
-            and action not in ("init", "reset", "practice_done", "practice_reset")
-            and not (prog and prog.get("case1") and prog.get("case2") and prog.get("case3"))
-        ):
-            now_deny = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            with DB_LOCK:
-                CONN.execute(
-                    "INSERT INTO wh_audit_log (created_at, actor, action, summary) VALUES (?, ?, ?, ?)",
-                    (now_deny, actor, "DENIED_NEWBIE:" + action, "拦截未通关新人写操作"),
-                )
-                CONN.commit()
-            return self._send_json(
-                403,
-                {
-                    "ok": False,
-                    "error": "NEWBIE_PRACTICE_GATE_LOCKED",
-                    "message": "服务端防呆拦截：首日新人未完成3项实操演练，禁止修改真实台账",
-                },
-            )
+        # 2026-11-26 新规：已取消新人 3 关硬锁，#/learn 沙盒仅供选修练手，newbie 账号可直接正常提交业务写操作
 
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         ver = str(data.get("version") or "wh-stitch-20261114-v4")
@@ -262,7 +241,7 @@ class WarehouseHandler(BaseHTTPRequestHandler):
 
 def main():
     port = int(os.environ.get("H5_PORT", "5351"))
-    host = "127.0.0.1"
+    host = os.environ.get("H5_HOST", "127.0.0.1")
     httpd = ThreadingHTTPServer((host, port), WarehouseHandler)
     print("Warehouse Workbench listening on http://" + host + ":" + str(port), flush=True)
     httpd.serve_forever()
