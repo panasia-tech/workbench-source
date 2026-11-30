@@ -21,19 +21,21 @@ export const TUTORIAL_LINKS = {
   v2IndexUrl: WIKI_NODE("G53mjyd80pDo1GmEczl9NgBR86zbX04v"),
   v2H5Url: WIKI_NODE('P0MALyR8kl5DyXpYsMQpdLwLW3bzYmDO'),
   v2EmployeePdfUrl: WIKI_NODE("gpG2NdyVX3v6oEy9c5GN0MKPWMwvDqPk"),
-  newMainVideoUrl: '',
+  newMainVideoUrl: WIKI_NODE('nYMoO1rWxa5ny3PXURRegPMlV47Z3je9'),
+  externalMainVideoUrl: WIKI_NODE('pYLaezmVNezqx3m7TNN5l7xaWrMqPxX6'),
   legacyV1MainVideoUrl: WIKI_NODE('R4GpnMqJzGrR6xP2hbgm1g4p8Ke0xjE3')
 }
 
 export const NEW_MAIN_OVERVIEW_VIDEO = {
   id: 'WH-MAIN-20261129',
   title: '仓管工作台 · 新版 10 分钟全量主讲（2026-11-29 纯桌面定版）',
-  duration: '约 10:00',
-  status: '渲染与上传中（异步后台合成）',
+  duration: '09:21',
+  status: '已成片校验并上线（ffprobe 1080p · 待人工复核）',
   voice: '千问官方预设音色 Serena + 清爽纸墨手绘 + 2026-11-29 桌面实录',
   coverage: '纯桌面 48px 极窄单行验货台、100 款跨品类爱回收步入验货、≤5 步收货/扫码发货、上门回收/自提销售、三道快递时效红线',
-  videoUrl: '',
-  externalTrainingVideoUrl: ''
+  videoUrl: WIKI_NODE('nYMoO1rWxa5ny3PXURRegPMlV47Z3je9'),
+  externalTrainingVideoUrl: WIKI_NODE('pYLaezmVNezqx3m7TNN5l7xaWrMqPxX6'),
+  sourceArchiveUrl: WIKI_NODE('7dx2rn0JbY2E54kzUbbl414zVMGjLRb3')
 }
 
 export const LEGACY_REFERENCE_VIDEOS = [

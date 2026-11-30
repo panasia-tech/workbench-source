@@ -47,7 +47,10 @@ H5_PORT=5351 python3 warehouse_server.py
 
 ## 教程视频与文档入口（含老版标注）
 
-- **新版 10 分钟主讲视频（2026-11-29 纯桌面定版 · Serena + 清爽手绘 + 实录）**：本地归档目录 `outputs/仓管工作台-10分钟新版主讲-20261129/`（钉钉节点待成片上传后同步回填）
+- **新版 10 分钟主讲视频（2026-11-29 纯桌面定版 · `09:21` · Serena + 清爽手绘 + 2026-11-29 实录）**：
+  - 钉钉 `泛亚｜仓管工作台` 节点：`nYMoO1rWxa5ny3PXURRegPMlV47Z3je9`（[观看新版主讲](https://alidocs.dingtalk.com/i/nodes/nYMoO1rWxa5ny3PXURRegPMlV47Z3je9?utm_scene=team_space)）
+  - 钉钉 `泛亚工作台｜外部人员培训` 独立节点：`pYLaezmVNezqx3m7TNN5l7xaWrMqPxX6`（[外部培训视频入口](https://alidocs.dingtalk.com/i/nodes/pYLaezmVNezqx3m7TNN5l7xaWrMqPxX6?utm_scene=team_space)）
+  - 可编辑源码包（`WH-MAIN-20261129-source.tar.gz`）：`7dx2rn0JbY2E54kzUbbl414zVMGjLRb3` · 本地归档：`outputs/仓管工作台-10分钟新版主讲-20261129/`
 - **17 节点手绘 + 实录独立短片索引（V2.3）**：[仓管工作台 17 节点主索引](https://alidocs.dingtalk.com/i/nodes/G53mjyd80pDo1GmEczl9NgBR86zbX04v) · [钉钉仓管知识库入口](https://alidocs.dingtalk.com/i/nodes/ZQYprEoWonANyZL4iXPXANNj81waOeDk)
 - **历史视频标注 — 老版（仅作业务参考）**：
   - **老版（仅作业务参考）**：V1 全量业务与实机演练主讲（`56:27`，钉钉节点 `R4GpnMqJzGrR6xP2hbgm1g4p8Ke0xjE3`，[查看老版视频](https://alidocs.dingtalk.com/i/nodes/R4GpnMqJzGrR6xP2hbgm1g4p8Ke0xjE3)）— 含已作废的 PDA 与新人硬锁演示，业务口径可作参考，操作入口以 2026-11-29 新版 10 分钟主讲与 17 节点短片为准。

@@ -246,13 +246,13 @@
     </div>
 
     <!-- 新版 10 分钟主讲与老版参考视频对照弹窗 -->
-    <div v-if="legacyModal" class="mask" @click.self="legacyModal = false">
-      <div class="modal" role="dialog" aria-label="新版主讲与老版视频清单">
+    <div v-if="legacyModal" class="mask" style="justify-content:center;align-items:center;padding:24px" @click.self="legacyModal = false">
+      <div class="modal" style="width:min(820px,96vw);max-height:86vh;overflow:auto;background:var(--panel);border-radius:14px;padding:20px 22px;border:1px solid var(--line)" role="dialog" aria-label="新版主讲与老版视频清单">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <h3>新版 10 分钟主讲 & 历史视频（老版仅作业务参考）</h3>
           <button class="btn sm" @click="legacyModal = false">关闭</button>
         </div>
-        <div class="card" style="background:var(--grn-soft);border-color:#bfead3;padding:12px 14px;margin:10px 0">
+        <div class="card" style="background:var(--grn-soft);border-color:#bfead3;padding:12px 14px;margin:12px 0">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <b>{{ NEW_MAIN_OVERVIEW_VIDEO.title }}</b>
             <span class="tag grn">{{ NEW_MAIN_OVERVIEW_VIDEO.duration }} · {{ NEW_MAIN_OVERVIEW_VIDEO.status }}</span>
@@ -261,26 +261,25 @@
           <div v-if="NEW_MAIN_OVERVIEW_VIDEO.videoUrl" style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">
             <a :href="NEW_MAIN_OVERVIEW_VIDEO.videoUrl" target="_blank" rel="noopener" class="btn sm pri">钉钉仓管知识库观看 ↗</a>
             <a v-if="NEW_MAIN_OVERVIEW_VIDEO.externalTrainingVideoUrl" :href="NEW_MAIN_OVERVIEW_VIDEO.externalTrainingVideoUrl" target="_blank" rel="noopener" class="btn sm">外部人员培训入口 ↗</a>
+            <a v-if="NEW_MAIN_OVERVIEW_VIDEO.sourceArchiveUrl" :href="NEW_MAIN_OVERVIEW_VIDEO.sourceArchiveUrl" target="_blank" rel="noopener" class="btn sm">可编辑源码包 ↗</a>
           </div>
         </div>
-        <div class="tblwrap" style="max-height:320px;overflow:auto">
-          <table class="tbl">
-            <thead>
-              <tr><th>状态标识</th><th>历史视频标题与钉钉节点</th><th>时长</th><th>说明</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="v in LEGACY_REFERENCE_VIDEOS" :key="v.id">
-                <td><span class="tag amb">{{ v.badge }}</span></td>
-                <td>
-                  <a :href="v.url" target="_blank" rel="noopener"><b>{{ v.title }}</b> ↗</a>
-                  <div class="mono muted" style="font-size:11.5px">节点 {{ v.nodeId }}</div>
-                </td>
-                <td class="mono">{{ v.duration }}</td>
-                <td style="font-size:12px">{{ v.note }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <table class="tbl" style="width:100%">
+          <thead>
+            <tr><th style="width:150px">状态标识</th><th>历史视频标题与钉钉节点</th><th style="width:70px">时长</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="v in LEGACY_REFERENCE_VIDEOS" :key="v.id">
+              <td><span class="tag amb">{{ v.badge }}</span></td>
+              <td>
+                <a :href="v.url" target="_blank" rel="noopener"><b>{{ v.title }}</b> ↗</a>
+                <div class="mono muted" style="font-size:11.5px">节点 {{ v.nodeId }}</div>
+              </td>
+              <td class="mono">{{ v.duration }}</td>
+              <td style="font-size:12px">{{ v.note }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
