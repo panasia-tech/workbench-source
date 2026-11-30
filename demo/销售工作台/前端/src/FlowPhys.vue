@@ -9,26 +9,16 @@
       </div>
     </div>
 
-    <ol class="steps">
-      <li :class="priceDone ? 'done' : cur === 1 ? 'cur' : 'cur'">
-        <i>{{ priceDone ? '✓' : '1' }}</i>
-        <span>第 1 步：洗价格（独立大页）</span>
-      </li>
-      <li :class="allListed ? 'done' : priceDone ? 'cur' : 'todo'">
-        <i>{{ allListed ? '✓' : '2' }}</i>
-        <span>第 2 步：洗图片并直接上架（独立大页）</span>
-      </li>
-      <li :class="lockedSku ? 'done' : allListed ? 'cur' : 'todo'">
-        <i>{{ lockedSku ? '✓' : '3' }}</i>
-        <span>在架销售</span>
-      </li>
-      <li :class="lockedSku ? 'cur' : 'todo'">
-        <i>4</i>
-        <span>锁单发货出库</span>
-      </li>
-    </ol>
-
-    <p v-if="locked" class="gate"><Icon name="lock" />真实操作先锁着：请先在「学」里完成 3 个新手演练。</p>
+    <IslandStepper3D
+      :clickable="true"
+      :steps="[
+        { n: 1, title: '第 1 步：洗价格', sub: '闲鱼挂牌页去噪', state: priceDone ? 'done' : 'cur' },
+        { n: 2, title: '第 2 步：洗图片直发', sub: '大库三栏 + AI文案', state: allListed ? 'done' : (priceDone ? 'cur' : 'todo') },
+        { n: 3, title: '在架销售', sub: '多号联动售卖', state: lockedSku ? 'done' : (allListed ? 'cur' : 'todo') },
+        { n: 4, title: '锁单发货出库', sub: '核对单号出库', state: lockedSku ? 'cur' : 'todo' }
+      ]"
+      @select="onStepSelect"
+    />
 
     <!-- 异常缺成本或型号无法解析 -->
     <div v-if="cur === 1" class="pn">
@@ -96,9 +86,9 @@
             {{ allListed ? `全部 ${shopCount} 个号已在架` : `已选 ${totalSelectedImgs} 张互不重图` }}
           </span>
         </div>
-        <h4>洗图片并直接上架（大库图库三栏制）</h4>
+        <h4>洗图片 + 千问自动写描述直发（大库图库三栏制）</h4>
         <p class="sc-desc">
-          独立全屏展示大库图库三栏：「推荐可使用」「不推荐使用」「已经被选定的图片」。选几张净图后按第 1 步确认好的统一售价一键洗净上架。
+          独立全屏展示大库图库三栏，并自动带入成色型号由千问写好闲鱼标题与描述（人工扫一眼即可）；选图后按第 1 步统一售价一键洗净上架。
         </p>
         <div class="sc-metrics" v-if="lib">
           <div><span>推荐可使用</span><b>{{ lib.recommended?.length || 0 }} 张</b></div>
@@ -116,6 +106,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Icon from './Icon.vue'
+import IslandStepper3D from './IslandStepper3D.vue'
 import { api, post } from './api.js'
 import { state, money } from './store.js'
 import { toast } from './ui.js'
@@ -135,7 +126,7 @@ function retryDelist(i) {
   setTimeout(() => { delist[i].state = '已下架'; delist[i].note = '重试下架成功' }, 700)
 }
 
-const locked = computed(() => !state.me?.practice_done)
+const locked = computed(() => false)
 const lockedSku = computed(() => props.item?.locked)
 const myOrders = computed(() => state.orders.filter((o) => o.sku === props.code))
 const conflict = computed(() => (state.plan?.conflicts || []).some((c) => c.sku === props.code))
@@ -187,6 +178,12 @@ async function report() {
 }
 
 const goOrder = (o) => { location.hash = '#/orders?oid=' + encodeURIComponent(o.id) }
+
+function onStepSelect(n) {
+  if (n === 1) goCleanPrice()
+  else if (n === 2) goCleanImage()
+  else if (n === 4 && myOrders.value[0]) goOrder(myOrders.value[0])
+}
 
 onMounted(load)
 watch(() => props.code, load)

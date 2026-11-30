@@ -15,7 +15,7 @@
         </button>
         <span class="wsep">→</span>
         <button class="wstep cur">
-          <i>2</i><span>② 洗图片（三栏选图）并直接上架</span>
+          <i>2</i><span>② 洗图片 + 千问描述直发</span>
         </button>
       </div>
 
@@ -38,7 +38,10 @@
           <div>
             <b>{{ lib.brand ? lib.brand + ' ' : '' }}{{ lib.model }} 已按统一售价 ¥{{ lastPublishedPrice || unifiedPrice }} 下发 AdsPower 群控上架！</b>
             <p class="muted">
-              机器初审 + 人工二次确认已完成闭环（零主管审批）。
+              机器初审 + 千问文案 + 人工核对已完成闭环（零主管审批）。
+              <template v-if="lastPublishedTitle">
+                已写标题「{{ lastPublishedTitle }}」。
+              </template>
               <template v-if="lastGcJobs.length">
                 共生成 {{ lastGcJobs.length }} 条群控作业（第 1 票立即走 CDP 上传，同号后续票按 25 分钟防限流错峰排期）。
               </template>
@@ -86,7 +89,7 @@
                 {{ lib.collisionCheck?.ok ? `✓ 各号共选 ${lib.collisionCheck.totalSelected} 张 · 互不重图` : lib.collisionCheck?.warnings?.[0] }}
               </span>
             </div>
-            <h1>{{ lib.brand ? lib.brand + ' ' : '' }}{{ lib.model }} <small>{{ lib.name }}</small></h1>
+            <h1>{{ lib.brand ? lib.brand + ' ' : '' }}{{ lib.model }} <Q k="image-cleaning" /> <small>{{ lib.name }}</small></h1>
           </div>
 
           <!-- 右侧：第 1 步已锁定的统一售价徽章 + 快捷操作（检索/档位面板默认折叠，三栏照片区上移首屏） -->
@@ -237,18 +240,97 @@
           </div>
         </div>
 
-        <!-- ==================== 第 3 栏：已经被选定的图片 ==================== -->
+        <!-- ==================== 第 3 栏：已选图片与千问描述 ==================== -->
         <div class="lib-col col-sel">
           <header class="col-head">
             <div>
               <div class="col-title">
                 <span class="wdot acc"></span>
-                <h2>3. 已经被选定的图片</h2>
+                <h2>3. 已选图片与千问描述</h2>
                 <span class="cnt-pill acc">共 {{ lib.collisionCheck?.totalSelected || 0 }} 张</span>
               </div>
-              <p>点选下方闲鱼号切换选图目标；各号图片互不重复防铺货判罚，统一按第 1 步确认价上架</p>
+              <p>AI 按成色与型号自动写好闲鱼描述（人看一眼即可），各号图片互不重复</p>
             </div>
           </header>
+
+          <!-- 千问一键写描述卡片（带入成色型号 + 支持接入 DashScope / 通义千问 API） -->
+          <section class="qwen-copy-card">
+            <div class="qc-head">
+              <div class="qc-title">
+                <b>✨ 千问一键写描述</b>
+                <span class="tag acc">{{ descState.conditionLabel || `${lib.conditionGrade || 'A'} 级成色` }}</span>
+                <span class="tag" :class="descState.provider === 'qwen_api' ? 'grn' : 'amb'">
+                  {{ descState.provider === 'qwen_api' ? '千问 API 实写' : '结构化草稿 · 可配千问 API' }}
+                </span>
+              </div>
+              <div class="qc-acts">
+                <button class="btn sm" :disabled="descBusy" @click="regenerateDesc()">
+                  {{ descBusy ? '生成中…' : '↻ AI 重写' }}
+                </button>
+                <button class="btn sm" @click="openApiModal">⚙ API</button>
+              </div>
+            </div>
+
+            <div class="qc-styles">
+              <div class="qc-pills">
+                <button
+                  v-for="st in DESC_STYLES"
+                  :key="st.k"
+                  type="button"
+                  class="st-pill"
+                  :class="{ on: descState.style === st.k }"
+                  :disabled="descBusy"
+                  @click="regenerateDesc(st.k)"
+                >{{ st.label }}</button>
+              </div>
+              <label class="var-chk" title="给每个店铺微调措辞，防止重复文案降权">
+                <input type="checkbox" v-model="descState.useShopVariants" />
+                <span>多店微调防重</span>
+              </label>
+            </div>
+
+            <div class="qc-title-row">
+              <span class="qc-lbl">标题</span>
+              <input
+                v-model="descState.title"
+                maxlength="30"
+                class="qc-input"
+                placeholder="闲鱼高搜标题（≤30字）"
+                @change="saveDescEdit"
+              />
+              <em class="qc-cnt">{{ (descState.title || '').length }}/30</em>
+            </div>
+
+            <textarea
+              v-model="descState.description"
+              rows="4"
+              class="qc-textarea"
+              placeholder="AI 自动根据成色、品牌型号、实拍图生成闲鱼描述，人工扫一眼确认即可…"
+              @change="saveDescEdit"
+            ></textarea>
+
+            <div class="qc-foot">
+              <span class="muted">
+                ✓ 已带入 {{ lib.brand || '' }} {{ lib.model }} · {{ descState.conditionLabel || '95新' }}（自动过滤内部成本价）
+                <template v-if="descState.humanEdited"> · 已人工微调</template>
+              </span>
+              <button
+                v-if="descState.useShopVariants && Object.keys(descState.shopVariants || {}).length"
+                type="button"
+                class="var-toggle"
+                @click="showVariants = !showVariants"
+              >
+                {{ showVariants ? '收起各店微调版 ▴' : '看各店微调版 ▾' }}
+              </button>
+            </div>
+
+            <div v-if="showVariants && descState.useShopVariants" class="qc-variants">
+              <div v-for="(txt, sname) in descState.shopVariants" :key="sname" class="qc-vrow">
+                <b>{{ sname }}</b>
+                <span>{{ txt }}</span>
+              </div>
+            </div>
+          </section>
 
           <div class="shop-boxes">
             <div
@@ -311,13 +393,15 @@
             <span>本次发布账号：<b>{{ pickedCount }}</b> 个</span>
             <span>·</span>
             <span>已选净图：<b>{{ pickedImageCount }}</b> 张（互不重复）</span>
+            <span>·</span>
+            <span>✨ 千问描述：<b>{{ (descState.description || '').trim().length }}</b> 字</span>
           </div>
           <div v-if="needsOverrideReason" class="pf-override">
             <span>⚠ 售价低于采购成本 ¥{{ money(ps.cost) }}，请注明清仓/折价原因：</span>
             <input v-model="overrideReason" placeholder="必填原因（如：满4周期滞销清仓）" />
           </div>
           <p v-else-if="!canPublish.ok" class="pf-warn">{{ canPublish.why }}</p>
-          <p v-else class="pf-ok">✓ 价格与图片均已核对就绪，点击右侧按钮即刻洗净并同步上架到闲鱼（无需主管审批）。</p>
+          <p v-else class="pf-ok">✓ 价格、选图与千问描述均已核对就绪，点击右侧按钮即刻洗净并同步上架（无需主管审批）。</p>
         </div>
 
         <div class="pf-right">
@@ -356,10 +440,56 @@
         </div>
       </div>
     </div>
+
+    <!-- 通义千问 / DashScope API 配置弹窗（无复杂 harness，直接填写 Key 即可实写） -->
+    <div v-if="apiModalOpen" class="zoom-modal" @click.self="apiModalOpen = false">
+      <div class="api-modal card">
+        <div class="am-head">
+          <div>
+            <h3>配置通义千问 API（闲鱼一键写描述）</h3>
+            <p class="muted sm">填上阿里云百炼 / DashScope API Key 后，洗图页面会自动调用千问实写闲鱼标题与描述；不填也可先用结构化草稿。</p>
+          </div>
+          <button class="btn sm" @click="apiModalOpen = false">关闭</button>
+        </div>
+
+        <div class="am-status">
+          <span>当前 Key 状态：</span>
+          <b :class="apiCfg.hasKey ? 'ok' : ''">{{ apiCfg.hasKey ? `已配置（${apiCfg.keySource} · ${apiCfg.maskedKey}）` : '未配置（当前使用本地结构化草稿）' }}</b>
+        </div>
+
+        <div class="am-fields">
+          <label>DashScope API Key
+            <input v-model="apiForm.apiKey" type="password" placeholder="sk-...（留空则保留现有 Key）" />
+          </label>
+          <label>接口地址（OpenAI 兼容 chat/completions）
+            <input v-model="apiForm.baseUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions" />
+          </label>
+          <label>模型名称
+            <select v-model="apiForm.model">
+              <option value="qwen-plus">qwen-plus（推荐 · 速度快文案自然）</option>
+              <option value="qwen-turbo">qwen-turbo（极速低成本）</option>
+              <option value="qwen-max">qwen-max（高质量旗舰）</option>
+            </select>
+          </label>
+        </div>
+
+        <p v-if="apiTestMsg" class="am-msg" :class="{ ok: apiTestOk, err: !apiTestOk }">{{ apiTestMsg }}</p>
+
+        <div class="am-foot">
+          <button class="btn sm" :disabled="apiBusy" @click="testQwenApi">
+            {{ apiBusy ? '测试中…' : '测试连通性' }}
+          </button>
+          <button class="btn sm pri" :disabled="apiBusy" @click="saveQwenApiAndGen">
+            {{ apiBusy ? '保存中…' : '保存并立即用千问重写' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
+import Q from './Q.vue'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import Lock from './Lock.vue'
 import { api, post } from './api.js'
@@ -408,13 +538,200 @@ async function refillImageLane() {
 const loading = ref(false)
 const libToolsOpen = ref(false)
 const busy = ref(false)
+const descBusy = ref(false)
+const showVariants = ref(false)
 const justPublished = ref(false)
 const lastPublishedPrice = ref(0)
+const lastPublishedTitle = ref('')
 const undoLeft = ref(0)
 const undoShopIds = ref([])
 let undoTimer = null
 
-const practiceLocked = computed(() => state.me && !state.me.practice_done)
+const DESC_STYLES = [
+  { k: 'real_personal', label: '个人实拍风' },
+  { k: 'spec_pro', label: '参数细节党' },
+  { k: 'quick_deal', label: '极简爽快' },
+]
+
+const descState = reactive({
+  skuCode: '',
+  conditionGrade: 'A',
+  conditionLabel: '95新（成色很新）',
+  style: 'real_personal',
+  title: '',
+  description: '',
+  shopVariants: {},
+  useShopVariants: true,
+  provider: 'structured_prefill',
+  modelUsed: '',
+  humanEdited: false,
+})
+
+const apiCfg = reactive({
+  hasKey: false,
+  keySource: 'none',
+  maskedKey: '',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+  model: 'qwen-plus',
+})
+const apiModalOpen = ref(false)
+const apiForm = reactive({
+  apiKey: '',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+  model: 'qwen-plus',
+})
+const apiBusy = ref(false)
+const apiTestMsg = ref('')
+const apiTestOk = ref(false)
+
+function applyDescPayload(res) {
+  if (!res) return
+  if (res.config) Object.assign(apiCfg, res.config)
+  const it = res.item || res
+  if (!it || typeof it.description !== 'string') return
+  descState.skuCode = it.skuCode || currentCode.value
+  descState.conditionGrade = it.conditionGrade || 'A'
+  descState.conditionLabel = it.conditionLabel || '95新（成色很新）'
+  descState.style = it.style || 'real_personal'
+  descState.title = it.title || ''
+  descState.description = it.description || ''
+  descState.shopVariants = it.shopVariants || {}
+  descState.provider = it.provider || 'structured_prefill'
+  descState.modelUsed = it.modelUsed || ''
+  descState.humanEdited = !!it.humanEdited
+}
+
+function skuHintsFromLib(data) {
+  if (!data) return {}
+  return {
+    brand: data.brand || '',
+    model: data.model || '',
+    name: data.name || '',
+    spec: data.spec || '',
+    conditionGrade: data.conditionGrade || 'A',
+    price: Number(data.priceSummary?.confirmedPrice || data.priceSummary?.recommendedPrice || 0),
+    realPhotoCount: (data.recommended || []).filter((x) => x.sourceType === 'warehouse_real').length,
+  }
+}
+
+async function loadSkuDesc(code, data = null) {
+  if (!code) return
+  try {
+    const h = skuHintsFromLib(data || lib.value)
+    const qs = new URLSearchParams()
+    if (h.brand) qs.set('brand', h.brand)
+    if (h.model) qs.set('model', h.model)
+    if (h.name) qs.set('name', h.name)
+    if (h.spec) qs.set('spec', h.spec)
+    if (h.conditionGrade) qs.set('conditionGrade', h.conditionGrade)
+    if (h.price) qs.set('price', String(h.price))
+    const qstr = qs.toString() ? `?${qs.toString()}` : ''
+    const res = await api(`/xianyu-desc/sku/${encodeURIComponent(code)}${qstr}`)
+    applyDescPayload(res)
+  } catch {
+    // 保留本地已有文案，不打断主流程
+  }
+}
+
+async function regenerateDesc(styleOverride = null) {
+  if (!currentCode.value) return
+  const targetStyle = styleOverride || descState.style || 'real_personal'
+  descBusy.value = true
+  try {
+    const res = await post('/xianyu-desc/generate', {
+      skuCode: currentCode.value,
+      style: targetStyle,
+      hints: skuHintsFromLib(lib.value),
+    })
+    applyDescPayload(res)
+    if (res.apiError) {
+      toast('千问调用异常，已回退结构化草稿：' + res.apiError)
+    } else if (res.item?.provider === 'qwen_api') {
+      toast(`已由 ${res.item.modelUsed || '千问 API'} 重新生成闲鱼描述`)
+    } else {
+      toast('已切换风格生成闲鱼描述草稿（配千问 Key 后可直连 AI 实写）')
+    }
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    descBusy.value = false
+  }
+}
+
+async function saveDescEdit() {
+  if (!currentCode.value || (descState.description || '').trim().length < 4) return
+  try {
+    const res = await api(`/xianyu-desc/sku/${encodeURIComponent(currentCode.value)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: descState.title,
+        description: descState.description,
+        style: descState.style,
+        shopVariants: descState.shopVariants,
+      }),
+    })
+    applyDescPayload(res)
+  } catch (e) {
+    toast(e.message)
+  }
+}
+
+async function openApiModal() {
+  apiTestMsg.value = ''
+  apiForm.apiKey = ''
+  try {
+    const res = await api('/xianyu-desc/config')
+    if (res?.config) {
+      Object.assign(apiCfg, res.config)
+      apiForm.baseUrl = res.config.baseUrl || apiForm.baseUrl
+      apiForm.model = res.config.model || apiForm.model
+    }
+  } catch {}
+  apiModalOpen.value = true
+}
+
+async function testQwenApi() {
+  apiBusy.value = true
+  apiTestMsg.value = ''
+  try {
+    const res = await post('/xianyu-desc/test', {
+      apiKey: apiForm.apiKey.trim() || undefined,
+      baseUrl: apiForm.baseUrl.trim(),
+      model: apiForm.model,
+    })
+    apiTestOk.value = !!res.ok
+    apiTestMsg.value = res.ok
+      ? `✓ 连通成功（${res.model} · ${res.latencyMs}ms）：${res.sampleTitle}`
+      : (res.error || '测试失败')
+  } catch (e) {
+    apiTestOk.value = false
+    apiTestMsg.value = e.message
+  } finally {
+    apiBusy.value = false
+  }
+}
+
+async function saveQwenApiAndGen() {
+  apiBusy.value = true
+  try {
+    const saved = await post('/xianyu-desc/config', {
+      apiKey: apiForm.apiKey.trim(),
+      baseUrl: apiForm.baseUrl.trim(),
+      model: apiForm.model,
+    })
+    if (saved?.config) Object.assign(apiCfg, saved.config)
+    apiModalOpen.value = false
+    toast(saved.msg || '千问 API 配置已保存')
+    await regenerateDesc()
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    apiBusy.value = false
+  }
+}
+
+const practiceLocked = computed(() => false)
 const ps = computed(() => lib.value?.priceSummary || {})
 const priceConfirmed = computed(() => ps.value.step === 'active' && Number(ps.value.confirmedPrice) > 0)
 const unifiedPrice = computed(() => {
@@ -467,6 +784,7 @@ async function loadCase(code) {
     const data = await api(`/image-library/skus/${encodeURIComponent(code)}`)
     lib.value = data
     syncShopsFromLib(data)
+    await loadSkuDesc(code, data)
   } catch (e) {
     toast('读取大库图库失败：' + e.message)
   } finally {
@@ -680,6 +998,9 @@ const canPublish = computed(() => {
       return { ok: false, why: `「${sh.label}」还没有选定图片，请在左栏点选几张推荐图` }
     }
   }
+  if ((descState.description || '').trim().length < 8) {
+    return { ok: false, why: '请先等待千问写好或补充商品描述（至少 8 个字）再上架' }
+  }
   if (needsOverrideReason.value && overrideReason.value.trim().length < 2) {
     return { ok: false, why: '当前售价低于采购成本，请填写清仓/折价原因后再上架' }
   }
@@ -691,6 +1012,9 @@ async function publishDirectly() {
   try {
     const payload = {
       price: unifiedPrice.value,
+      title: (descState.title || '').trim(),
+      description: (descState.description || '').trim(),
+      shopDescriptions: descState.useShopVariants ? (descState.shopVariants || {}) : {},
       shops: pickedShops.value.map((sh) => ({
         shopId: sh.shopId,
         price: unifiedPrice.value,
@@ -702,6 +1026,7 @@ async function publishDirectly() {
     lib.value = res.library
     syncShopsFromLib(res.library)
     lastPublishedPrice.value = unifiedPrice.value
+    lastPublishedTitle.value = res.publishedTitle || payload.title || ''
     lastGcJobs.value = res.gcJobs || []
     justPublished.value = true
     undoShopIds.value = payload.shops.map((x) => x.shopId)
@@ -791,6 +1116,7 @@ onUnmounted(() => clearInterval(undoTimer))
 /* 顶部商品信息 + 已锁定统一售价 + 大库工具条 */
 .top-summary-card { padding: 10px 16px; display: grid; gap: 8px; }
 .tsc-main { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+@media (min-width: 1280px) { .tsc-main { flex-wrap: nowrap; } }
 .tsc-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 3px; }
 .tsc-info h1 { font-size: 20px; font-weight: 800; margin: 0; letter-spacing: -.01em; }
 .tsc-info h1 small { font-size: 13px; font-weight: 500; color: var(--mute); margin-left: 8px; }
@@ -902,4 +1228,42 @@ onUnmounted(() => clearInterval(undoTimer))
 .zm-box { background: var(--panel); border-radius: 20px; padding: 16px; max-width: min(880px, 94vw); max-height: 90vh; display: grid; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
 .zm-box img { max-width: 100%; max-height: 74vh; object-fit: contain; border-radius: 12px; margin: 0 auto; display: block; background: #0f172a; }
 .zm-bar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+
+/* 千问一键写描述卡片（第 3 栏内，原生兼容明/暗皮肤） */
+.qwen-copy-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 12px; display: grid; gap: 8px; }
+.qc-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qc-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qc-title b { font-size: 13.5px; color: var(--ink); }
+.qc-acts { display: flex; gap: 5px; }
+.qc-styles { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qc-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.st-pill { height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--ink2); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.st-pill.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+.var-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--mute); cursor: pointer; }
+.var-chk input { width: 14px; height: 14px; accent-color: var(--acc); }
+.qc-title-row { display: flex; align-items: center; gap: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 4px 8px; }
+.qc-lbl { font-size: 11.5px; font-weight: 700; color: var(--mute); flex: none; }
+.qc-input { flex: 1; border: 0; background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; outline: none; min-width: 0; }
+.qc-cnt { font-style: normal; font-size: 11px; color: var(--mute); flex: none; }
+.qc-textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink); padding: 8px 10px; font-size: 12.5px; line-height: 1.5; resize: vertical; outline: none; font-family: inherit; }
+.qc-textarea:focus { border-color: var(--acc); }
+.qc-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; }
+.var-toggle { background: none; color: var(--acc); font-size: 11.5px; font-weight: 700; padding: 0; cursor: pointer; }
+.qc-variants { display: grid; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.qc-vrow { background: var(--soft); border-radius: 8px; padding: 6px 8px; font-size: 11.5px; line-height: 1.45; color: var(--ink2); display: grid; gap: 2px; }
+.qc-vrow b { color: var(--ink); font-size: 11.5px; }
+
+/* 千问 API 配置弹窗 */
+.api-modal { width: min(520px, 94vw); padding: 18px 20px; display: grid; gap: 12px; border: 1px solid var(--line); }
+.am-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.am-head h3 { margin: 0 0 4px; font-size: 17px; }
+.am-status { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--soft); font-size: 12.5px; }
+.am-status b.ok { color: var(--grn); }
+.am-fields { display: grid; gap: 10px; }
+.am-fields label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.am-fields input, .am-fields select { height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); color: var(--ink); padding: 0 10px; font-size: 13px; }
+.am-msg { margin: 0; font-size: 12.5px; padding: 8px 10px; border-radius: 8px; background: var(--soft); }
+.am-msg.ok { color: var(--grn); font-weight: 600; }
+.am-msg.err { color: var(--red); }
+.am-foot { display: flex; justify-content: flex-end; gap: 8px; }
 </style>

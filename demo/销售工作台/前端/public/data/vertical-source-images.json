@@ -1,0 +1,458 @@
+{
+  "panelook": {
+    "file": "panelook.png",
+    "host": "www.panelook.com"
+  },
+  "displayspecifications": {
+    "file": "displayspecifications.png",
+    "host": "www.displayspecifications.com"
+  },
+  "rtings_monitor": {
+    "file": "rtings_monitor.png",
+    "host": "www.rtings.com"
+  },
+  "prad_de": {
+    "file": "prad_de.png",
+    "host": "www.prad.de"
+  },
+  "tftcentral": {
+    "file": "tftcentral.jpg",
+    "host": "tftcentral.co.uk"
+  },
+  "displayninja": {
+    "file": "displayninja.png",
+    "host": "www.displayninja.com"
+  },
+  "zol_lcd": {
+    "file": "zol_lcd.png",
+    "host": "detail.zol.com.cn"
+  },
+  "pconline_lcd": {
+    "file": "pconline_lcd.png",
+    "host": "product.pconline.com.cn"
+  },
+  "jd_lcd_specs": {
+    "file": "jd_lcd_specs.png",
+    "host": "list.jd.com"
+  },
+  "cnca_3c": {
+    "file": "cnca_3c.png",
+    "host": "cx.cnca.cn"
+  },
+  "garmin_support": {
+    "file": "garmin_support.png",
+    "host": "support.garmin.com"
+  },
+  "garmin_cn": {
+    "file": "garmin_cn.png",
+    "host": "www.garmin.com.cn"
+  },
+  "dcrainmaker": {
+    "file": "dcrainmaker.png",
+    "host": "www.dcrainmaker.com"
+  },
+  "coros_suunto_archive": {
+    "file": "coros_suunto_archive.png",
+    "host": "www.suunto.com"
+  },
+  "zol_watch": {
+    "file": "zol_watch.png",
+    "host": "detail.zol.com.cn"
+  },
+  "pconline_watch": {
+    "file": "pconline_watch.png",
+    "host": "product.pconline.com.cn"
+  },
+  "srrc_watch": {
+    "file": "srrc_watch.jpg",
+    "host": "www.srrc.org.cn"
+  },
+  "gsmarena": {
+    "file": "gsmarena.png",
+    "host": "www.gsmarena.com"
+  },
+  "everymac": {
+    "file": "everymac.png",
+    "host": "everymac.com"
+  },
+  "notebookcheck": {
+    "file": "notebookcheck.png",
+    "host": "www.notebookcheck.net"
+  },
+  "kimovil": {
+    "file": "kimovil.png",
+    "host": "www.kimovil.com"
+  },
+  "nanoreview": {
+    "file": "nanoreview.png",
+    "host": "nanoreview.net"
+  },
+  "apple_support_specs": {
+    "file": "apple_support_specs.png",
+    "host": "support.apple.com"
+  },
+  "zol_phone_nb": {
+    "file": "zol_phone_nb.png",
+    "host": "detail.zol.com.cn"
+  },
+  "tenaa_miit": {
+    "file": "tenaa_miit.png",
+    "host": "jwxk.miit.gov.cn"
+  },
+  "coolapk_db": {
+    "file": "coolapk_db.png",
+    "host": "www.coolapk.com"
+  },
+  "pconline_nb": {
+    "file": "pconline_nb.png",
+    "host": "product.pconline.com.cn"
+  },
+  "techpowerup": {
+    "file": "techpowerup.jpg",
+    "host": "www.techpowerup.com"
+  },
+  "pcpartpicker": {
+    "file": "pcpartpicker.png",
+    "host": "pcpartpicker.com"
+  },
+  "cpu_world": {
+    "file": "cpu_world.png",
+    "host": "www.cpu-world.com"
+  },
+  "cybenetics_psu": {
+    "file": "cybenetics_psu.png",
+    "host": "www.cybenetics.com"
+  },
+  "passmark_hw": {
+    "file": "passmark_hw.png",
+    "host": "www.cpubenchmark.net"
+  },
+  "intel_amd_ark": {
+    "file": "intel_amd_ark.png",
+    "host": "www.intel.cn"
+  },
+  "zol_diy": {
+    "file": "zol_diy.png",
+    "host": "detail.zol.com.cn"
+  },
+  "pconline_diy": {
+    "file": "pconline_diy.png",
+    "host": "product.pconline.com.cn"
+  },
+  "jd_diy": {
+    "file": "jd_diy.png",
+    "host": "list.jd.com"
+  },
+  "expreview_diy": {
+    "file": "expreview_diy.png",
+    "host": "www.expreview.com"
+  },
+  "dpreview": {
+    "file": "dpreview.png",
+    "host": "www.dpreview.com"
+  },
+  "lensdb": {
+    "file": "lensdb.png",
+    "host": "lens-db.com"
+  },
+  "cameradecision": {
+    "file": "cameradecision.png",
+    "host": "cameradecision.com"
+  },
+  "squiglink_hifi": {
+    "file": "squiglink_hifi.png",
+    "host": "graph.hangout.audio"
+  },
+  "dji_archive": {
+    "file": "dji_archive.png",
+    "host": "www.dji.com"
+  },
+  "zol_camera": {
+    "file": "zol_camera.png",
+    "host": "detail.zol.com.cn"
+  },
+  "pconline_camera": {
+    "file": "pconline_camera.png",
+    "host": "product.pconline.com.cn"
+  },
+  "erji_hifi_wiki": {
+    "file": "erji_hifi_wiki.png",
+    "host": "www.erji.net"
+  },
+  "eloshapes": {
+    "file": "eloshapes.png",
+    "host": "www.eloshapes.com"
+  },
+  "rtings_periph": {
+    "file": "rtings_periph.png",
+    "host": "www.rtings.com"
+  },
+  "prosettings": {
+    "file": "prosettings.png",
+    "host": "prosettings.net"
+  },
+  "keeb_finder": {
+    "file": "keeb_finder.png",
+    "host": "keeb-finder.com"
+  },
+  "gamepadla": {
+    "file": "gamepadla.png",
+    "host": "gamepadla.com"
+  },
+  "zol_mice_kb": {
+    "file": "zol_mice_kb.png",
+    "host": "detail.zol.com.cn"
+  },
+  "smzdm_wiki": {
+    "file": "smzdm_wiki.jpg",
+    "host": "www.smzdm.com"
+  },
+  "inwaishe_cn": {
+    "file": "inwaishe_cn.png",
+    "host": "www.inwaishe.com"
+  },
+  "pricecharting": {
+    "file": "pricecharting.png",
+    "host": "www.pricecharting.com"
+  },
+  "consolevariations": {
+    "file": "consolevariations.png",
+    "host": "consolevariations.com"
+  },
+  "mobygames": {
+    "file": "mobygames.jpg",
+    "host": "www.mobygames.com"
+  },
+  "vr_compare": {
+    "file": "vr_compare.png",
+    "host": "vr-compare.com"
+  },
+  "ifixit_ids": {
+    "file": "ifixit_ids.png",
+    "host": "www.ifixit.com"
+  },
+  "zol_console_vr": {
+    "file": "zol_console_vr.png",
+    "host": "detail.zol.com.cn"
+  },
+  "techinfodepot": {
+    "file": "techinfodepot.png",
+    "host": "techinfodepot.shoutwiki.com"
+  },
+  "openwrt_toh": {
+    "file": "openwrt_toh.png",
+    "host": "openwrt.org"
+  },
+  "projectorcentral": {
+    "file": "projectorcentral.png",
+    "host": "www.projectorcentral.com"
+  },
+  "synology_qnap_archive": {
+    "file": "synology_qnap_archive.png",
+    "host": "www.synology.com"
+  },
+  "printershowcase": {
+    "file": "printershowcase.png",
+    "host": "www.printershowcase.com"
+  },
+  "zol_network_proj": {
+    "file": "zol_network_proj.png",
+    "host": "detail.zol.com.cn"
+  },
+  "pconline_office": {
+    "file": "pconline_office.png",
+    "host": "product.pconline.com.cn"
+  },
+  "right_cn_router": {
+    "file": "right_cn_router.jpg",
+    "host": "www.right.com.cn"
+  },
+  "dyson_roborock_archive": {
+    "file": "dyson_roborock_archive.png",
+    "host": "www.dyson.com"
+  },
+  "kakaku_appliances": {
+    "file": "kakaku_appliances.png",
+    "host": "kakaku.com"
+  },
+  "vacuumwars": {
+    "file": "vacuumwars.png",
+    "host": "vacuumwars.com"
+  },
+  "espressocoffeeguide": {
+    "file": "espressocoffeeguide.png",
+    "host": "www.espressocoffeeguide.com"
+  },
+  "zol_appliances": {
+    "file": "zol_appliances.png",
+    "host": "detail.zol.com.cn"
+  },
+  "energylabel_cn": {
+    "file": "energylabel_cn.png",
+    "host": "www.energylabel.com.cn"
+  },
+  "jd_appliances": {
+    "file": "jd_appliances.png",
+    "host": "list.jd.com"
+  },
+  "smzdm_appliances": {
+    "file": "smzdm_appliances.jpg",
+    "host": "www.smzdm.com"
+  },
+  "watchbase": {
+    "file": "watchbase.png",
+    "host": "watchbase.com"
+  },
+  "chrono24_ref": {
+    "file": "chrono24_ref.png",
+    "host": "www.chrono24.com"
+  },
+  "watchcharts_ref": {
+    "file": "watchcharts_ref.png",
+    "host": "watchcharts.com"
+  },
+  "shockbase_casio": {
+    "file": "shockbase_casio.png",
+    "host": "shockbase.org"
+  },
+  "fashionphile_codes": {
+    "file": "fashionphile_codes.jpg",
+    "host": "www.fashionphile.com"
+  },
+  "xbiao_cn": {
+    "file": "xbiao_cn.jpg",
+    "host": "www.xbiao.com"
+  },
+  "dewu_luxury": {
+    "file": "dewu_luxury.png",
+    "host": "www.dewu.com"
+  },
+  "watchtimes_alias": {
+    "file": "watchtimes_alias.jpg",
+    "host": "www.ctime.com"
+  },
+  "reverb_gear": {
+    "file": "reverb_gear.png",
+    "host": "reverb.com"
+  },
+  "equipboard_gear": {
+    "file": "equipboard_gear.png",
+    "host": "equipboard.com"
+  },
+  "spokes_99": {
+    "file": "spokes_99.png",
+    "host": "99spokes.com"
+  },
+  "shimano_sram_archive": {
+    "file": "shimano_sram_archive.jpg",
+    "host": "bike.shimano.com"
+  },
+  "makita_dewalt_archive": {
+    "file": "makita_dewalt_archive.png",
+    "host": "www.makitatools.com"
+  },
+  "guitarchina_audiobar": {
+    "file": "guitarchina_audiobar.png",
+    "host": "www.audiobar.cn"
+  },
+  "biketo_cn": {
+    "file": "biketo_cn.png",
+    "host": "www.biketo.com"
+  },
+  "zkh_jd_tools": {
+    "file": "zkh_jd_tools.png",
+    "host": "www.zkh.com"
+  },
+  "stockx_sku": {
+    "file": "stockx_sku.png",
+    "host": "stockx.com"
+  },
+  "goat_sku": {
+    "file": "goat_sku.ico",
+    "host": "www.goat.com"
+  },
+  "bricklink_lego": {
+    "file": "bricklink_lego.png",
+    "host": "www.bricklink.com"
+  },
+  "mfc_figures": {
+    "file": "mfc_figures.png",
+    "host": "myfigurecollection.net"
+  },
+  "tcgplayer_cards": {
+    "file": "tcgplayer_cards.png",
+    "host": "www.tcgplayer.com"
+  },
+  "dewu_db": {
+    "file": "dewu_db.png",
+    "host": "www.dewu.com"
+  },
+  "hpoi_wiki": {
+    "file": "hpoi_wiki.png",
+    "host": "www.hpoi.net"
+  },
+  "tb_virt_food_rank": {
+    "file": "tb_virt_food_rank.png",
+    "host": "s.taobao.com"
+  },
+  "tb_virt_vip_rank": {
+    "file": "tb_virt_vip_rank.png",
+    "host": "s.taobao.com"
+  },
+  "tb_virt_svc_rank": {
+    "file": "tb_virt_svc_rank.png",
+    "host": "s.taobao.com"
+  },
+  "jd_virt_card_rank": {
+    "file": "jd_virt_card_rank.png",
+    "host": "search.jd.com"
+  },
+  "jd_virt_svc_rank": {
+    "file": "jd_virt_svc_rank.png",
+    "host": "search.jd.com"
+  },
+  "xy_ticket_110005": {
+    "file": "xy_ticket_110005.png",
+    "host": "www.goofish.com"
+  },
+  "xy_game_60002": {
+    "file": "xy_game_60002.png",
+    "host": "www.goofish.com"
+  },
+  "steam_topselling_cn": {
+    "file": "steam_topselling_cn.png",
+    "host": "store.steampowered.com"
+  },
+  "jd_gold_rank": {
+    "file": "jd_gold_rank.png",
+    "host": "rank.jd.com"
+  },
+  "jd_lcd_sales_rank": {
+    "file": "jd_lcd_sales_rank.png",
+    "host": "list.jd.com"
+  },
+  "jd_phone_sales_rank": {
+    "file": "jd_phone_sales_rank.png",
+    "host": "list.jd.com"
+  },
+  "tb_lcd_sales_rank": {
+    "file": "tb_lcd_sales_rank.png",
+    "host": "s.taobao.com"
+  },
+  "tb_periph_sales_rank": {
+    "file": "tb_periph_sales_rank.png",
+    "host": "s.taobao.com"
+  },
+  "amazon_bestsellers_3c": {
+    "file": "amazon_bestsellers_3c.png",
+    "host": "www.amazon.com"
+  },
+  "kakaku_lcd_rank": {
+    "file": "kakaku_lcd_rank.png",
+    "host": "kakaku.com"
+  },
+  "smzdm_top_24h": {
+    "file": "smzdm_top_24h.jpg",
+    "host": "www.smzdm.com"
+  }
+}

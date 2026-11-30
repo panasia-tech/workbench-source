@@ -185,7 +185,8 @@
       "linkedListingIds": [
         "XY-CAD-STD-02",
         "TB-CAD-STD-03"
-      ]
+      ],
+      "originGroupTier": "macro_top"
     },
     {
       "id": "CLUE-QQ-CAD-02",
@@ -213,7 +214,8 @@
       ],
       "linkedListingIds": [
         "XHS-CAD-FULL-04"
-      ]
+      ],
+      "originGroupTier": "macro_top"
     },
     {
       "id": "CLUE-X-YOUTIAO-03",
@@ -236,7 +238,9 @@
       "linkedListingIds": [
         "XY-CAD-HOOK-01",
         "XY-CAD-STD-02"
-      ]
+      ],
+      "originGroupTier": "direct_web",
+      "peerId": "PEER-YOUTIAO"
     },
     {
       "id": "CLUE-WF-ECOM-04",
@@ -258,7 +262,8 @@
       "attachedFiles": [],
       "linkedListingIds": [
         "XY-ECOM-05"
-      ]
+      ],
+      "originGroupTier": "direct_web"
     },
     {
       "id": "CLUE-QQ-VOUCHER-05",
@@ -284,7 +289,8 @@
         "XY-1054465155281",
         "XY-1092138643727",
         "XY-1084382196124"
-      ]
+      ],
+      "originGroupTier": "macro_top"
     },
     {
       "id": "CLUE-QQ-RISK-06",
@@ -305,7 +311,8 @@
       "reusableMethod": "已纳入销售台外发守卫词库与《账号矩阵》跨店差异化发品校验。",
       "openQuestions": "企业微信试点群接入后将沿用同套风控标签机制。",
       "attachedFiles": [],
-      "linkedListingIds": []
+      "linkedListingIds": [],
+      "originGroupTier": "macro_top"
     },
     {
       "id": "CLUE-BAD-DEMO-07",
@@ -325,7 +332,109 @@
       "reusableMethod": "需由运营补充原始工作流链接或同行可比页面，否则 7 天后归档关闭。",
       "openQuestions": "缺工作流步骤、缺实测输入样例、缺同口径价格对比。",
       "attachedFiles": [],
-      "linkedListingIds": []
+      "linkedListingIds": [],
+      "originGroupTier": "direct_web"
+    },
+    {
+      "id": "CLUE-XHS-CAD-08",
+      "nodeId": "cad-trace",
+      "peerId": "PEER-DIANNAN-XHS",
+      "originGroupTier": "direct_web",
+      "platform": "Web",
+      "platformLabel": "小红书引流帖",
+      "title": "小红书爆款引流帖：云南装修平面施工图 48 小时出 DWG（附私域引流话术）",
+      "author": "@滇南设计协同（小红书）",
+      "date": "2026-11-24 20:10",
+      "evidenceLevel": "verified",
+      "evidenceLabel": "跨站笔记↔成交卡联动",
+      "status": "已挂小红书成交卡",
+      "messageRef": "xhs://note/673f881a000000001e01a",
+      "sourceUrl": "https://www.xiaohongshu.com/",
+      "image": "virt-intel-thumbs/cad-puer-pdf.png",
+      "summary": "用装修现场模糊照+成品线框对比图当封面获高询单，引导小单转标准单图、复杂全套转 ¥240+ 人工分包。",
+      "reusableMethod": "把小红书视觉对比图复用为我们闲鱼主图首图，评论区高频疑问直接补进接单 QA。",
+      "openQuestions": "小红书直接报微信号易触发限流，必须走平台小清单/闲鱼拍单。",
+      "attachedFiles": [
+        "0020-云南普洱建筑施工图.pdf"
+      ],
+      "linkedListingIds": [
+        "XHS-CAD-FULL-04",
+        "XY-CAD-STD-02"
+      ]
+    },
+    {
+      "id": "CLUE-GH-DWG-09",
+      "nodeId": "cad-trace",
+      "originGroupTier": "direct_web",
+      "platform": "Workflow",
+      "platformLabel": "GitHub 工作流",
+      "title": "GitHub `ezdxf` + 自动闭合与文字高度重排脚本（无本地 AutoCAD GUI 复测）",
+      "author": "GrokBot GitHub 嗅探 · #ezdxf",
+      "date": "2026-11-25 08:40",
+      "evidenceLevel": "verified",
+      "evidenceLabel": "源码可读·待入赛马",
+      "status": "已进赛马候选",
+      "messageRef": "github://mozman/ezdxf#audit-polyline",
+      "sourceUrl": "https://github.com/mozman/ezdxf",
+      "image": "virt-intel-thumbs/cad-result-dxf.png",
+      "summary": "用 Python 无头解析 DXF 实体并校验闭合多段线边界与重叠文字，解决群内反馈的本地 CAD 授权弹窗卡顿。",
+      "reusableMethod": "封装进 `cad-paper-to-dwg-check` Skill，让普通销售 5 分钟内无头完成交付前复测。",
+      "openQuestions": "复杂块参照爆炸还原精度待与商业工地样本复测。",
+      "attachedFiles": [
+        "0003-result.dxf"
+      ],
+      "linkedListingIds": [
+        "XY-CAD-STD-02"
+      ]
+    },
+    {
+      "id": "CLUE-QQ-ECOM-10",
+      "nodeId": "ecom-photo",
+      "originGroupTier": "macro_top",
+      "sourceChannelId": "CH-QQ-960955831",
+      "platform": "QQ",
+      "platformLabel": "顶层综合群切片",
+      "title": "【综合群切片】商品图换背景防文字畸变 Prompt + 白底原图贴回图层实测",
+      "author": "阿凯（切片自 960955831 综合群）",
+      "date": "2026-11-25 09:15",
+      "evidenceLevel": "group_log",
+      "evidenceLabel": "综合群精华切片",
+      "status": "已切入商品图节点",
+      "messageRef": "m1.960955831.slice.ecom-layer-fix",
+      "sourceUrl": "qq://group/960955831/msg/558891200",
+      "image": "virt-intel-thumbs/ai-ecom-workflow.png",
+      "summary": "群内原讨论闲鱼防封与 AI 生图，GrokBot 自动将条码 3C 包装文字保留技巧切片分发到「AI 商品图制作」。",
+      "reusableMethod": "先抠出原图 Logo 区域固定贴回顶层，可将路测退款率从 5.6% 压回 2.5% 以下。",
+      "openQuestions": "透明玻璃反光材质需多一步阴影融合。",
+      "attachedFiles": [],
+      "linkedListingIds": [
+        "XY-ECOM-05",
+        "XHS-ECOM-NEW-01"
+      ]
+    },
+    {
+      "id": "CLUE-XHS-DELTA-11",
+      "nodeId": "delta-force",
+      "originGroupTier": "direct_web",
+      "platform": "Web",
+      "platformLabel": "小红书热帖",
+      "title": "小红书热搜痛点：《三角洲行动》Win11 24H2 更新后 ACE 驱动与 VBS 冲突暴涨",
+      "author": "GrokBot 需求嗅探",
+      "date": "2026-11-25 10:05",
+      "evidenceLevel": "verified",
+      "evidenceLabel": "强需求信号",
+      "status": "已关联在售服务",
+      "messageRef": "xhs://search/delta-vbs-conflict",
+      "sourceUrl": "https://www.xiaohongshu.com/",
+      "image": "virt-intel-thumbs/delta-vm-repair.png",
+      "summary": "评论区单帖求远程解决超 180 条，正好命中已核 Skill `delta-force-vm-alert-remediation`。",
+      "reusableMethod": "把报错弹窗关键词加进闲鱼、小红书商品标题抢先接流。",
+      "openQuestions": "核对主板安全启动开启分支是否需要转人工兜底。",
+      "attachedFiles": [],
+      "linkedListingIds": [
+        "XY-DELTA-06",
+        "TB-DELTA-NEW-02"
+      ]
     }
   ],
   "listings": [
@@ -362,7 +471,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1063753468982",
@@ -397,7 +509,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1092138643727",
@@ -432,7 +547,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1064718884848",
@@ -467,7 +585,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1067714477206",
@@ -502,7 +623,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1093999156707",
@@ -537,7 +661,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1082501390718",
@@ -572,7 +699,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1091240689963",
@@ -607,7 +737,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1091075417903",
@@ -642,7 +775,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1090214212354",
@@ -677,7 +813,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1084382196124",
@@ -712,7 +851,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1001871654070",
@@ -747,7 +889,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1077261668375",
@@ -782,7 +927,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1091036843980",
@@ -817,7 +965,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1085949541251",
@@ -852,7 +1003,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-877619541760",
@@ -887,7 +1041,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1088416883804",
@@ -922,7 +1079,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1079558949781",
@@ -957,7 +1117,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1068436356856",
@@ -992,7 +1155,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1083478967299",
@@ -1027,7 +1193,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1061774551527",
@@ -1062,7 +1231,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1092672884959",
@@ -1097,7 +1269,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1083955117684",
@@ -1132,7 +1307,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-893236994750",
@@ -1167,7 +1345,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1093626803218",
@@ -1202,7 +1383,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1090166377425",
@@ -1237,7 +1421,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1088010891318",
@@ -1272,7 +1459,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1091615496697",
@@ -1307,7 +1497,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1094230457485",
@@ -1342,7 +1535,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-1089548502203",
@@ -1377,7 +1573,10 @@
           "status": "在售（Chrome真机重采核验通过）",
           "source": "Chrome真实逐屏重采 30 件批次"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-CAD-HOOK-01",
@@ -1412,7 +1611,10 @@
           "status": "在售（已标记引流起价）",
           "source": "闲鱼巡航台样本"
         }
-      ]
+      ],
+      "wantCount": 142,
+      "isPeerNew7d": false,
+      "peerId": "PEER-YOUTIAO"
     },
     {
       "id": "XY-CAD-STD-02",
@@ -1447,7 +1649,10 @@
           "status": "在售（同口径可比样）",
           "source": "闲鱼关键词核价"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-YOUTIAO"
     },
     {
       "id": "TB-CAD-STD-03",
@@ -1482,7 +1687,10 @@
           "status": "在售（淘宝人工复核）",
           "source": "淘宝人工核价录入"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-TIANGONG-TB"
     },
     {
       "id": "XHS-CAD-FULL-04",
@@ -1517,7 +1725,10 @@
           "status": "在售（人工分包参考）",
           "source": "小红书关联商品核验"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-DIANNAN-XHS"
     },
     {
       "id": "XY-ECOM-05",
@@ -1552,7 +1763,10 @@
           "status": "在售",
           "source": "闲鱼对比入库"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-DELTA-06",
@@ -1587,7 +1801,10 @@
           "status": "在售",
           "source": "闲鱼同题对比"
         }
-      ]
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
     },
     {
       "id": "XY-VOUCHER-OFF-01",
@@ -1627,6 +1844,203 @@
           "price": "¥24.90",
           "status": "在售（历史有效）",
           "source": "首次发现入库"
+        }
+      ],
+      "wantCount": 18,
+      "isPeerNew7d": false,
+      "peerId": "PEER-XY-30TICKETS"
+    },
+    {
+      "id": "XY-CAD-NEW-07",
+      "itemId": "xy-cad-new-7701",
+      "nodeId": "cad-trace",
+      "peerId": "PEER-YOUTIAO",
+      "linkedClueId": "CLUE-GH-DWG-09",
+      "platform": "xianyu",
+      "platformLabel": "闲鱼",
+      "title": "【重点同行7日新上】消防疏散平面图/逃生路线 CAD 矢量重绘 可编辑DWG",
+      "priceText": "¥85.00",
+      "numericPrice": 85.0,
+      "pricingUnit": "按单张消防疏散图",
+      "isHookPrice": false,
+      "isPeerNew7d": true,
+      "wantCount": 46,
+      "comparableGroup": "CAD 消防/工程特种单图（高毛利细分）",
+      "deliveryScope": "商铺/网吧/酒店消防报审疏散图重绘，标准图框+图例一次交付",
+      "status": "在售",
+      "sellerId": "peer-cad-02",
+      "sellerName": "矢量工坊",
+      "sellerUrl": "https://www.goofish.com/",
+      "itemUrl": "https://www.goofish.com/",
+      "capturedAt": "2026-11-25 09:30:00",
+      "image": "virt-intel-thumbs/cad-ceiling-pdf.png",
+      "imageSource": "重点同行近7日上新盯盘雷达",
+      "trackType": "跟卖型",
+      "estCost": 0.6,
+      "estFeeRate": 0.01,
+      "estHours": 0.12,
+      "description": "重点盯盘同行「矢量工坊」3天前新上架细分链接，避开 ¥5 卷价格战，专做商铺消防疏散图 ¥85 零退款。",
+      "observations": [
+        {
+          "time": "2026-11-25 09:30:00",
+          "price": "¥85.00",
+          "status": "近7日新上 · 想要 46",
+          "source": "重点同行上新雷达"
+        }
+      ]
+    },
+    {
+      "id": "XHS-ECOM-NEW-01",
+      "itemId": "xhs-ecom-8801",
+      "nodeId": "ecom-photo",
+      "peerId": "PEER-AI-VISUAL",
+      "linkedClueId": "CLUE-QQ-ECOM-10",
+      "platform": "xhs",
+      "platformLabel": "小红书",
+      "title": "【小红书在售】3C数码/小家电白底转高级桌面场景套图 6张含主图",
+      "priceText": "¥49.00",
+      "numericPrice": 49.0,
+      "pricingUnit": "按组（6张高清主图）",
+      "isHookPrice": false,
+      "isPeerNew7d": true,
+      "wantCount": 89,
+      "comparableGroup": "AI 商品图换景套图（5张/组）",
+      "deliveryScope": "保留原机身文字与序列号标签不畸变，赠详情首屏排版",
+      "status": "在售",
+      "sellerId": "xhs-visual-01",
+      "sellerName": "像素工场·小红书店",
+      "sellerUrl": "https://www.xiaohongshu.com/",
+      "itemUrl": "https://www.xiaohongshu.com/",
+      "capturedAt": "2026-11-25 08:20:00",
+      "image": "virt-intel-thumbs/ai-ecom-workflow.png",
+      "imageSource": "小红书商品卡核验",
+      "trackType": "路测型",
+      "estCost": 2.4,
+      "estFeeRate": 0.05,
+      "estHours": 0.15,
+      "description": "同一工作流在小红书定价 ¥49 仍高于闲鱼 ¥39，且强调「原图文字无畸变」。",
+      "observations": [
+        {
+          "time": "2026-11-25 08:20:00",
+          "price": "¥49.00",
+          "status": "近7日新上 · 小红书在售",
+          "source": "跨平台在售对比"
+        }
+      ]
+    },
+    {
+      "id": "XHS-VOUCHER-NEW-02",
+      "itemId": "xhs-voucher-8802",
+      "nodeId": "dining-double",
+      "peerId": "PEER-XY-30TICKETS",
+      "linkedClueId": "CLUE-QQ-VOUCHER-05",
+      "platform": "xhs",
+      "platformLabel": "小红书",
+      "title": "【小红书同款】连锁咖啡/双人正餐电子权益券 全国核销不过包退",
+      "priceText": "¥39.80",
+      "numericPrice": 39.8,
+      "pricingUnit": "按份电子券",
+      "isHookPrice": false,
+      "isPeerNew7d": false,
+      "wantCount": 63,
+      "comparableGroup": "区域正餐特色双人电子券",
+      "deliveryScope": "小红书买手店现货券，对照闲鱼 ¥32.6–33.5 存跨站价差空间",
+      "status": "在售",
+      "sellerId": "xhs-ticket-02",
+      "sellerName": "省钱美食情报站",
+      "sellerUrl": "https://www.xiaohongshu.com/",
+      "itemUrl": "https://www.xiaohongshu.com/",
+      "capturedAt": "2026-11-24 19:40:00",
+      "image": "virt-intel-thumbs/xy-1092138643727.jpg",
+      "imageSource": "小红书在售对标",
+      "trackType": "跟卖型",
+      "estCost": 21.0,
+      "estFeeRate": 0.05,
+      "estHours": 0.02,
+      "description": "小红书买手店同款双人套餐券售价高于闲鱼约 18%。",
+      "observations": [
+        {
+          "time": "2026-11-24 19:40:00",
+          "price": "¥39.80",
+          "status": "在售（跨平台价差明显）",
+          "source": "小红书商卡巡检"
+        }
+      ]
+    },
+    {
+      "id": "TB-CAD-PKG-04",
+      "itemId": "tb-cad-9012",
+      "nodeId": "cad-trace",
+      "peerId": "PEER-TIANGONG-TB",
+      "platform": "taobao",
+      "platformLabel": "淘宝",
+      "title": "【淘宝分层套餐】手绘草图/老蓝图扫面件转 CAD 机械零件装配 DWG",
+      "priceText": "¥128.00",
+      "numericPrice": 128.0,
+      "pricingUnit": "按中等复杂度装配图",
+      "isHookPrice": false,
+      "isPeerNew7d": false,
+      "wantCount": 34,
+      "comparableGroup": "CAD 中等复杂度装配图",
+      "deliveryScope": "带公差标注与局部放大剖视图，含两次修改",
+      "status": "在售",
+      "sellerId": "tb-cad-shop",
+      "sellerName": "天工建筑制图店",
+      "sellerUrl": "https://www.taobao.com/",
+      "itemUrl": "https://www.taobao.com/",
+      "capturedAt": "2026-11-24 18:00:00",
+      "image": "virt-intel-thumbs/cad-tank-pdf.png",
+      "imageSource": "淘宝在售分级套餐",
+      "trackType": "跟卖型",
+      "estCost": 45.0,
+      "estFeeRate": 0.05,
+      "estHours": 0.25,
+      "description": "淘宝店将机械/发酵罐总装配图单列到 ¥128 档，不再和普通平面混为一价。",
+      "observations": [
+        {
+          "time": "2026-11-24 18:00:00",
+          "price": "¥128.00",
+          "status": "在售（分层定价样本）",
+          "source": "淘宝详情拆解"
+        }
+      ]
+    },
+    {
+      "id": "TB-DELTA-NEW-02",
+      "itemId": "tb-delta-9013",
+      "nodeId": "delta-force",
+      "peerId": "PEER-DELTA-TEAM",
+      "linkedClueId": "CLUE-XHS-DELTA-11",
+      "platform": "taobao",
+      "platformLabel": "淘宝",
+      "title": "【淘宝在售】三角洲行动 / 瓦罗兰特 安全启动 TPM2.0 & 虚拟化远控秒修",
+      "priceText": "¥45.00",
+      "numericPrice": 45.0,
+      "pricingUnit": "按次远控包修",
+      "isHookPrice": false,
+      "isPeerNew7d": false,
+      "wantCount": 112,
+      "comparableGroup": "游戏虚拟化/反作弊报错远程修复",
+      "deliveryScope": "支持 Win10/11 全主板品牌 BIOS 安全启动+VBS 冲突排查",
+      "status": "在售",
+      "sellerId": "tb-delta-fix",
+      "sellerName": "极客远程排障屋",
+      "sellerUrl": "https://www.taobao.com/",
+      "itemUrl": "https://www.taobao.com/",
+      "capturedAt": "2026-11-25 10:15:00",
+      "image": "virt-intel-thumbs/delta-vm-repair.png",
+      "imageSource": "淘宝热销排障卡",
+      "trackType": "跟卖型",
+      "estCost": 0.0,
+      "estFeeRate": 0.05,
+      "estHours": 0.17,
+      "description": "月销破千同款标价 ¥45，支持作为我方闲鱼 ¥35 定价的对比锚点。",
+      "observations": [
+        {
+          "time": "2026-11-25 10:15:00",
+          "price": "¥45.00",
+          "status": "在售",
+          "source": "淘宝在售采集"
         }
       ]
     }
@@ -2339,6 +2753,376 @@
       ],
       "stopBoundary": "需刷写 BIOS/特殊安全软件锁定立即停手友退。",
       "updatedAt": "2026-11-24 16:10"
+    }
+  ],
+  "crmGroups": [
+    {
+      "groupId": "CH-QQ-960955831",
+      "groupTier": "macro_top",
+      "nodeId": "general-groups",
+      "platform": "QQ",
+      "name": "油条AI交流群（综合交流群）",
+      "stableId": "group:960955831",
+      "stage": "已潜伏全量抓",
+      "mountLevel": "顶层综合交流群母池（切片挂 CAD / AI 图 / 闲鱼风控）",
+      "runnerDevice": "公司常在线 macOS 采集机 #01",
+      "owner": "虚拟选品运营",
+      "scheduleFreq": "每小时增量",
+      "lastCutoff": "2026-11-25T13:00:00Z",
+      "totalMessages": 1513,
+      "lastAdded": 413,
+      "routedSlices": 14,
+      "fileCount": 110,
+      "cursorState": "正常增量（complete=true · 无断线缺口）",
+      "cursorColor": "grn",
+      "supplyQuote": "综合情报源（非单一供货）",
+      "backfillNote": "最近 22 页历史已续导至游标终点；已自动向 CAD 描图、AI 商品图分发 14 条精华切片。"
+    },
+    {
+      "groupId": "CH-QQ-791889555",
+      "groupTier": "macro_top",
+      "nodeId": "general-groups",
+      "platform": "QQ",
+      "name": "油条AI资料二群（综合交流群）",
+      "stableId": "group:791889555",
+      "stage": "已潜伏全量抓",
+      "mountLevel": "顶层综合交流群母池（合并转发与平台风控案例）",
+      "runnerDevice": "公司常在线 macOS 采集机 #01",
+      "owner": "虚拟选品运营",
+      "scheduleFreq": "每小时增量",
+      "lastCutoff": "2026-11-25T13:00:00Z",
+      "totalMessages": 48,
+      "lastAdded": 12,
+      "routedSlices": 5,
+      "fileCount": 41,
+      "cursorState": "客户端补取就绪（已下载 41 份资料件）",
+      "cursorColor": "grn",
+      "supplyQuote": "综合资料库",
+      "backfillNote": "含 FuAn Board01/02 PDF 原件与跨平台私信防封切片。"
+    },
+    {
+      "groupId": "CH-WECOM-PILOT",
+      "groupTier": "macro_top",
+      "nodeId": "general-groups",
+      "platform": "WeCom",
+      "name": "企业微信 · 副业工作流与线报综合交流群",
+      "stableId": "wecom:pilot-01",
+      "stage": "已联系",
+      "mountLevel": "顶层综合交流群（企微 CLI 试点接入中）",
+      "runnerDevice": "公司测试 Mac #02",
+      "owner": "销售主管 / 研发",
+      "scheduleFreq": "计划每小时",
+      "lastCutoff": "待首次回填",
+      "totalMessages": 0,
+      "lastAdded": 0,
+      "routedSlices": 0,
+      "fileCount": 0,
+      "cursorState": "未启用（区分“本轮未接入”与“零新增”）",
+      "cursorColor": "amb",
+      "supplyQuote": "待企微 CLI 联调通过后开启",
+      "backfillNote": "授权审批通过后将自动按小时增量归集线报至 Agent。"
+    },
+    {
+      "groupId": "GRP-CAD-SUB-01",
+      "groupTier": "vertical_sub",
+      "nodeId": "cad-trace",
+      "platform": "微信/QQ专群",
+      "name": "CAD 全套施工图设计分包兜底群（华东建筑院退单接单群）",
+      "stableId": "wx:cad-outsourcing-01",
+      "stage": "已合作兜底",
+      "mountLevel": "垂类专群 · 绑定节点 CAD 描图",
+      "runnerDevice": "人工 + 企微报备留痕",
+      "owner": "销售主管（兜底联系人：周工）",
+      "scheduleFreq": "按单触发 + 每周对账",
+      "lastCutoff": "2026-11-25 11:20",
+      "totalMessages": 286,
+      "lastAdded": 8,
+      "routedSlices": 9,
+      "fileCount": 16,
+      "cursorState": "合作兜底中 · 多专业施工图 ¥140/套底价（转卖 ¥240+）",
+      "cursorColor": "grn",
+      "supplyQuote": "¥140/套 复杂商业图 · 24h 内出图 · 含 2 次免费修图",
+      "backfillNote": "试单 3 次均按时交付，触发我方 ¥180+ 复杂图纸停手线时直接派本群分包。"
+    },
+    {
+      "groupId": "GRP-VOUCHER-SUB-02",
+      "groupTier": "vertical_sub",
+      "nodeId": "dining-double",
+      "platform": "QQ/钉钉供货群",
+      "name": "华东华南餐饮大牌电子券一手核销供货群",
+      "stableId": "qq:voucher-supply-88",
+      "stage": "已合作兜底",
+      "mountLevel": "垂类专群 · 绑定节点 连锁餐饮电子券",
+      "runnerDevice": "闲鱼卡密 API + 人工对账",
+      "owner": "陈小满（主供渠道）",
+      "scheduleFreq": "每日核价 + 实时发码",
+      "lastCutoff": "2026-11-25 12:10",
+      "totalMessages": 640,
+      "lastAdded": 22,
+      "routedSlices": 11,
+      "fileCount": 8,
+      "cursorState": "主供稳定 · 江小肴/遇见小面/麦当劳日额度 200 张",
+      "cursorColor": "grn",
+      "supplyQuote": "¥18.5–¥27/张 · 到店核销不过秒退",
+      "backfillNote": "主供群稳定；需补充一家西北/华北门店备供群防断货。"
+    },
+    {
+      "groupId": "GRP-DELTA-SUB-03",
+      "groupTier": "vertical_sub",
+      "nodeId": "delta-force",
+      "platform": "QQ技术专群",
+      "name": "FPS 反作弊内核冲突 & Win11 BIOS 排障同行交流群",
+      "stableId": "qq:fps-kernel-fix",
+      "stage": "已核验",
+      "mountLevel": "垂类专群 · 绑定节点 三角洲游戏排障",
+      "runnerDevice": "公司常在线 macOS 采集机 #01",
+      "owner": "技术专员",
+      "scheduleFreq": "每日增量",
+      "lastCutoff": "2026-11-25 11:00",
+      "totalMessages": 195,
+      "lastAdded": 5,
+      "routedSlices": 4,
+      "fileCount": 12,
+      "cursorState": "已核验新报错补丁（24H2 VBS 冲突排查脚本）",
+      "cursorColor": "grn",
+      "supplyQuote": "疑难杂症疑难转包 ¥18/次",
+      "backfillNote": "已从群文件更新最新《三角洲行动》错误码分支表。"
+    }
+  ],
+  "crmPeers": [
+    {
+      "peerId": "PEER-YOUTIAO",
+      "name": "油条 / 矢量工坊矩阵（X + 综合群 + 闲鱼多店）",
+      "roleType": "全网爆款源头同行",
+      "primaryTrack": "cad-trace",
+      "watchEnabled": true,
+      "xHandle": "@油条（X 线索 + QQ 960955831/791889555 群主）",
+      "quoteTerms": "自有转换工具站 bingcad.top + 闲鱼多店铺矩阵打法",
+      "trustStatus": "重点盯盘中 · 3 日前刚上新《消防疏散图 ¥85》",
+      "shopCount": 2,
+      "groupCount": 2,
+      "focusNodes": [
+        "CAD 描图",
+        "AI 商品图",
+        "平台防封"
+      ],
+      "notes": "跨 X、QQ 群与闲鱼做全闭环的头部同行，重点跟踪其细分高客单上新。"
+    },
+    {
+      "peerId": "PEER-DIANNAN-XHS",
+      "name": "滇南设计协同（小红书引流 + 全套施工图分包方）",
+      "roleType": "可分包兜底同行",
+      "primaryTrack": "cad-trace",
+      "watchEnabled": true,
+      "xHandle": "小红书 @滇南设计协同",
+      "quoteTerms": "复杂全套施工图同行分包底价 ¥140（我方售 ¥240+）",
+      "trustStatus": "已试单 3 次通过 · 列入 CAD 兜底供应商",
+      "shopCount": 1,
+      "groupCount": 1,
+      "focusNodes": [
+        "CAD 描图"
+      ],
+      "notes": "既在小红书发对比图引流，也能承接我们超边界的大额施工图外包。"
+    },
+    {
+      "peerId": "PEER-TIANGONG-TB",
+      "name": "天工建筑制图店（淘宝分层定价标杆同行）",
+      "roleType": "定价标杆同行",
+      "primaryTrack": "cad-trace",
+      "watchEnabled": false,
+      "xHandle": "无 X · 淘宝老店",
+      "quoteTerms": "单图 ¥79 · 装配图 ¥128（纯对标定价与详情话术）",
+      "trustStatus": "在售链接稳定监控中",
+      "shopCount": 2,
+      "groupCount": 0,
+      "focusNodes": [
+        "CAD 描图"
+      ],
+      "notes": "细节分层写得最清晰，值得抄写他的「客户拍前必发材料表」。"
+    },
+    {
+      "peerId": "PEER-AI-VISUAL",
+      "name": "像素工场（闲鱼 + 小红书双店 AI 商图同行）",
+      "roleType": "双平台搬运同行",
+      "primaryTrack": "ecom-photo",
+      "watchEnabled": true,
+      "xHandle": "小红书 @像素工场",
+      "quoteTerms": "闲鱼 ¥39 / 小红书 ¥49 差异化铺品",
+      "trustStatus": "重点盯盘中 · 近 7 日上新小红书 6 张套餐",
+      "shopCount": 2,
+      "groupCount": 1,
+      "focusNodes": [
+        "AI 商品图制作"
+      ],
+      "notes": "同一套 Gemini/ComfyUI 工作流同时在闲鱼和小红书吃双份流量。"
+    },
+    {
+      "peerId": "PEER-XY-30TICKETS",
+      "name": "闲鱼餐饮电子券 27 家实体卖家矩阵（巡航台直连）",
+      "roleType": "闲鱼爬虫已核卖家池",
+      "primaryTrack": "dining-double",
+      "watchEnabled": false,
+      "xHandle": "无 X · 闲鱼 Batch 85690338",
+      "quoteTerms": "30 件电子券详情已核实 · 主页待逐家补抓扩品",
+      "trustStatus": "30/30 详情已核 · 27 家卖家主页待补抓",
+      "shopCount": 27,
+      "groupCount": 1,
+      "focusNodes": [
+        "餐饮电子券 (30真样)"
+      ],
+      "notes": "来自本机 xianyu-seller-pilot 重采批次，补抓主页可挖出这批卖家的其他虚拟卡券。"
+    }
+  ],
+  "crmPeerShops": [
+    {
+      "shopId": "SHOP-XY-VECTOR",
+      "peerId": "PEER-YOUTIAO",
+      "platform": "xianyu",
+      "shopName": "矢量工坊（闲鱼主力店）",
+      "homeUrl": "https://www.goofish.com/",
+      "listedCount": 14,
+      "new7dCount": 1,
+      "homeStatus": "主页已抓通 · 每日增量中",
+      "watchEnabled": true,
+      "sampleItem": "消防疏散图 ¥85 / 吊顶 DWG ¥68"
+    },
+    {
+      "shopId": "SHOP-XY-CHENCAD",
+      "peerId": "PEER-YOUTIAO",
+      "platform": "xianyu",
+      "shopName": "蓝图工作室小陈（闲鱼引流店）",
+      "homeUrl": "https://www.goofish.com/",
+      "listedCount": 8,
+      "new7dCount": 0,
+      "homeStatus": "主页已抓通 · 引流词监控",
+      "watchEnabled": true,
+      "sampleItem": "¥5 询价卡（实际改价 ¥45–¥120）"
+    },
+    {
+      "shopId": "SHOP-XHS-DIANNAN",
+      "peerId": "PEER-DIANNAN-XHS",
+      "platform": "xhs",
+      "shopName": "滇南设计协同（小红书号）",
+      "homeUrl": "https://www.xiaohongshu.com/",
+      "listedCount": 6,
+      "new7dCount": 0,
+      "homeStatus": "小红书笔记↔商卡已关联",
+      "watchEnabled": true,
+      "sampleItem": "商业施工图全套 ¥240"
+    },
+    {
+      "shopId": "SHOP-TB-TIANGONG",
+      "peerId": "PEER-TIANGONG-TB",
+      "platform": "taobao",
+      "shopName": "天工建筑制图店（淘宝旗舰）",
+      "homeUrl": "https://www.taobao.com/",
+      "listedCount": 11,
+      "new7dCount": 0,
+      "homeStatus": "人工定期复核价格带",
+      "watchEnabled": false,
+      "sampleItem": "标准单图 ¥79 / 装配图 ¥128"
+    },
+    {
+      "shopId": "SHOP-XY-PIXEL",
+      "peerId": "PEER-AI-VISUAL",
+      "platform": "xianyu",
+      "shopName": "像素工场（闲鱼店）",
+      "homeUrl": "https://www.goofish.com/",
+      "listedCount": 9,
+      "new7dCount": 0,
+      "homeStatus": "主页已抓通 · 每日增量中",
+      "watchEnabled": true,
+      "sampleItem": "白底换景 5 张 ¥39"
+    },
+    {
+      "shopId": "SHOP-XHS-PIXEL",
+      "peerId": "PEER-AI-VISUAL",
+      "platform": "xhs",
+      "shopName": "像素工场·小红书买手店",
+      "homeUrl": "https://www.xiaohongshu.com/",
+      "listedCount": 4,
+      "new7dCount": 1,
+      "homeStatus": "近7日新上 ¥49 6张套餐",
+      "watchEnabled": true,
+      "sampleItem": "3C高级桌面场景套图 ¥49"
+    },
+    {
+      "shopId": "SHOP-XY-CHAOGEILI",
+      "peerId": "PEER-XY-30TICKETS",
+      "platform": "xianyu",
+      "shopName": "超给力美食（27卖家代表 #1）",
+      "homeUrl": "https://www.goofish.com/personal?userId=2222511621902",
+      "listedCount": 1,
+      "new7dCount": 0,
+      "homeStatus": "待补抓主页 (0/27)",
+      "watchEnabled": false,
+      "sampleItem": "江小肴鲜辣江西菜 ¥33.50"
+    },
+    {
+      "shopId": "SHOP-XY-TANXIAOYU",
+      "peerId": "PEER-XY-30TICKETS",
+      "platform": "xianyu",
+      "shopName": "探小小鱼（27卖家代表 #2）",
+      "homeUrl": "https://www.goofish.com/personal?userId=2218446960922",
+      "listedCount": 2,
+      "new7dCount": 0,
+      "homeStatus": "待补抓主页 (0/27)",
+      "watchEnabled": false,
+      "sampleItem": "广州遇见小面 ¥32.60"
+    },
+    {
+      "shopId": "SHOP-XY-JIDANZAI",
+      "peerId": "PEER-XY-30TICKETS",
+      "platform": "xianyu",
+      "shopName": "鸡蛋仔呀（27卖家代表 #3）",
+      "homeUrl": "https://www.goofish.com/personal?userId=2655396617",
+      "listedCount": 2,
+      "new7dCount": 0,
+      "homeStatus": "待补抓主页 (0/27)",
+      "watchEnabled": false,
+      "sampleItem": "上海馋三尺蟹粉双人餐"
+    }
+  ],
+  "agentBriefs": [
+    {
+      "briefId": "AG-BRIEF-01",
+      "briefType": "peer_radar",
+      "nodeId": "cad-trace",
+      "title": "盯盘雷达发现同行 3 天前新上「消防疏散平面图 CAD 重绘 ¥85」（想要 46）",
+      "summary": "重点盯盘店铺「矢量工坊」新增细分 SKU：避开 ¥5 低价内卷，消防疏散图固定图例与图框非常标准，GrokBot 评估可用现有 `cad-paper-to-dwg-check` Skill 90% 复用，预计净毛利 ≥ 91%。",
+      "recommendedAction": "建议在「同题赛马核价」用 1 份商铺疏散图样本跑一轮复测后跟卖上架（拟定价 ¥85）。",
+      "status": "待决策",
+      "createdAt": "2026-11-25 09:40"
+    },
+    {
+      "briefId": "AG-BRIEF-02",
+      "briefType": "refund_loop",
+      "nodeId": "ecom-photo",
+      "title": "回传预警：AI 电商套图近 14 日退款率 5.6%（触黄灯）→ 综合群已找到文字防畸变切片",
+      "summary": "我方售后回传显示「包装小字畸变」占退货 78%；系统自动从顶层综合群 960955831 捞出阿凯分享的「原图文字贴回图层」方案，同时观测到同行「像素工场」在小红书卖 ¥49 且主图写明不畸变。",
+      "recommendedAction": "建议立刻把 CLUE-QQ-ECOM-10 纳入《AI 商品图赛马》，通过第二人复现后把定价提至 ¥45–49。",
+      "status": "待决策",
+      "createdAt": "2026-11-25 10:12"
+    },
+    {
+      "briefId": "AG-BRIEF-03",
+      "briefType": "tool_upgrade",
+      "nodeId": "cad-trace",
+      "title": "GitHub `ezdxf` 无头检测可彻底解决「本地 AutoCAD 启动卡死权限弹窗」群痛点",
+      "summary": "结合 QQ 群成员七七反馈的权限报错（CLUE-QQ-CAD-02）与 GrokBot 今日抓回的 `ezdxf` 自动闭合校验库，销售无需在本机开 AutoCAD 即可在后台完成 1039 段线框闭环核验。",
+      "recommendedAction": "派单给开发将 `ezdxf` 校验封装入 CAD Skill，更新后同步通知 Personal Agent 复测。",
+      "status": "已评估待确认",
+      "createdAt": "2026-11-25 10:50"
+    },
+    {
+      "briefId": "AG-BRIEF-04",
+      "briefType": "crawler_gap",
+      "nodeId": "dining-double",
+      "title": "闲鱼巡航台 27 家餐饮券卖家主页尚未补抓（0/27），建议批量深挖同卖家新品券",
+      "summary": "现有 30 张餐饮券中「探小小鱼」「鸡蛋仔呀」均不只卖 1 张券。补抓全部 27 家卖家主页预计可直接新增 40–80 条跨门店真实电子券样本。",
+      "recommendedAction": "去「潜伏群与同行 CRM」点击「批量补抓卖家主页」，完成后自动回流「同行在售 Gallery」。",
+      "status": "待决策",
+      "createdAt": "2026-11-25 11:30"
     }
   ]
 }

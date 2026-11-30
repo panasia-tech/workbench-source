@@ -1,0 +1,2749 @@
+{
+  "version": "2026.11.27-1000subs",
+  "domainCount": 12,
+  "categoryCount": 100,
+  "subcategoryCount": 1000,
+  "domains": [
+    {
+      "id": "digital_pc",
+      "name": "数码与电脑整机",
+      "cover": "/img/vertical-tracks/screen_monitor.jpg",
+      "summary": "手机、平板、笔记本、桌面整机、显示器与原厂屏幕面板",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "pc_hardware",
+      "name": "电脑硬件与 DIY 配件",
+      "cover": "/img/vertical-tracks/pc_diy.jpg",
+      "summary": "显卡、处理器、主板、内存、固态、电源散热与服务器拆机件",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "photo_audio",
+      "name": "影像、声学与视听娱乐",
+      "cover": "/img/vertical-tracks/camera_audio.jpg",
+      "summary": "微单单反、镜头、CCD 卡片机、无人机、运动相机与 Hi-Fi 耳机",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "gaming_periph",
+      "name": "游戏电竞与外设潮玩",
+      "cover": "/img/vertical-tracks/gaming_console.jpg",
+      "summary": "Switch/PS5/SteamDeck、VR/AR、鼠标、磁轴键盘、手柄与卡带",
+      "categoryCount": 8,
+      "subcategoryCount": 80
+    },
+    {
+      "id": "luxury_watch",
+      "name": "二奢箱包、名表与配饰",
+      "cover": "/img/vertical-tracks/watch_luxury.jpg",
+      "summary": "瑞表日表 Ref、卡西欧全史、重奢手袋、二奢鞋服、首饰墨镜",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "wearable_outdoor",
+      "name": "智能穿戴、运动与骑行",
+      "cover": "/img/vertical-tracks/garmin_wearable.jpg",
+      "summary": "佳明全系、高驰颂拓、公路车山地车、套件、帐篷露营与钓鱼",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "home_appliances",
+      "name": "大小家电、厨电与个护",
+      "cover": "/img/vertical-tracks/appliances.jpg",
+      "summary": "扫拖机器人、吹风机美容仪、咖啡机、空净、电视与洗碗机",
+      "categoryCount": 9,
+      "subcategoryCount": 90
+    },
+    {
+      "id": "music_proaudio",
+      "name": "乐器、专业音频与直播",
+      "cover": "/img/vertical-tracks/music_outdoor_tools.jpg",
+      "summary": "电吉他贝斯、合成器电钢、声卡调音台、单块效果器与DJ打碟",
+      "categoryCount": 8,
+      "subcategoryCount": 80
+    },
+    {
+      "id": "toys_sneakers",
+      "name": "潮玩手办、模型、球鞋与卡牌",
+      "cover": "/img/vertical-tracks/collectibles_sneakers.jpg",
+      "summary": "限量球鞋货号、乐高 Set、日漫手办粘土人、盲盒与宝可梦卡牌",
+      "categoryCount": 8,
+      "subcategoryCount": 80
+    },
+    {
+      "id": "tools_office_auto",
+      "name": "工业工具、网络办公与车载",
+      "cover": "/img/vertical-tracks/network_nas_office.jpg",
+      "summary": "Wi-Fi 7 路由、群晖 NAS、投影打印、无刷电动工具、行车仪",
+      "categoryCount": 8,
+      "subcategoryCount": 80
+    },
+    {
+      "id": "virtual_vouchers",
+      "name": "虚拟票券、会员与数字权益",
+      "cover": "/img/vertical-tracks/virtual_coupon_ranks.jpg",
+      "summary": "餐饮茶饮券、电影景区票、影视音会员、网盘卡、礼品卡与点卡",
+      "categoryCount": 7,
+      "subcategoryCount": 70
+    },
+    {
+      "id": "tech_services_ai",
+      "name": "远程技术服务与 AI 工作流",
+      "cover": "/img/vertical-tracks/ecommerce_bestseller_ranks.jpg",
+      "summary": "安卓刷机、游戏虚拟化排障、CAD 描图、AI 生图赛马与企业脚本",
+      "categoryCount": 7,
+      "subcategoryCount": 70
+    }
+  ],
+  "categories": [
+    {
+      "code": "001",
+      "id": "monitor_esports",
+      "domainId": "digital_pc",
+      "name": "电竞与办公显示器",
+      "cover": "/img/cat-100/monitor_esports.jpg",
+      "subcategories": [
+        "24寸180Hz走量直面屏",
+        "24.5寸240Hz FPS小钢炮",
+        "27寸2K 180Hz Fast IPS",
+        "27寸2K 240/260Hz OC屏",
+        "27寸2K 240Hz WOLED/QD-OLED",
+        "27寸4K 60Hz设计修图屏",
+        "27/32寸4K高刷双模旗舰",
+        "34寸21:9曲面带鱼屏",
+        "49寸32:9超宽办公大屏",
+        "卓威 ZOWIE XL/XQ 独立保值系"
+      ],
+      "scale": "8,044 ~ 10,000+ 型号",
+      "trackId": "screen_monitor",
+      "siteIds": [
+        "panelook",
+        "displayspecifications",
+        "rtings_monitor",
+        "zol_lcd",
+        "pconline_lcd",
+        "jd_lcd_sales_rank"
+      ]
+    },
+    {
+      "code": "002",
+      "id": "lcd_oled_panel",
+      "domainId": "digital_pc",
+      "name": "液晶与 OLED 原厂面板",
+      "cover": "/img/cat-100/lcd_oled_panel.jpg",
+      "subcategories": [
+        "显示器27寸QHD原厂A+内屏",
+        "笔记本14/16寸2.5K高色域屏",
+        "笔记本17.3寸300Hz电竞屏",
+        "三星/LGD OLED自发光裸屏",
+        "MiniLED分区背光液晶总成",
+        "iPhone 原拆换新屏幕总成",
+        "iPad Pro 11/12.9触控总成",
+        "Switch OLED替换屏幕总成",
+        "车载中控7/12寸工业液晶屏",
+        "便携屏15.6寸4K触控板材"
+      ],
+      "scale": "10万+ 面板料号",
+      "trackId": "screen_monitor",
+      "siteIds": [
+        "panelook",
+        "tftcentral",
+        "zol_lcd",
+        "cnca_3c"
+      ]
+    },
+    {
+      "code": "003",
+      "id": "apple_macbook",
+      "domainId": "digital_pc",
+      "name": "Apple MacBook 与台式主机",
+      "cover": "/img/cat-100/apple_macbook.jpg",
+      "subcategories": [
+        "MacBook Air M1 8G/16G基础",
+        "MacBook Air M2/M3 13寸与15寸",
+        "MacBook Pro 14寸 M1~M4 Pro",
+        "MacBook Pro 16寸大内存工作站",
+        "MacBook Pro Intel A2141/A2251末代",
+        "Mac mini M1/M2/M4桌面迷你",
+        "Mac Studio M1/M2 Max剪辑机",
+        "iMac 24寸 M1/M3彩色一体机",
+        "iMac 27寸 5K视网膜停产经典",
+        "Mac Pro 塔式工作站与显示器"
+      ],
+      "scale": "2,500+ Apple 型号",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "everymac",
+        "apple_support_specs",
+        "notebookcheck",
+        "jd_gold_rank"
+      ]
+    },
+    {
+      "code": "004",
+      "id": "apple_iphone_ipad",
+      "domainId": "digital_pc",
+      "name": "iPhone 手机与 iPad 平板",
+      "cover": "/img/cat-100/apple_iphone_ipad.jpg",
+      "subcategories": [
+        "国行原封双卡 iPhone 15/16",
+        "国行 iPhone 13/14走量款",
+        "美版有锁/卡贴机（隔离池）",
+        "港版/日版无锁二手通货",
+        "官换机与展示机序列号区分",
+        "iPad Pro 11/12.9 M系列芯片版",
+        "iPad Air M1/M2高性价比款",
+        "iPad mini 6/7 掌上游戏平板",
+        "iPad 数字版9/10代教育走量",
+        "Apple Pencil 2代/Pro与妙控键盘"
+      ],
+      "scale": "1,800+ 配置版本",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "everymac",
+        "apple_support_specs",
+        "gsmarena",
+        "jd_phone_sales_rank"
+      ]
+    },
+    {
+      "code": "005",
+      "id": "android_flagship_phone",
+      "domainId": "digital_pc",
+      "name": "国产安卓旗舰与折叠手机",
+      "cover": "/img/cat-100/android_flagship_phone.jpg",
+      "subcategories": [
+        "华为 Mate 60/70/XT 非凡大师",
+        "华为 Pura 70/P 系列影像款",
+        "小米 14/15 Ultra 徕卡影像机",
+        "OPPO Find X/N3 大折叠系列",
+        "vivo X100/X200 Pro 蔡司旗舰",
+        "荣耀 Magic V3/旗舰轻薄折叠",
+        "三星 Galaxy S24/S25 Ultra",
+        "一加 12/13 与 iQOO 数字电竞",
+        "红魔/ROG 腾讯游戏专享手机",
+        "工信部进网代号/运营商政企版"
+      ],
+      "scale": "8,000+ 手机型号",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "gsmarena",
+        "kimovil",
+        "zol_phone_nb",
+        "tenaa_miit",
+        "coolapk_db"
+      ]
+    },
+    {
+      "code": "006",
+      "id": "android_windows_tablet",
+      "domainId": "digital_pc",
+      "name": "安卓平板、二合一与学习机",
+      "cover": "/img/cat-100/android_windows_tablet.jpg",
+      "subcategories": [
+        "小米 Pad 6/6S Pro/7 系列",
+        "华为 MatePad Pro 11/13.2鸿蒙",
+        "OPPO Pad/vivo Pad 影音大屏",
+        "联想拯救者 Y700 小尺寸游戏板",
+        "三星 Tab S8/S9/S10 手写旗舰",
+        "微软 Surface Pro 8/9/11 二合一",
+        "Surface Go 便携轻办公平板",
+        "小猿学练机/作业帮墨水屏学习",
+        "步步高/科大讯飞 AI 护眼学习机",
+        "外接磁吸键盘壳与手写电容笔"
+      ],
+      "scale": "1,500+ 平板型号",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "gsmarena",
+        "zol_phone_nb",
+        "pconline_nb",
+        "jd_gold_rank"
+      ]
+    },
+    {
+      "code": "007",
+      "id": "gaming_laptop",
+      "domainId": "digital_pc",
+      "name": "游戏本与高功耗独显本",
+      "cover": "/img/cat-100/gaming_laptop.jpg",
+      "subcategories": [
+        "联想拯救者 Y7000P/Y9000P 旗舰",
+        "华硕 ROG 枪神/魔霸/幻16系列",
+        "华硕天选 4/5/Air 二次元轻薄本",
+        "惠普暗影精灵 9/10/光影精灵",
+        "微星泰坦/绝影/神影高刷游戏本",
+        "机械革命蛟龙/旷世/极光性价比",
+        "神舟战神模具走量独显笔记本",
+        "七彩虹隐星/雷神猎刃国产阵营",
+        "RTX 4060 满血版 vs 残血版区分",
+        "32G+1T 大容量加装改配验证"
+      ],
+      "scale": "6,000+ 游戏本配置",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "notebookcheck",
+        "pconline_nb",
+        "zol_phone_nb",
+        "nanoreview"
+      ]
+    },
+    {
+      "code": "008",
+      "id": "ultrabook_business",
+      "domainId": "digital_pc",
+      "name": "轻薄办公本与 ThinkPad 商用",
+      "cover": "/img/cat-100/ultrabook_business.jpg",
+      "subcategories": [
+        "ThinkPad X1 Carbon 历代旗舰",
+        "ThinkPad T14/T14s 经典商用",
+        "ThinkPad P 系列移动图形工作站",
+        "联想小新 Pro 14/16 高分高刷本",
+        "ThinkBook 14+/16+ 全接口全能",
+        "戴尔 XPS 13/15/Latitude 商务",
+        "惠普战66/战99/EliteBook 政企",
+        "华为 MateBook X Pro/14 鸿蒙协同",
+        "LG Gram 16/17 超轻镁合金长续航",
+        "RedmiBook Pro 与荣耀 MagicBook"
+      ],
+      "scale": "7,000+ 笔记本子型号",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "notebookcheck",
+        "pconline_nb",
+        "zol_phone_nb",
+        "nanoreview"
+      ]
+    },
+    {
+      "code": "009",
+      "id": "mini_pc_ereader",
+      "domainId": "digital_pc",
+      "name": "迷你主机与电纸书阅读器",
+      "cover": "/img/cat-100/mini_pc_ereader.jpg",
+      "subcategories": [
+        "零刻 SER7/SER8/EQ12 AMD小主机",
+        "铭凡 UM790/HX99G 独显迷你机",
+        "Intel NUC 11/12/13 原厂猎豹峡谷",
+        "多网口 N100/J4125 软路由工控机",
+        "Kindle Paperwhite 5/Oasis 停产经典",
+        "Kindle Scribe 10.2寸大屏手写本",
+        "文石 BOOX Leaf/Tab 系列开放墨水",
+        "汉王 Clear/N10 无导光手写本",
+        "掌阅 Smart/Ocean 国产阅读器",
+        "索尼 DPT-RP1/富士通电子纸"
+      ],
+      "scale": "1,200+ 小众整机",
+      "trackId": "mobile_apple_laptop",
+      "siteIds": [
+        "zol_phone_nb",
+        "pconline_nb",
+        "smzdm_top_24h",
+        "amazon_bestsellers_3c"
+      ]
+    },
+    {
+      "code": "010",
+      "id": "gpu_desktop",
+      "domainId": "pc_hardware",
+      "name": "桌面独立显卡（N 卡 / A 卡）",
+      "cover": "/img/cat-100/gpu_desktop.jpg",
+      "subcategories": [
+        "RTX 4060 / 4060Ti 8G/16G 甜点卡",
+        "RTX 4070 / 4070 Super 中高档",
+        "RTX 4080 Super / 4090D 中国特供",
+        "RTX 5070/5080/5090D 最新代际",
+        "RTX 3060Ti/3070/3080 二手防矿辨别",
+        "GTX 1660S/1060 亮机百元走量卡",
+        "华硕猛禽/微星超龙/技嘉大雕旗舰",
+        "七彩虹 iGame ADOC/战斧系列",
+        "铭瑄/盈通花嫁/耕升二线性价比",
+        "AMD RX 7800XT/7900XTX/6750GRE"
+      ],
+      "scale": "8,000+ 非公显卡",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "techpowerup",
+        "zol_diy",
+        "pconline_diy",
+        "jd_diy",
+        "expreview_diy"
+      ]
+    },
+    {
+      "code": "011",
+      "id": "cpu_desktop_server",
+      "domainId": "pc_hardware",
+      "name": "桌面 CPU 与拆机服务器 U",
+      "cover": "/img/cat-100/cpu_desktop_server.jpg",
+      "subcategories": [
+        "Intel i5-12400F/12600KF 走量神U",
+        "Intel i5-13600KF/14600KF 中坚",
+        "Intel i7/i9-13900K/14900K 缩缸排查",
+        "Intel Core Ultra 200 系列新接口",
+        "AMD 锐龙 R5 5600/7500F 性价比",
+        "AMD R7 7800X3D/9800X3D 游戏神U",
+        "AMD R9 7950X/9950X 多核生产力",
+        "Intel ES/QS 不显/正显测试版防呆",
+        "至强 E5-2680v4/铂金 8180 拆机U",
+        "AMD 霄龙 EPYC 多通道服务器 U"
+      ],
+      "scale": "5,000+ 处理器编号",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "cpu_world",
+        "intel_amd_ark",
+        "passmark_hw",
+        "zol_diy"
+      ]
+    },
+    {
+      "code": "012",
+      "id": "motherboard_diy",
+      "domainId": "pc_hardware",
+      "name": "主板与板 U 套装底板",
+      "cover": "/img/cat-100/motherboard_diy.jpg",
+      "subcategories": [
+        "华硕吹雪/TUF 重炮手 B760/Z790",
+        "微星迫击炮 MAG B760M/B650M",
+        "技嘉小雕 AORUS ELITE WiFi",
+        "华擎钢铁传奇/太极全接口板",
+        "ITX 迷你小钢炮 B760I/B650I 主板",
+        "七彩虹 CVN 冰霜/战列舰主板",
+        "铭瑄终结者/精粤国产性价比主板",
+        "华南金牌 X99/X79 寨板洋垃圾底板",
+        "服务器双路超微 X11/X12 工作站板",
+        "DDR4 与 DDR5 同芯片组主板区分"
+      ],
+      "scale": "4,000+ 主板型号",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "pcpartpicker",
+        "zol_diy",
+        "pconline_diy",
+        "jd_diy"
+      ]
+    },
+    {
+      "code": "013",
+      "id": "ram_ddr",
+      "domainId": "pc_hardware",
+      "name": "台式与笔记本内存条",
+      "cover": "/img/cat-100/ram_ddr.jpg",
+      "subcategories": [
+        "金士顿骇客神条 DDR4 3200/3600",
+        "芝奇幻光戟/皇家戟/焰光戟旗舰",
+        "海盗船复仇者 RGB Pro/铂金统治者",
+        "海力士 A-Die / M-Die 超频裸条",
+        "金百达银爵/黑刃/刃系列国产神条",
+        "光威龙武/天策/神武性价比 DDR5",
+        "宏碁掠夺者冰刃/凌霜高频率灯条",
+        "英睿达镁光笔记本 DDR4/DDR5 原厂条",
+        "三星原厂绿条拆机普条 16G/32G",
+        "服务器 REG ECC 三星/海力士大容量"
+      ],
+      "scale": "3,000+ 内存 SKU",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "pcpartpicker",
+        "zol_diy",
+        "jd_diy",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "014",
+      "id": "ssd_nvme_hdd",
+      "domainId": "pc_hardware",
+      "name": "固态硬盘与大容量机械盘",
+      "cover": "/img/cat-100/ssd_nvme_hdd.jpg",
+      "subcategories": [
+        "三星 980 Pro / 990 Pro 旗舰盘",
+        "致态 TiPlus 7100 / TiPro 9000 国产",
+        "西数 SN850X / SN770 / SN580 黑蓝盘",
+        "铠侠 RC20 / SE10 / EXCERIA 原厂颗粒",
+        "宏碁掠夺者 GM7 / 梵想 S790 联芸方案",
+        "PCIe 5.0 满速散热装甲发烧盘",
+        "三星 PM9A1 / 海力士 PC801 OEM 拆机",
+        "M.2 2230 短盘（SteamDeck/ROG掌机）",
+        "西数紫盘/酷狼 Pro 16T/18T 企业机械",
+        "群晖/希捷银河 EXOS 二手清零防伪辨别"
+      ],
+      "scale": "3,500+ 存储型号",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "techpowerup",
+        "pcpartpicker",
+        "zol_diy",
+        "jd_diy"
+      ]
+    },
+    {
+      "code": "015",
+      "id": "psu_atx_sfx",
+      "domainId": "pc_hardware",
+      "name": "ATX 3.0 / SFX 机箱电源",
+      "cover": "/img/cat-100/psu_atx_sfx.jpg",
+      "subcategories": [
+        "海盗船 RM/RMx/SF750 白金小电源",
+        "海韵 Focus GX/Vertex ATX 3.0 原厂",
+        "ROG 雷神 II / 洛基 LOKI 旗舰电源",
+        "全汉 Hydro PTM/SFX Pro 台系代工",
+        "振华 LEADEX VII/HG 金牌全模组",
+        "长城猎金部落 F8/X8 国产走量电源",
+        "先马黑洞/XP 850W 性价比 ATX 3.0",
+        "利民/追风者/九州风神高转化电源",
+        "SFX-L 大功率 ITX 迷你机箱专用电源",
+        "原生 12V-2x6 vs 转接线老款版本区分"
+      ],
+      "scale": "2,500+ 电源认证",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "cybenetics_psu",
+        "pcpartpicker",
+        "expreview_diy",
+        "zol_diy"
+      ]
+    },
+    {
+      "code": "016",
+      "id": "cooler_case",
+      "domainId": "pc_hardware",
+      "name": "风冷 / 一体水冷与侧透机箱",
+      "cover": "/img/cat-100/cooler_case.jpg",
+      "subcategories": [
+        "利民 PA120/FC140/PS120 双塔风冷",
+        "猫头鹰 NH-D15/U12A 静音标杆",
+        "九州风神阿萨辛/冰魔方水冷系列",
+        "瓦尔基里 VK A360/E360 性价比水冷",
+        "ROG 龙神 III / 恩杰 Kraken 海妖带屏",
+        "联力包豪斯 EVO/Vision 海景房",
+        "分形工艺 Fractal Terra/North 木纹",
+        "乔思伯 D31/Z20/TK1 小巧手提机箱",
+        "NCASE M2 / FormD T1 顶级 CNC 铝箱",
+        "猫头鹰 A12x25 / 联力积木风扇套装"
+      ],
+      "scale": "2,000+ 散热机箱",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "pcpartpicker",
+        "expreview_diy",
+        "zol_diy",
+        "pconline_diy"
+      ]
+    },
+    {
+      "code": "017",
+      "id": "capture_pcie_card",
+      "domainId": "pc_hardware",
+      "name": "视频采集卡与万兆扩展卡",
+      "cover": "/img/cat-100/capture_pcie_card.jpg",
+      "subcategories": [
+        "Elgato HD60 X / 4K60 Pro PCIe",
+        "圆刚 GC553/GC573 直播主机采集卡",
+        "海备思/绿联性价比 HDMI 转 C 口采集",
+        "Intel X540/X550 双电口万兆网卡",
+        "Mellanox CX4/CX5 SFP+ 光口网卡",
+        "佳翼/阿卡西斯四盘位 M.2 阵列转接",
+        "雷电 4/USB4 显卡扩展坞（Oculink）",
+        "Creative 创新 AE-5/AE-9 独立声卡",
+        "黑苹果免驱博通 BCM94360 WiFi 卡",
+        "工业级 PCIe 转 RS232/CAN 总线卡"
+      ],
+      "scale": "800+ 功能扩展卡",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "zol_diy",
+        "amazon_bestsellers_3c",
+        "smzdm_top_24h"
+      ]
+    },
+    {
+      "code": "018",
+      "id": "server_workstation",
+      "domainId": "pc_hardware",
+      "name": "工作站、准系统与拆机大件",
+      "cover": "/img/cat-100/server_workstation.jpg",
+      "subcategories": [
+        "Dell Precision 3660/5820/7920 塔式",
+        "HP Z4 G4/Z6/Z8 专业图形工作站",
+        "Lenovo ThinkStation P3/P620 线程撕裂",
+        "超微 X11DPi/H12SSL 服务器准系统",
+        "NVIDIA Quadro RTX A4000/A5000 专卡",
+        "Tesla P4/T4/V100 AI 推理拆机卡",
+        "浪潮/华为/戴尔 R740 机架式二手整机",
+        "48口千兆/万兆 POE 华为华三交换机",
+        "工业四口/六口 2.5G 软路由防火墙盒子",
+        "企业级 UPS 不间断电源（APC/山特）"
+      ],
+      "scale": "1,500+ 商用件",
+      "trackId": "pc_diy",
+      "siteIds": [
+        "passmark_hw",
+        "cpu_world",
+        "zol_diy"
+      ]
+    },
+    {
+      "code": "019",
+      "id": "mirrorless_body",
+      "domainId": "photo_audio",
+      "name": "全画幅与半画幅微单机身",
+      "cover": "/img/cat-100/mirrorless_body.jpg",
+      "subcategories": [
+        "索尼 A7M3/A7M4 万能全幅主力机",
+        "索尼 A7C/A7C2/A7CR 轻便街拍全幅",
+        "索尼 ZV-E10/ZV-E1 Vlog 网红视频机",
+        "佳能 EOS R5/R6 II/R8 专微系列",
+        "佳能 EOS R50/R7/R10 入门半幅机",
+        "富士 X-T5/X-H2S/X-S20 胶片模拟",
+        "富士 X100V/X100VI 一体机加价热点",
+        "尼康 Z6 II/Z6 III/Z8 旗舰微单",
+        "尼康 Zf/Zfc 复古外观全幅半幅机",
+        "松下 Lumix S5 II/GH6 专业视频机"
+      ],
+      "scale": "1,500+ 微单代际",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "dpreview",
+        "cameradecision",
+        "zol_camera",
+        "xitek_camera"
+      ]
+    },
+    {
+      "code": "020",
+      "id": "dslr_medium_format",
+      "domainId": "photo_audio",
+      "name": "单反机身与中画幅发烧机",
+      "cover": "/img/cat-100/dslr_medium_format.jpg",
+      "subcategories": [
+        "佳能 EOS 5D Mark IV / 5D3 经典全幅",
+        "佳能 EOS 6D Mark II / 90D / 80D",
+        "佳能 1DX Mark II/III 体育高速旗舰",
+        "尼康 D850 / D750 / D780 高像素全幅",
+        "尼康 D7500 / D5600 入门单反套机",
+        "富士中画幅 GFX50S II / GFX100 II",
+        "哈苏 X2D 100C / 907X 中画幅旗舰",
+        "徕卡 M10-R / M11 旁轴手动机械数码",
+        "徕卡 Q2 / Q3 全幅 28mm 固定广角机",
+        "宾得 K-1 II / GR3 / GR3x 街头口袋机"
+      ],
+      "scale": "1,200+ 机身与停产款",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "dpreview",
+        "cameradecision",
+        "xitek_camera",
+        "zol_camera"
+      ]
+    },
+    {
+      "code": "021",
+      "id": "oem_lens",
+      "domainId": "photo_audio",
+      "name": "原厂大三元与定焦变焦镜头",
+      "cover": "/img/cat-100/oem_lens.jpg",
+      "subcategories": [
+        "索尼 FE 24-70/70-200 GM II 二代镜",
+        "索尼 FE 35/50/85mm F1.4 GM 黄金定",
+        "索尼 FE 20-70 F4 / 24-105 G 旅行头",
+        "佳能 RF 24-70/28-70 F2 L 红圈镜",
+        "佳能 EF 大三元红圈单反老镜保值版",
+        "尼康 Z 24-70 F2.8 S / 50 F1.2 S 镜",
+        "尼康 Z 180-600 长焦打鸟镜头",
+        "富士 XF 16-55 / 23 F1.4 / 56 F1.2",
+        "松下/徕卡 L 口 APO 旗舰定焦变焦",
+        "原厂增倍镜 1.4x/2.0x 与转接环"
+      ],
+      "scale": "2,500+ 一二代镜头",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "lensdb",
+        "dpreview",
+        "xitek_camera",
+        "zol_camera"
+      ]
+    },
+    {
+      "code": "022",
+      "id": "cn_third_lens",
+      "domainId": "photo_audio",
+      "name": "国产自动头与副厂高性价比镜",
+      "cover": "/img/cat-100/cn_third_lens.jpg",
+      "subcategories": [
+        "适马 Sigma 24-70/85 F1.4 Art 二代",
+        "适马 18-50 F2.8 / 56 F1.4 半幅三剑客",
+        "腾龙 Tamron 28-75 G2 / 35-150 F2-2.8",
+        "唯卓仕 Viltrox 27/75 F1.2 Pro 国产机皇",
+        "唯卓仕 16 F1.8 / 85 F1.8 自动对焦",
+        "铭匠 TTArtisan 50/35/75 自动手动头",
+        "老蛙 Laowa 10 F2.8 零畸变与微距特种",
+        "永诺 YONGNUO 50/85/35 平价大光圈",
+        "七工匠/星曜高性价比人文手动定焦",
+        "美科/思锐变形宽银幕电影镜头"
+      ],
+      "scale": "1,500+ 副厂全卡口",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "lensdb",
+        "zol_camera",
+        "xitek_camera"
+      ]
+    },
+    {
+      "code": "023",
+      "id": "vintage_ccd_film",
+      "domainId": "photo_audio",
+      "name": "复古 CCD 卡片机与胶片机",
+      "cover": "/img/cat-100/vintage_ccd_film.jpg",
+      "subcategories": [
+        "佳能 IXUS 85/95/115/210/285 网红 CCD",
+        "佳能 PowerShot G7X2/G7X3 断货王",
+        "索尼 CyberShot DSC-T700/W800/TX10",
+        "理光 Ricoh GR2/GR3/CX 系列街头卡片",
+        "松下 LX3/LX5/LX10 徕卡血统小卡片",
+        "富士 FinePix F200/Z5/X10/X20 复古",
+        "尼康 Coolpix S6000/P300 经典口袋机",
+        "奥林巴斯 µ2/XA / 康泰时 T2/G2 胶片",
+        "美能达 X700 / 佳能 AE-1 / 尼康 FM2",
+        "富士拍立得 Mini 12/90/Evo 数模一体"
+      ],
+      "scale": "3,000+ 停产 CCD",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "pconline_camera",
+        "dpreview",
+        "xitek_camera",
+        "zol_camera"
+      ]
+    },
+    {
+      "code": "024",
+      "id": "drone_action_cam",
+      "domainId": "photo_audio",
+      "name": "无人机、全景与运动相机",
+      "cover": "/img/cat-100/drone_action_cam.jpg",
+      "subcategories": [
+        "大疆 Mavic 3 Pro/Classic 畅飞带屏套",
+        "大疆 Air 3 / Air 3S 双摄航拍无人机",
+        "大疆 Mini 3 Pro / Mini 4 Pro 轻小航拍",
+        "大疆 Avata 2 第一视角 FPV 穿越机",
+        "大疆 Osmo Pocket 3 一英寸口袋云台",
+        "大疆 Osmo Action 4 / Action 5 Pro",
+        "影石 Insta360 X3 / X4 8K 全景运动机",
+        "影石 Insta360 Ace Pro / GO 3S 拇指",
+        "GoPro Hero 11/12/13 Black 极限运动",
+        "单无人机裸机 vs 3电池畅飞套装辨别"
+      ],
+      "scale": "600+ 单机与套装版本",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "dji_archive",
+        "zol_camera",
+        "amazon_bestsellers_3c",
+        "smzdm_top_24h"
+      ]
+    },
+    {
+      "code": "025",
+      "id": "gimbal_tripod_flash",
+      "domainId": "photo_audio",
+      "name": "稳定器、三脚架与补光灯",
+      "cover": "/img/cat-100/gimbal_tripod_flash.jpg",
+      "subcategories": [
+        "大疆 RS 3 / RS 3 Mini / RS 4 Pro 云台",
+        "大疆 OM6 / Osmo Mobile SE 手机云台",
+        "智云云鹤 4 / WEEBILL 3S 轻便稳定器",
+        "神牛 AD200Pro / AD600B 外拍离机闪光灯",
+        "神牛 V1 / V860III 圆头机顶热靴闪光灯",
+        "爱图仕 Aputure 60d/300d/Amaran 常亮灯",
+        "南光 Forza / 智云棒灯便携直播补光灯",
+        "富图宝/马小路/思锐碳纤维旅行三脚架",
+        "捷信 Gitzo / 曼富图液压云台专业脚架",
+        "猛玛 LARK M2 / 大疆 Mic 2 无线领夹麦"
+      ],
+      "scale": "1,000+ 摄影附件",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "dji_archive",
+        "zol_camera",
+        "xitek_camera"
+      ]
+    },
+    {
+      "code": "026",
+      "id": "hifi_headphones_iem",
+      "domainId": "photo_audio",
+      "name": "Hi-Fi 发烧头戴与入耳耳塞",
+      "cover": "/img/cat-100/hifi_headphones_iem.jpg",
+      "subcategories": [
+        "森海塞尔 HD600/HD650/HD800S 经典",
+        "森海塞尔 IE600/IE900 动圈入耳旗舰",
+        "拜雅 DT900 Pro X / DT1990 / T1 德国",
+        "HIFIMAN Edition XS / Arya / HE1000 平板",
+        "水月雨 Blessing 3/Dusk/KATO 国产塞",
+        "达音科/天使吉米/软耳 Softears 旗舰",
+        "索尼 IER-Z1R / MDR-Z1R 日系发烧经典",
+        "苹果 AirPods Max / Pro 2 无线降噪",
+        "索尼 WH-1000XM5 / Bose QC Ultra 头戴",
+        "Westone/Shure SE846 舞台监听多动铁"
+      ],
+      "scale": "3,000+ 耳机型号",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "squiglink_hifi",
+        "erji_hifi_wiki",
+        "zol_camera"
+      ]
+    },
+    {
+      "code": "027",
+      "id": "dap_dac_amp",
+      "domainId": "photo_audio",
+      "name": "国砖播放器与桌面耳放解码",
+      "cover": "/img/cat-100/dap_dac_amp.jpg",
+      "subcategories": [
+        "飞傲 FiiO M15S / M23 / M11 Plus 国砖",
+        "山灵 Shanling M6 Ultra / M8T 暖声砖",
+        "海贝 HiBy R6 III / R8 II 安卓播放器",
+        "凯音 Cayin N7 / N8ii 电子管随身旗舰",
+        "艾利和 Astell&Kern SP3000 / SR35 韩砖",
+        "索尼 NW-WM1AM2 黑砖 / NW-ZX706 Walkman",
+        "飞傲 K7 / K9 Pro / Q15 台式耳放解码",
+        "拓品 Topping DX3 Pro+ / A90D 桌面机",
+        "歌诗德 R26 / 序曲 HOLO 泉分立 R2R",
+        "小尾巴便携解码线（凯音 RU7/水月雨）"
+      ],
+      "scale": "1,200+ 音频器材",
+      "trackId": "camera_audio",
+      "siteIds": [
+        "erji_hifi_wiki",
+        "squiglink_hifi",
+        "zol_camera"
+      ]
+    },
+    {
+      "code": "028",
+      "id": "handheld_console",
+      "domainId": "gaming_periph",
+      "name": "Switch / SteamDeck 等掌机",
+      "cover": "/img/cat-100/handheld_console.jpg",
+      "subcategories": [
+        "Nintendo Switch 续航版（HAD-001）",
+        "Nintendo Switch OLED 日版/港版/白机",
+        "Switch Lite 轻量便携（全配色版本）",
+        "Switch 初代硬破未修补版 HAC-001",
+        "腾讯国行 Switch 续航/OLED（低价区分）",
+        "Steam Deck LCD 256G/512G 改 2TB",
+        "Steam Deck OLED 512G/1TB 限量透明",
+        "ROG 掌机 Ally / Ally X (Z1 Extreme)",
+        "联想拯救者 Legion Go 8.8寸大屏掌机",
+        "PS Portal / 索尼 PSP/PSV / 安伯尼克"
+      ],
+      "scale": "800+ 主机编号",
+      "trackId": "gaming_console",
+      "siteIds": [
+        "pricecharting",
+        "consolevariations",
+        "ifixit_ids",
+        "zol_console_vr"
+      ]
+    },
+    {
+      "code": "029",
+      "id": "home_console_vr",
+      "domainId": "gaming_periph",
+      "name": "PS5 / Xbox 主机与 VR 头显",
+      "cover": "/img/cat-100/home_console_vr.jpg",
+      "subcategories": [
+        "索尼 PS5 光驱版（CFI-1000/1100/1200）",
+        "索尼 PS5 Slim 轻薄版（CFI-2000）",
+        "索尼 PS5 Pro 2TB 旗舰游戏主机",
+        "国行 PS5 备份港服账号 vs 外版区分",
+        "微软 Xbox Series X 1TB 黑盒光驱",
+        "微软 Xbox Series S 512G/1TB 碳黑",
+        "Meta Quest 2 / Quest 3 / Quest 3S VR",
+        "字节 PICO 4 / PICO 4 Ultra MR 头显",
+        "Apple Vision Pro 空间计算头戴",
+        "XREAL Air 2 Pro / 雷鸟 Air 2 AR眼镜"
+      ],
+      "scale": "600+ 主机头显版",
+      "trackId": "gaming_console",
+      "siteIds": [
+        "pricecharting",
+        "vr_compare",
+        "ifixit_ids",
+        "zol_console_vr"
+      ]
+    },
+    {
+      "code": "030",
+      "id": "game_cartridge_disc",
+      "domainId": "gaming_periph",
+      "name": "实体卡带、光盘与限定同捆",
+      "cover": "/img/cat-100/game_cartridge_disc.jpg",
+      "subcategories": [
+        "Switch 塞尔达荒野之息/王国之泪",
+        "Switch 马里奥奥德赛/赛车8/聚会",
+        "Switch 宝可梦朱紫/阿尔宙斯全卡带",
+        "Switch 日版中文 vs 美版/欧版/国行卡",
+        "PS5 战神/对马岛/黑神话/GTA 光盘",
+        "PS5/Switch 铁盒限定与典藏版周边",
+        "Xbox 实体光盘高性价比二手流转盘",
+        "Switch/PS 限定主机同捆外观空机盒",
+        "绝版 GBA/NDS/3DS 宝可梦原装正版卡",
+        "裸卡无盒 vs 盒说全完整收藏品阶梯"
+      ],
+      "scale": "5万+ 游戏条目",
+      "trackId": "gaming_console",
+      "siteIds": [
+        "pricecharting",
+        "mobygames",
+        "cn_game_approval",
+        "jump_switch_cn"
+      ]
+    },
+    {
+      "code": "031",
+      "id": "esports_mouse",
+      "domainId": "gaming_periph",
+      "name": "无线游戏鼠标与旗舰传感器款",
+      "cover": "/img/cat-100/esports_mouse.jpg",
+      "subcategories": [
+        "罗技 GPW 一代 / 二代 / 鹰眼三代",
+        "罗技 G502 X Plus / G304 经典走量",
+        "雷蛇毒蝰 V3 Pro / 炼狱蝰蛇 V3 Pro",
+        "卓威 ZOWIE EC2-CW / U2 无线电竞鼠",
+        "Finalmouse UltralightX / Starlight 限量",
+        "VGN 蜻蜓 F1 MOBA / VXE R1 卷王鼠标",
+        "ATK 烈空 X1/F1/Z1 国产 3950 旗舰",
+        "迈从 MCHOSE A5/L7/A7 Pro 高性价比",
+        "雷柏 VT9 Pro / VT1 / 黑爵 AJ159",
+        "毒刺/8K接收器单买配对防假低价"
+      ],
+      "scale": "1,500+ 模具鼠标",
+      "trackId": "peripherals",
+      "siteIds": [
+        "eloshapes",
+        "prosettings",
+        "rtings_periph",
+        "zol_mice_kb",
+        "tb_periph_sales_rank"
+      ]
+    },
+    {
+      "code": "032",
+      "id": "hall_mech_keyboard",
+      "domainId": "gaming_periph",
+      "name": "磁轴快触键盘与客制化套件",
+      "cover": "/img/cat-100/hall_mech_keyboard.jpg",
+      "subcategories": [
+        "Wooting 60HE+ / 80HE 无畏契约神器",
+        "醉鹿 A75 / G65 / 佳达隆磁玉轴键盘",
+        "迈从 Ace 60/68 / Jet 75 国产卷王磁轴",
+        "ATK RS7 / 68 / 泰坦国度高频磁轴",
+        "狼蛛 F75 / F99 / F87 Pro 全民走量",
+        "WOB Rainy75 / Hi75 / 铝坨坨客制化",
+        "Keychron Q1 Pro / NuPhy Air75 办公",
+        "ROG 夜魔/游侠 II 98 无线三模机械",
+        "樱桃原厂/Matrix/Owlab 高端客制化套件",
+        "GMK 原厂热升华二色高保值键帽"
+      ],
+      "scale": "2,000+ 键盘型号",
+      "trackId": "peripherals",
+      "siteIds": [
+        "keeb_finder",
+        "prosettings",
+        "inwaishe_cn",
+        "zol_mice_kb",
+        "tb_periph_sales_rank"
+      ]
+    },
+    {
+      "code": "033",
+      "id": "gaming_headset_mic",
+      "domainId": "gaming_periph",
+      "name": "无线电竞耳机与桌面麦",
+      "cover": "/img/cat-100/gaming_headset_mic.jpg",
+      "subcategories": [
+        "HyperX 极度未知飓风 2/3 无线有线",
+        "罗技 G Pro X 2 Lightspeed 电竞耳麦",
+        "赛睿寒冰新星 Nova 7 / Nova Pro 无线",
+        "雷蛇旋风黑鲨 V2 Pro FPS 听声耳机",
+        "ROG 棱镜 S / 降临 TWS 低延迟耳机",
+        "索尼 INZONE H9 / Buds 游戏降噪豆",
+        "EPOS 音珀 GSP 600 / H6PRO 开放闭式",
+        "舒尔 MV7 / Elgato Wave:3 桌面直播麦",
+        "罗德 PodMic / 雷蛇魔音海妖桌面麦",
+        "声卡调音外置游戏耳机解码器 Astro MixAmp"
+      ],
+      "scale": "800+ 电竞音频",
+      "trackId": "peripherals",
+      "siteIds": [
+        "rtings_periph",
+        "prosettings",
+        "zol_mice_kb",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "034",
+      "id": "game_controller_wheel",
+      "domainId": "gaming_periph",
+      "name": "无线游戏手柄与赛车模拟器",
+      "cover": "/img/cat-100/game_controller_wheel.jpg",
+      "subcategories": [
+        "微软 Xbox Series 官方无线蓝牙手柄",
+        "Xbox 精英二代 Elite Series 2 Core",
+        "索尼 PS5 DualSense 原厂与 Edge 精英",
+        "任天堂 Switch Pro 原厂喷射/王国限定",
+        "八位堂猎户座 2 / SN30 Pro 复古手柄",
+        "飞智八爪鱼 4 / 黑武士 4 Pro 力反馈",
+        "盖世小鸡启明星 / 风行者 / 影舞者",
+        "罗技 G29 / G923 / 图马思特 T300RS",
+        "速魔 Simagic / 魔爪 MOZA R5/R9 直驱",
+        "Next Level 折叠赛车模拟器支架座椅"
+      ],
+      "scale": "600+ 操控外设",
+      "trackId": "peripherals",
+      "siteIds": [
+        "gamepadla",
+        "pricecharting",
+        "zol_mice_kb",
+        "inwaishe_cn"
+      ]
+    },
+    {
+      "code": "035",
+      "id": "mousepad_simflight",
+      "domainId": "gaming_periph",
+      "name": "高保值剑匠鼠标垫与飞行摇杆",
+      "cover": "/img/cat-100/mousepad_simflight.jpg",
+      "subcategories": [
+        "日本剑匠 Artisan 疾风乙/零/紫电改/99式",
+        "LGG Saturn Pro / Pulsar ES2 专业布垫",
+        "Skypad 3.0 / Wallhack 钢化玻璃鼠标垫",
+        "图马思特 T.16000M / 疣猪 HOTAS 摇杆",
+        "图马思特 TCA 空客民航模拟飞行套件",
+        "WinWing 胜翼战斗机金属仿真飞行舱",
+        "拳霸 Qanba / 疯猫三和街机格斗摇杆",
+        "Hitbox 无摇杆纯按键格斗控制器",
+        "Stream Deck 15键/32键直播快捷键控制台",
+        "TourBox 剪辑修图专业左手控制器"
+      ],
+      "scale": "400+ 发烧周边",
+      "trackId": "peripherals",
+      "siteIds": [
+        "prosettings",
+        "inwaishe_cn",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "036",
+      "id": "swiss_mech_watch",
+      "domainId": "luxury_watch",
+      "name": "瑞表机械腕表（劳/欧/浪琴）",
+      "cover": "/img/cat-100/swiss_mech_watch.jpg",
+      "subcategories": [
+        "劳力士黑绿水鬼 126610LN/LV Ref系",
+        "劳力士日志 DJ 36/41 五珠狗牙圈",
+        "劳力士迪通拿/格林尼治可乐圈 GMT",
+        "欧米茄海马 300/AT150 间金绿蓝盘",
+        "欧米茄超霸月球表/蝶飞经典商务",
+        "浪琴名匠八针月相/四针/康卡斯",
+        "帝舵碧湾 BB58/BB54/游侠机械表",
+        "万国 IWC 葡计/葡七/飞行员小王子",
+        "积家大师月相/卡地亚蓝气球/山度士",
+        "百年灵/沛纳海/真力时保值经典 Ref"
+      ],
+      "scale": "40,000+ Ref 编码",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "watchbase",
+        "chrono24_ref",
+        "watchcharts_ref",
+        "xbiao_cn",
+        "watchtimes_alias"
+      ]
+    },
+    {
+      "code": "037",
+      "id": "entry_quartz_watch",
+      "domainId": "luxury_watch",
+      "name": "日系精工、西铁城与天梭",
+      "cover": "/img/cat-100/entry_quartz_watch.jpg",
+      "subcategories": [
+        "天梭 PRX 超级玩家 35/40mm 机械石英",
+        "天梭力洛克/海星/小美人国行专供盘",
+        "美度舵手/指挥官/贝伦赛丽系列",
+        "汉密尔顿卡其野战/墨菲 38mm 星际款",
+        "精工 Seiko 5号/大鲍鱼/Presage 鸡尾酒",
+        "精工冠蓝狮 Grand Seiko SBGA 春分雪花",
+        "西铁城光动能钛金属空中之鹰电波表",
+        "东方星 Orient Star 镂空经典日表",
+        "斯沃琪 x 欧米茄 MoonSwatch 联名塑表",
+        "海鸥 1963 复刻版/飞亚达/上海经典国表"
+      ],
+      "scale": "15,000+ 日瑞入门表",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "watchbase",
+        "xbiao_cn",
+        "dewu_luxury",
+        "watchtimes_alias"
+      ]
+    },
+    {
+      "code": "038",
+      "id": "casio_gshock",
+      "domainId": "luxury_watch",
+      "name": "卡西欧 G-Shock 全历史编码",
+      "cover": "/img/cat-100/casio_gshock.jpg",
+      "subcategories": [
+        "经典小方块 DW-5600E / GW-M5610U",
+        "金属小银块 GMW-B5000D/小金块全钢",
+        "农家橡树 GA-2100/GA-B2100 蓝牙光能",
+        "全金属八角形 GM-B2100/2110 系列",
+        "泥王 Mudmaster GWG-1000/B1000 户外",
+        "蛙人 Frogman 潜水表 GWF-A1000/D1000",
+        "海神 Oceanus 钛金属电波 OCW-T200/S",
+        "MR-G 高端手工锻造钛金旗舰款",
+        "卡西欧农家橡树联名/三十五周年限量",
+        "Edifice 赛车三眼与 Baby-G 女款对照"
+      ],
+      "scale": "5,000+ 完整型号后缀",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "shockbase_casio",
+        "watchbase",
+        "dewu_luxury"
+      ]
+    },
+    {
+      "code": "039",
+      "id": "luxury_top_bags",
+      "domainId": "luxury_watch",
+      "name": "顶级重奢经典包袋（LV/H/C）",
+      "cover": "/img/cat-100/luxury_top_bags.jpg",
+      "subcategories": [
+        "LV Neverfull/Speedy/CarryAll 老花",
+        "LV 麻将包/法棍/邮差包/Nano Speedy",
+        "LV 芯片版 vs 旧款年份编码（2021前后）",
+        "Chanel CF 中号/Mini 方胖/金球芯片",
+        "Chanel 2.55 复古/流浪包/22 Bag 垃圾袋",
+        "Hermes Picotin 菜篮子 18/22 金刚色",
+        "Hermes Lindy/Constance 康康年份刻字",
+        "Hermes Birkin/Kelly 25/28 皮质五金区分",
+        "Dior Lady Dior 戴妃 3格/4格/5格",
+        "Dior Saddle 马鞍包/Book Tote 托特"
+      ],
+      "scale": "10,000+ 包型年码",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury"
+      ]
+    },
+    {
+      "code": "040",
+      "id": "luxury_accessible_bags",
+      "domainId": "luxury_watch",
+      "name": "轻奢包袋、男包与旅行箱",
+      "cover": "/img/cat-100/luxury_accessible_bags.jpg",
+      "subcategories": [
+        "Gucci 1955 马衔扣/酒神/Ophidia 老花",
+        "Prada 杀手包/Re-Edition Hobo 尼龙",
+        "YSL Niki/LouLou/Le 5 à 7 腋下包",
+        "Bottega Veneta BV 编织云朵/水桶/卡包",
+        "Celine 凯旋门/Box/鲶鱼/笑脸包",
+        "Balenciaga 机车包/沙漏包/Rodeo",
+        "Coach 山茶花 Tabby/Longchamp 龙骧",
+        "Tory Burch/MCM 菜篮/双肩包通货",
+        "日默瓦 Rimowa Original/Essential 铝镁箱",
+        "Tumi 途明弹道尼龙商务双肩与公文包"
+      ],
+      "scale": "8,000+ 轻奢货号",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury"
+      ]
+    },
+    {
+      "code": "041",
+      "id": "luxury_jewelry",
+      "domainId": "luxury_watch",
+      "name": "二奢大牌珠宝与黄金首饰",
+      "cover": "/img/cat-100/luxury_jewelry.jpg",
+      "subcategories": [
+        "卡地亚 Love 窄版/宽版手镯（带钻/素圈）",
+        "卡地亚 Juste un Clou 钉子手镯戒指",
+        "梵克雅宝四叶草单花/五花白贝母红玉髓",
+        "宝格丽 B.zero1 弹簧项链与戒指号数",
+        "宝格丽 Divas' Dream 扇子/蛇头手镯",
+        "蒂芙尼 T1 微笑项链/Keys 钥匙吊坠",
+        "尚美巴黎蜂巢 Bee My Love 叠戴戒指",
+        "克罗心 Chrome Hearts 925银十字架/童军",
+        "御木本 Mikimoto/塔思琦平衡木珍珠",
+        "老铺黄金/周大福古法传承按克重+工费"
+      ],
+      "scale": "5,000+ 珠宝编码",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury",
+        "watchbase"
+      ]
+    },
+    {
+      "code": "042",
+      "id": "luxury_shoes_rtw",
+      "domainId": "luxury_watch",
+      "name": "二奢鞋履、大衣与针织成衣",
+      "cover": "/img/cat-100/luxury_shoes_rtw.jpg",
+      "subcategories": [
+        "McQueen 麦昆厚底小白鞋全配色号数",
+        "BV Tire 烟筒靴/Puddle 雨靴/厚底乐福",
+        "Hermes Oran 拖鞋/Roger Vivier 方扣",
+        "Chanel 经典双色拼色渔夫鞋与芭蕾舞鞋",
+        "MaxMara 101801/Manuela/泰迪熊大衣",
+        "Moncler 盟可睐 Maya/Bady 羽绒服鉴定码",
+        "Canada Goose 加拿大鹅远征/派克大衣",
+        "Burberry 经典格纹桑德林厄姆/肯辛顿风衣",
+        "始祖鸟 Alpha SV/Beta LT 猛犸象硬壳",
+        "Lululemon/RL 拉夫劳伦高周转轻奢服饰"
+      ],
+      "scale": "6,000+ 奢品服饰 SKU",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury",
+        "stockx_sku"
+      ]
+    },
+    {
+      "code": "043",
+      "id": "luxury_belts_wallets",
+      "domainId": "luxury_watch",
+      "name": "奢品钱包卡包、皮带与丝巾",
+      "cover": "/img/cat-100/luxury_belts_wallets.jpg",
+      "subcategories": [
+        "LV 双面老花皮带扣头（30mm/35mm/40mm）",
+        "Gucci 双G金扣/银扣男女腰带尺寸区分",
+        "Hermes 康康 H 扣黑棕双面牛皮皮带",
+        "LV/Chanel/Dior 经典拉链卡包零钱包",
+        "Bottega Veneta 男士短款编织对折钱夹",
+        "爱马仕 90cm 斜纹真丝方巾/Twilly 丝带",
+        "LV 羊绒老花披肩围巾/Burberry 羊绒格子",
+        "万宝龙 Montblanc 大班 146/149 经典钢笔",
+        "卡地亚/万宝龙袖扣与商务签字笔礼品盒",
+        "奢品原装手提袋/防尘袋/发票附件配套"
+      ],
+      "scale": "3,000+ 配饰小皮具",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury"
+      ]
+    },
+    {
+      "code": "044",
+      "id": "eyewear_sunglasses",
+      "domainId": "luxury_watch",
+      "name": "二奢太阳镜、光学镜架与打火机",
+      "cover": "/img/cat-100/eyewear_sunglasses.jpg",
+      "subcategories": [
+        "Gentle Monster 墨镜热门款（Lilit/Lang）",
+        "克罗心 Chrome Hearts 镜框（Bubba/Slun）",
+        "林德伯格 Lindberg 无螺丝钛架光学镜",
+        "卡地亚 Cartier 豹头/木腿无框奢华镜架",
+        "Miu Miu / Prada / Celine 秀款猫眼墨镜",
+        "雷朋 Ray-Ban 2140/3025 偏光折叠墨镜",
+        "Oakley 欧克利运动骑行风镜（Sutro/Radar）",
+        "法国都彭 S.T. Dupont Ligne 2 朗声打火机",
+        "Zippo 纯银盔甲/日版限定浮雕打火机",
+        "Dunhill 登喜路/卡地亚古董老式滚轮火机"
+      ],
+      "scale": "2,500+ 镜框打火机",
+      "trackId": "watch_luxury",
+      "siteIds": [
+        "fashionphile_codes",
+        "dewu_luxury",
+        "stockx_sku"
+      ]
+    },
+    {
+      "code": "045",
+      "id": "garmin_multisport",
+      "domainId": "wearable_outdoor",
+      "name": "佳明 Garmin 全系专业运动表",
+      "cover": "/img/cat-100/garmin_multisport.jpg",
+      "subcategories": [
+        "Fenix 6/7/7 Pro 蓝宝石太阳能全尺寸",
+        "Fenix 8 AMOLED / Solar 43/47/51mm",
+        "Epix Pro Gen 2 亮屏旗舰全历史款",
+        "Forerunner 165/255/265/955/965 铁三",
+        "Instinct 2 / 2X / 3 本能防摔太阳能",
+        "Tactix 7 / 8 战术军用版与夜视模式",
+        "Descent Mk2i / Mk3i / G1 专业潜水电脑",
+        "Enduro 2/3 超长续航百公里越野跑表",
+        "Venu 3 / Vivoactive 5 / Lily 都市时尚",
+        "国行中文官方 010 料号 vs 英文水货区分"
+      ],
+      "scale": "600+ 佳明完整料号",
+      "trackId": "garmin_wearable",
+      "siteIds": [
+        "garmin_support",
+        "garmin_cn",
+        "dcrainmaker",
+        "zol_watch"
+      ]
+    },
+    {
+      "code": "046",
+      "id": "outdoor_sports_watch",
+      "domainId": "wearable_outdoor",
+      "name": "高驰、颂拓与博能专业运动表",
+      "cover": "/img/cat-100/outdoor_sports_watch.jpg",
+      "subcategories": [
+        "高驰 COROS Pace 2 / Pace 3 马拉松神表",
+        "高驰 Apex 2 / Apex 2 Pro / Vertix 2S",
+        "颂拓 Suunto 9 Peak Pro / Race / Vertical",
+        "博能 Polar Vantage V3 / Grit X2 Pro",
+        "佳明 Edge 540/840/1040/1050 骑行码表",
+        "百锐腾 Bryton / 迈金 Magene 智能码表",
+        "佳明 HRM-Pro Plus / 高驰臂式光电心率带",
+        "Stryd 跑步功率计夹片与骑行锁踏功率",
+        "佳明 Varia RTL515 后视雷达尾灯一体机",
+        "泰格豪雅 Connected 智能高奢高尔夫表"
+      ],
+      "scale": "400+ 运动穿戴型号",
+      "trackId": "garmin_wearable",
+      "siteIds": [
+        "coros_suunto_archive",
+        "dcrainmaker",
+        "garmin_support",
+        "zol_watch"
+      ]
+    },
+    {
+      "code": "047",
+      "id": "apple_watch_ultra",
+      "domainId": "wearable_outdoor",
+      "name": "Apple Watch 与国产智能表",
+      "cover": "/img/cat-100/apple_watch_ultra.jpg",
+      "subcategories": [
+        "Apple Watch Ultra 1/2 原色与黑色钛金属",
+        "Apple Watch Series 8/9/10 铝金与不锈钢",
+        "Apple Watch SE 2代高性价比走量款",
+        "华为 Watch GT4/GT5/GT5 Pro 钛蓝宝石",
+        "华为 Watch 4 Pro/Ultimate 非凡大师",
+        "华为 Watch D / D2 腕部血压测量手表",
+        "小米 Watch S3/S4/Watch 2 Pro eSIM 版",
+        "OPPO Watch 4 Pro / Watch X 全智能长续航",
+        "vivo Watch 3 / 荣耀手表 4 Pro",
+        "三星 Galaxy Watch 6 Classic / Watch Ultra"
+      ],
+      "scale": "1,500+ 日常智能表",
+      "trackId": "garmin_wearable",
+      "siteIds": [
+        "smartwatchchart",
+        "zol_watch",
+        "pconline_watch",
+        "srrc_watch",
+        "apple_support_specs"
+      ]
+    },
+    {
+      "code": "048",
+      "id": "kids_band_tracker",
+      "domainId": "wearable_outdoor",
+      "name": "儿童电话手表、手环与戒指",
+      "cover": "/img/cat-100/kids_band_tracker.jpg",
+      "subcategories": [
+        "小天才 Z6 巅峰 / Z7S / Z8 / Z9 / Z10",
+        "小天才 Q1R / Q2A 入门走量儿童手表",
+        "华为儿童手表 5 Pro / 4 Pro 双摄版",
+        "米兔儿童学习手表 7X / S1 性价比款",
+        "华为手环 8/9 & 小米手环 8/9 NFC Pro",
+        "Fitbit Charge 6 / Versa 4 轻运动手环",
+        "Whoop 4.0 无屏幕专业恢复体能监测带",
+        "Oura Ring Gen 3 / Gen 4 智能睡眠指环",
+        "Samsung Galaxy Ring 与国内追觅智能戒",
+        "工信部 SRRC 入网代号对应真机型号映射"
+      ],
+      "scale": "800+ 儿童与手环款",
+      "trackId": "garmin_wearable",
+      "siteIds": [
+        "zol_watch",
+        "pconline_watch",
+        "srrc_watch"
+      ]
+    },
+    {
+      "code": "049",
+      "id": "road_gravel_bike",
+      "domainId": "wearable_outdoor",
+      "name": "公路车、瓜车整车与车架",
+      "cover": "/img/cat-100/road_gravel_bike.jpg",
+      "subcategories": [
+        "Specialized 闪电 Tarmac SL7/SL8/Aethos",
+        "Trek 崔克 Madone SL/SLR & Emonda",
+        "Colnago 梅花 V3Rs/V4Rs & Pinarello F/Dogma",
+        "Canyon Aeroad/Ultimate 德国直销网红车",
+        "Giant 捷安特 TCR/Propel Adv 国行涂装版",
+        "Merida 美利达斯特拉/瑞克多高性价比",
+        "瑞豹 PARDUS Robin/Spark Pro 国产竞赛车",
+        "喜德盛 RS500/RS7/AD350 全民入门车",
+        "Cannondale/Scott/BMC 二手保值公路车",
+        "瓜车 Gravel（闪电 Diverge/崔克 Check）"
+      ],
+      "scale": "30,000+ 整车型号",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "spokes_99",
+        "biketo_cn",
+        "shimano_sram_archive"
+      ]
+    },
+    {
+      "code": "050",
+      "id": "mtb_folding_ebike",
+      "domainId": "wearable_outdoor",
+      "name": "山地车、折叠小布与电助力",
+      "cover": "/img/cat-100/mtb_folding_ebike.jpg",
+      "subcategories": [
+        "Brompton 英国小布 C Line/P Line/T Line",
+        "小布 2速/6速/12速及车架钢钛版本辨识",
+        "大行 DAHON P8/K3 Plus/412 都市折叠车",
+        "风行/3Sixty/Pikes 国产折叠车区分真假布",
+        "Specialized/Trek/Santa Cruz 软尾山地车",
+        "捷安特 XTC/美利达挑战者 XC 竞赛硬尾",
+        "喜德盛传奇/英雄入门山地通勤车",
+        "九号/小牛/大鱼电助力助力单车 E-Bike",
+        "闪电 Turbo Creo / 崔克电助力爬坡车",
+        "城市复古钢架死飞/通勤城市车"
+      ],
+      "scale": "20,000+ 折叠山地车",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "spokes_99",
+        "biketo_cn",
+        "shimano_sram_archive"
+      ]
+    },
+    {
+      "code": "051",
+      "id": "bike_groupset_wheel",
+      "domainId": "wearable_outdoor",
+      "name": "自行车变速套件、轮组与功率计",
+      "cover": "/img/cat-100/bike_groupset_wheel.jpg",
+      "subcategories": [
+        "Shimano 105 Di2 R7170 / 机械 R7120",
+        "Shimano Ultegra R8170 / Dura-Ace R9270",
+        "SRAM Rival / Force / Red AXS 无线电变",
+        "L-Twoo 蓝图 / 顺泰国产电变与油压套件",
+        "方远 Winspace Hyper / 瑞峰 BTLOS 碳刀",
+        "Zipp 303/404/454 NSW 与 ENVE 顶级轮组",
+        "DT Swiss PRC 1400/ARC 1100 与花鼓",
+        "佳明 Rally RS/RK 功率锁踏 & Favero Assioma",
+        "Magene 迈金 P505 / Sigeyi 盘爪功率计",
+        "闪电 Power Mirror 3D 打印坐垫与一体弯把"
+      ],
+      "scale": "3,000+ 零配件料号",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "shimano_sram_archive",
+        "garmin_support",
+        "biketo_cn"
+      ]
+    },
+    {
+      "code": "052",
+      "id": "camping_hiking_gear",
+      "domainId": "wearable_outdoor",
+      "name": "露营帐篷、睡袋与户外装备",
+      "cover": "/img/cat-100/camping_hiking_gear.jpg",
+      "subcategories": [
+        "Snow Peak 雪峰 IGT 铁架炉具与钛杯锅",
+        "牧高笛冷山/假日星空 & 挪客屋脊金字塔帐",
+        "MSR Hubba / Hilleberg / 海螺等高山帐篷",
+        "黑冰 B700/B1000 & Sea to Summit 羽绒袋",
+        "Therm-a-Rest R 值高保暖充气户外防潮垫",
+        "正浩 EcoFlow 德 Delta / 睿 River 移动电源",
+        "大疆 DJI Power 1000 户外储能与快充",
+        "小鹰 Osprey/格里高利/神秘农场专业登山包",
+        "佳明 inReach Mini 2 卫星双向应急通信器",
+        "Fenix/奈特科尔/傲雷高流明户外手电头灯"
+      ],
+      "scale": "2,500+ 户外装备",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "smzdm_wiki",
+        "amazon_bestsellers_3c",
+        "kakaku_appliances"
+      ]
+    },
+    {
+      "code": "053",
+      "id": "fishing_tackle_golf",
+      "domainId": "wearable_outdoor",
+      "name": "路亚钓具轮竿与高尔夫球具",
+      "cover": "/img/cat-100/fishing_tackle_golf.jpg",
+      "subcategories": [
+        "禧玛诺 Shimano Stella/Vanford 纺车轮",
+        "禧玛诺 Metanium/Antares 水滴鼓轮",
+        "达亿瓦 Daiwa Exist/Steez/Tatula 渔轮",
+        "日本 Megabass/Evergreen 路亚微物竿",
+        "光威/天元/化氏/宝飞龙国产碳素台钓竿",
+        "Titleist 泰特利斯 TSR 木杆/T100 铁杆套",
+        "TaylorMade 泰勒梅 Qi10/Stealth 碳木杆",
+        "Callaway 卡拉威 Ai Smoke & Ping G430",
+        "Scotty Cameron 推杆高端保值限量款",
+        "佳明 Approach Z82/Z30 激光高尔夫测距"
+      ],
+      "scale": "4,000+ 垂钓高尔夫",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "shimano_sram_archive",
+        "kakaku_appliances",
+        "garmin_support"
+      ]
+    },
+    {
+      "code": "054",
+      "id": "robot_vacuum",
+      "domainId": "home_appliances",
+      "name": "扫拖一体机器人与基站版区分",
+      "cover": "/img/cat-100/robot_vacuum.jpg",
+      "subcategories": [
+        "石头 Roborock G20S/P10S Pro/V20 区别",
+        "石头水箱版 vs 超薄自动上下水基站版",
+        "科沃斯 X5 Pro/T30 Pro 恒贴边扫拖",
+        "云鲸 J4/J5/逍遥 001 自动上下水区分",
+        "追觅 X40/X30/S30 Pro Ultra 渠道马甲",
+        "米家全能扫拖机器人 M30S/H40 高性价比",
+        "iRobot Roomba j7+/s9+ 海外主流型号",
+        "基站缺失水箱/清水箱坏件防假低价排查",
+        "割草机器人（九号 Navimow/追觅 A1）",
+        "智能泳池清洁机器人（Beatbot/元鼎）"
+      ],
+      "scale": "1,200+ 清洁型号后缀",
+      "trackId": "appliances",
+      "siteIds": [
+        "dyson_roborock_archive",
+        "vacuumwars",
+        "zol_appliances",
+        "jd_appliances"
+      ]
+    },
+    {
+      "code": "055",
+      "id": "stick_vacuum_washer",
+      "domainId": "home_appliances",
+      "name": "无线吸尘器、洗地机与除螨仪",
+      "cover": "/img/cat-100/stick_vacuum_washer.jpg",
+      "subcategories": [
+        "戴森 Dyson V8/V10/V11/V12/V15 主机",
+        "戴森 V15s Detect Submarine 干湿两用",
+        "戴森 WashG1 双滚刷纯拖洗地机",
+        "添可芙万 Chorus/Stretch 躺平洗地机",
+        "追觅 H20 Pro/H30 Ultra 热水自清洁",
+        "石头 A20 Pro/A30 贴边无线洗地机",
+        "米家无线吸尘器 2 Pro & 除螨仪 2 Pro",
+        "卡赫 Karcher 家用高压洗车机与蒸汽机",
+        "必胜 Bissell 布艺沙发窗帘地毯清洗机",
+        "原装激光软绒吸头/电池衰退度与配件校验"
+      ],
+      "scale": "800+ 吸尘洗地机",
+      "trackId": "appliances",
+      "siteIds": [
+        "dyson_roborock_archive",
+        "vacuumwars",
+        "zol_appliances",
+        "jd_appliances"
+      ]
+    },
+    {
+      "code": "056",
+      "id": "hair_dryer_styling",
+      "domainId": "home_appliances",
+      "name": "高速吹风机与造型卷发棒",
+      "cover": "/img/cat-100/hair_dryer_styling.jpg",
+      "subcategories": [
+        "戴森 HD08/HD15/HD16 Nural 智能吹风",
+        "戴森 Airwrap HS05 多功能卷发棒全套",
+        "戴森 Airstrait HT01 直发吹风二合一",
+        "戴森 Corrale HS03/HS07 无线直发夹板",
+        "徕芬 Swift/Swift SE/Mini 高速吹风走量",
+        "追觅/追觅 Pocket/米家 H501 折叠高速",
+        "松下黑科技 NA0J/XD20 纳诺怡护发吹风",
+        "雅萌/ghd/GHD 专业直卷发造型夹",
+        "日版/美版 100V-110V 需变压器防错配",
+        "无刷配件/风嘴缺件与序列号查验口径"
+      ],
+      "scale": "500+ 吹风造型后缀",
+      "trackId": "appliances",
+      "siteIds": [
+        "dyson_roborock_archive",
+        "kakaku_appliances",
+        "zol_appliances",
+        "smzdm_appliances"
+      ]
+    },
+    {
+      "code": "057",
+      "id": "coffee_grinder",
+      "domainId": "home_appliances",
+      "name": "意式咖啡机与电动磨豆机",
+      "cover": "/img/cat-100/coffee_grinder.jpg",
+      "subcategories": [
+        "铂富 Breville BES870/878/880/920",
+        "德龙 De'Longhi 迈卡菲/全自动 E系列",
+        "格米莱 3005E/3145/百胜图双泵半自动",
+        "惠家 Welhome KD-310/KD-510 商用级",
+        "Lelit Bianca / ECM / Rocket E61 旋转泵",
+        "La Marzocco 辣妈 Linea Micra/Mini 高值",
+        "Niche Zero / DF64 Gen2 / Eureka 磨豆机",
+        "泰摩 Sculptor 064S/078S 涡轮平刀磨",
+        "飞利浦/西门子全自动奶泡办公室咖啡机",
+        "家用/商用 220V 单锅炉与双锅炉区分"
+      ],
+      "scale": "1,000+ 咖啡机型",
+      "trackId": "appliances",
+      "siteIds": [
+        "espressocoffeeguide",
+        "kakaku_appliances",
+        "smzdm_appliances",
+        "amazon_bestsellers_3c"
+      ]
+    },
+    {
+      "code": "058",
+      "id": "air_purifier_humidifier",
+      "domainId": "home_appliances",
+      "name": "空气净化器、除湿机与新风",
+      "cover": "/img/cat-100/air_purifier_humidifier.jpg",
+      "subcategories": [
+        "小米空气净化器 4 Lite/4 Pro/Ultra",
+        "戴森 Dyson TP07/TP09/BP04 除醛风扇",
+        "戴森 PH04 加湿空气净化风扇一体机",
+        "飞利浦 AC3036/AC4072 客厅除醛款",
+        "IQAir HealthPro 250 / Blueair 7470i",
+        "352 X86C / X66 国产堆料除甲醛净化器",
+        "巴慕达 Rain / 米家无雾冷蒸发加湿器",
+        "德业 Deye/百奥/松下家用静音抽湿机",
+        "小米/远大壁挂式新风换气机与滤芯辨别",
+        "带原装未拆封全新滤网 vs 空滤壳防呆"
+      ],
+      "scale": "900+ 环境家电",
+      "trackId": "appliances",
+      "siteIds": [
+        "dyson_roborock_archive",
+        "zol_appliances",
+        "energylabel_cn",
+        "kakaku_appliances"
+      ]
+    },
+    {
+      "code": "059",
+      "id": "beauty_oral_care",
+      "domainId": "home_appliances",
+      "name": "射频美容仪、脱毛仪与电动牙刷",
+      "cover": "/img/cat-100/beauty_oral_care.jpg",
+      "subcategories": [
+        "雅萌 YA-MAN MAX2/M22/ACE5 射频美容仪",
+        "宙斯 Dr.Arrivo Zeus II/III 顶级护理",
+        "初普 TriPollar Stop Vx/Gold 美容仪",
+        "觅光 AMIRO/花至胶原炮国产射频仪",
+        "Ulike Air3/Air10 Pro 蓝宝石冰点脱毛仪",
+        "Silk'n / JOVS 光子嫩肤无痛脱毛仪",
+        "飞利浦 Sonicare 钻石 9 系 HX9911/9996",
+        "欧乐 B Oral-B iO7/iO9 磁悬浮电动牙刷",
+        "松下/拜尔/徕芬高频扫振牙刷与冲牙器",
+        "博朗 9系 Pro / 飞利浦蜂巢 9系剃须刀"
+      ],
+      "scale": "800+ 个护小家电",
+      "trackId": "appliances",
+      "siteIds": [
+        "zol_appliances",
+        "kakaku_appliances",
+        "smzdm_appliances",
+        "jd_appliances"
+      ]
+    },
+    {
+      "code": "060",
+      "id": "smart_tv_oled",
+      "domainId": "home_appliances",
+      "name": "大屏电视与高端激光电视",
+      "cover": "/img/cat-100/smart_tv_oled.jpg",
+      "subcategories": [
+        "LG C3/C4/G4 42/48/55 寸兼作桌面 OLED",
+        "LG B4 / C2 性价比 4K 120Hz 游戏大屏",
+        "索尼 Sony XR-A80L/A95L/X90L 系列",
+        "海信 E8N Pro/U8N MiniLED 高分区电视",
+        "TCL Q10K/T7K/雷鸟鹤6 Pro 性价比神机",
+        "三星 Samsung S90D/QN90D 量子点屏幕",
+        "小米 S Pro 75/85寸 MiniLED 游戏电视",
+        "海信 Vidda/峰米 100寸菲涅尔激光电视",
+        "索尼/B&O 高保真回音壁（如 Sonos Arc）",
+        "Apple TV 4K 7代 & 芝杜/麦尼逊蓝光盒"
+      ],
+      "scale": "2,500+ 电视参数库",
+      "trackId": "appliances",
+      "siteIds": [
+        "displayspecifications",
+        "rtings_monitor",
+        "zol_appliances",
+        "energylabel_cn"
+      ]
+    },
+    {
+      "code": "061",
+      "id": "kitchen_appliances",
+      "domainId": "home_appliances",
+      "name": "破壁机、烤箱微蒸烤与净饮机",
+      "cover": "/img/cat-100/kitchen_appliances.jpg",
+      "subcategories": [
+        "北鼎 BUYDEEM 饮水机/养生壶/蒸炖锅",
+        "东芝 Toshibia ER-TD7000/VD5000 水波炉",
+        "松下 Panasonic 蒸烤炸一体微蒸烤炉",
+        "凯度 TD Pro/美的寻味嵌入式蒸烤箱",
+        "小熊/九阳/西屋静音破壁豆浆机",
+        "美善品 Thermomix TM6 多功能料理机",
+        "添可食万 3.0 智能炒菜机器人",
+        "象印/虎牌/东芝日本本土压力 IH 电饭煲",
+        "碧云泉/西屋/安吉尔桌面台式反渗透净饮",
+        "老板/西门子/美的台式嵌入式全自动洗碗"
+      ],
+      "scale": "1,800+ 厨电备案款",
+      "trackId": "appliances",
+      "siteIds": [
+        "kakaku_appliances",
+        "energylabel_cn",
+        "zol_appliances",
+        "jd_appliances"
+      ]
+    },
+    {
+      "code": "062",
+      "id": "fan_heater_ac",
+      "domainId": "home_appliances",
+      "name": "循环扇、取暖器与移动空调",
+      "cover": "/img/cat-100/fan_heater_ac.jpg",
+      "subcategories": [
+        "巴慕达 BALMUDA GreenFan 果岭风电扇",
+        "米家直流变频落地扇 1X / 空气循环扇",
+        "爱丽思 IRIS/舒乐氏桌面静音涡轮循环扇",
+        "戴森 AM09/HP07/HP09 无叶冷暖两用扇",
+        "美的/格力/米家踢脚线石墨烯取暖器",
+        "舒乐氏/先科立式暖风机与浴室防水电暖",
+        "美博/格力/美的单冷可移动小空调（出租）",
+        "松下/美的浴霸无线智能暖风干燥机",
+        "能效标识 1级/2级变频挂机立柜机备案",
+        "家用独立小冷柜/红酒恒温压缩机冰柜"
+      ],
+      "scale": "1,000+ 季节小家电",
+      "trackId": "appliances",
+      "siteIds": [
+        "dyson_roborock_archive",
+        "energylabel_cn",
+        "zol_appliances"
+      ]
+    },
+    {
+      "code": "063",
+      "id": "electric_guitar_bass",
+      "domainId": "music_proaudio",
+      "name": "电吉他、电贝斯（按产地年份）",
+      "cover": "/img/cat-100/electric_guitar_bass.jpg",
+      "subcategories": [
+        "Fender 美产美豪 Pro II / 美标 ST/TL",
+        "Fender 日产/墨产 Player 经典复刻电琴",
+        "Gibson 美产 Les Paul Standard / Studio",
+        "PRS 美产 Custom 24 vs 韩/印尼 SE 版",
+        "Ibanez 日产 JEM/RG/AZ vs 印尼产区分",
+        "Epiphone/Squier/Yamaha Pacifica 入门",
+        "ESP/Ltd/Schecter 金属速弹七弦琴",
+        "Fender Jazz Bass/Precision 经典四五弦",
+        "Music Man StingRay/Ibanez SR 电贝斯",
+        "恩雅 Nova Go Sonic/法丽达国产智能琴"
+      ],
+      "scale": "25,000+ 产地年份",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "guitarchina_audiobar",
+        "equipboard_gear"
+      ]
+    },
+    {
+      "code": "064",
+      "id": "acoustic_guitar_uke",
+      "domainId": "music_proaudio",
+      "name": "木吉他、古典琴与尤克里里",
+      "cover": "/img/cat-100/acoustic_guitar_uke.jpg",
+      "subcategories": [
+        "Martin 马丁 D-28/HD-28/OM-28 美产全单",
+        "Taylor 泰勒 214ce/314ce/814ce 电箱琴",
+        "Gibson J-45 经典斜肩民谣原声全单",
+        "雅马哈 Yamaha FG800/FG830/LL16/A3M",
+        "Maton/Furch/Lakewood 指弹发烧木琴",
+        "恩雅 Enya X4 Pro 碳纤维加震智能吉他",
+        "娜塔莎 Natasha 竹纤维/实木无音孔旅行琴",
+        "Kepma 卡马/法丽达/SAGA 国产走量初学琴",
+        "马丁尼/阿尔罕布拉尼龙弦专业古典吉他",
+        "Kamaka/Uma/KALA 夏威夷相思木尤克里里"
+      ],
+      "scale": "10,000+ 木琴型号",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "065",
+      "id": "synth_midi_epiano",
+      "domainId": "music_proaudio",
+      "name": "合成器、电钢琴与 MIDI 键盘",
+      "cover": "/img/cat-100/synth_midi_epiano.jpg",
+      "subcategories": [
+        "Roland 罗兰 FP-30X / FP-90X 重锤电钢",
+        "雅马哈 P-125 / P-225 / Clavinova 系列",
+        "卡瓦依 Kawai ES120 / ES920 实木键感",
+        "Nord Stage 4 / Electro 6 红琴演出主力",
+        "Korg Kronos / Minilogue XD 模拟合成器",
+        "Teenage Engineering OP-1 Field/KO II",
+        "Arturia MiniFreak / Moog Subsequent 37",
+        "AKAI MPC Live II / MPC One+ 采样编曲",
+        "Native Instruments Kontrol S49/S61 MIDI",
+        "Roland Aerophone AE-20/30 电吹管"
+      ],
+      "scale": "5,000+ 键盘合成器",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "equipboard_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "066",
+      "id": "audio_interface_mix",
+      "domainId": "music_proaudio",
+      "name": "专业录音声卡、调音台与话放",
+      "cover": "/img/cat-100/audio_interface_mix.jpg",
+      "subcategories": [
+        "RME Babyface Pro FS / Fireface UCX II",
+        "Universal Audio Apollo Twin X/Solo",
+        "Apogee Duet 3 / Symphony Desktop 苹果",
+        "Focusrite Scarlett 2i2/4i4 四代走量声卡",
+        "雅马哈 AG03 MK2 / AG06 / UR22C 直播",
+        "SSL Solid State Logic SSL2+ / 12 声卡",
+        "Audient iD4 / iD14 / iD44 英伦话放",
+        "艾肯 ICON/客所思/魅声国产直播声卡套",
+        "Behringer X32/Wing/Midas M32 数字调音",
+        "Rode Caster Pro II 一体化播客控制台"
+      ],
+      "scale": "3,000+ 声卡型号",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "equipboard_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "067",
+      "id": "guitar_pedals_amp",
+      "domainId": "music_proaudio",
+      "name": "单块效果器、综合与吉他音箱",
+      "cover": "/img/cat-100/guitar_pedals_amp.jpg",
+      "subcategories": [
+        "Line 6 Helix LT / HX Stomp XL 综合",
+        "Neural DSP Quad Cortex 顶级采样器",
+        "Kemper Profiler Stage/Head 演出箱头",
+        "Fractal Audio FM3 / FM9 旗舰数字效果",
+        "Boss GT-1000 / ME-90 / DD-8 经典系列",
+        "Strymon BigSky / Timeline / Iridium 单块",
+        "魔耳 Mooer GE300/GE1000/Prime 国产",
+        "Hotone 音烁 Ampero II Stage 国产神机",
+        "Yamaha THR10II / THR30II 无线桌面音箱",
+        "Positive Grid Spark 40 / Marshall 练习箱"
+      ],
+      "scale": "8,000+ 单块效果器",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "equipboard_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "068",
+      "id": "studio_monitors_mic",
+      "domainId": "music_proaudio",
+      "name": "监听音箱与电容动圈话筒",
+      "cover": "/img/cat-100/studio_monitors_mic.jpg",
+      "subcategories": [
+        "真力 Genelec 8010A/8020D/8030C/8331",
+        "纽曼 Neumann KH80/KH120 II 近场监听",
+        "雅马哈 HS5 / HS7 / HS8 经典白盆监听",
+        "KRK Rokit 5 G4 / Adam T5V/A7V 带式高音",
+        "漫步者 MR4 / 惠威 X3 入门高性价比白盆",
+        "Neumann U87 Ai / TLM 102/103 棚录麦克风",
+        "舒尔 Shure SM7B / SM58 / Beta 58A 动圈",
+        "罗德 Rode NT1 五代 / VideoMic 机顶麦",
+        "铁三角 AT2020 / AT4040 入门中高端电容",
+        "Blue Yeti 雪怪/舒尔 MV7 USB 即插主播麦"
+      ],
+      "scale": "2,500+ 棚内设备",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "equipboard_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "069",
+      "id": "dj_turntable_speaker",
+      "domainId": "music_proaudio",
+      "name": "DJ 打碟机、黑胶唱机与蓝牙箱",
+      "cover": "/img/cat-100/dj_turntable_speaker.jpg",
+      "subcategories": [
+        "先锋 Pioneer DJ DDJ-FLX4 / DDJ-400 入门",
+        "先锋 XDJ-RX3 / XZ / CDJ-3000 派对专业",
+        "Native Instruments Traktor Kontrol S4",
+        "铁三角 AT-LP60X / AT-LP120X 黑胶唱机",
+        "Technics SL-1200MK7 直驱 DJ 黑胶传奇",
+        "索尼 Sony PS-LX310BT / 先锋无线黑胶",
+        "马歇尔 Marshall Stanmore III/Acton/Woburn",
+        "B&O Beosound A1/A5/Beolit 20 奢华蓝牙",
+        "哈曼卡顿琉璃 4代 / 音乐行星桌面音响",
+        "JBL PartyBox 110/310 / Bose S1 Pro 户外"
+      ],
+      "scale": "1,500+ 演艺音响",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "equipboard_gear",
+        "amazon_bestsellers_3c"
+      ]
+    },
+    {
+      "code": "070",
+      "id": "wind_strings_edrum",
+      "domainId": "music_proaudio",
+      "name": "电子鼓、萨克斯管乐与弓弦",
+      "cover": "/img/cat-100/wind_strings_edrum.jpg",
+      "subcategories": [
+        "罗兰 Roland TD-07DMK / TD-17KVX2 电鼓",
+        "雅马哈 Yamaha DTX452K / DTX6K 练习电鼓",
+        "Alesis Nitro Max 国外入门走量网皮电子鼓",
+        "雅马哈 YAS-280 / YAS-62 中音降E萨克斯",
+        "柳泽 Yanagisawa/塞尔玛 Selmer 专业萨克",
+        "雅马哈 YCL-255 单簧管 / YFL-222 长笛",
+        "雅马哈静音小提琴 SV-200 / YEV104 电小提",
+        "国产星海/敦煌考级二胡、琵琶、古筝乐器",
+        "鲁儒/安达卢西亚手工空灵鼓与手碟",
+        "桌面指力练琴器与专业节拍器调音表"
+      ],
+      "scale": "1,500+ 民乐管弦",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "reverb_gear",
+        "guitarchina_audiobar"
+      ]
+    },
+    {
+      "code": "071",
+      "id": "sneakers_limited",
+      "domainId": "toys_sneakers",
+      "name": "限量球鞋与运动潮鞋 SKU",
+      "cover": "/img/cat-100/sneakers_limited.jpg",
+      "subcategories": [
+        "Air Jordan 1 倒钩/芝加哥/闪电联名SKU",
+        "Air Jordan 3/4/11 经典复刻全货号",
+        "Nike Dunk SB 鸽子/情人节/联名限量款",
+        "Adidas Yeezy 350/500/700 椰子全配色",
+        "New Balance 990v6/992/993 美产复古",
+        "Salomon XT-6 / ACS Pro 户外机能潮鞋",
+        "ASICS Kayano 14 / GT-2160 千禧复古跑",
+        "Nike Kobe 4/5/6/8 科比实战篮球鞋",
+        "李宁韦德之道 10/11 & 安踏欧文一代",
+        "GS 大童女码货号与男码正代严格分档"
+      ],
+      "scale": "60,000+ 官方货号",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "stockx_sku",
+        "goat_sku",
+        "dewu_db"
+      ]
+    },
+    {
+      "code": "072",
+      "id": "lego_sets_parts",
+      "domainId": "toys_sneakers",
+      "name": "乐高 LEGO 绝版 Set 与机械组",
+      "cover": "/img/cat-100/lego_sets_parts.jpg",
+      "subcategories": [
+        "科技组 42115 兰博基尼 / 42143 法拉利",
+        "科技组 42172 迈凯伦 P1 / 42083 布加迪",
+        "IDEAS & Icon 10294 泰坦尼克/埃菲尔铁塔",
+        "Creator 街景系列绝版老房（巴黎餐厅等）",
+        "星球大战 UCS 千年隼 75192 / 死星收藏",
+        "哈利波特霍格沃茨 71043 & 魔法对角巷",
+        "超级赛车 Speed Champions 八格跑车",
+        "乐高幻影忍者/漫威复仇者大厦绝版款",
+        "全新八角尖盒未拆 vs 拆摆缺人仔散件",
+        "单独高价绝版乐高人仔（星球/中土）"
+      ],
+      "scale": "20,000+ Set 编号",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "bricklink_lego",
+        "dewu_db",
+        "stockx_sku"
+      ]
+    },
+    {
+      "code": "073",
+      "id": "anime_figures_gsc",
+      "domainId": "toys_sneakers",
+      "name": "日系手办、粘土人与比例模型",
+      "cover": "/img/cat-100/anime_figures_gsc.jpg",
+      "subcategories": [
+        "GSC 良笑社粘土人 001~2500+ 官方编号",
+        "Alter / MaxFactory 1/7 精细比例手办",
+        "Aniplex / F:NEX / Shibuya Scramble 高端",
+        "Figma 可动人偶与海洋堂山口式超可动",
+        "万代 S.H.Figuarts (SHF) 龙珠/海贼/假面",
+        "Phat!/Kotobukiya 寿屋手办与美少女",
+        "TAITO/SEGA 景品（高性价比走量摆件）",
+        "JAN 条形码正版溯源（严防祖国散货）",
+        "日版含官方特典脸部配件 vs 代理普通版",
+        "1/4 大比例兔女郎与雕像运输拆箱核验"
+      ],
+      "scale": "100,000+ MFC 档案",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "mfc_figures",
+        "hpoi_wiki"
+      ]
+    },
+    {
+      "code": "074",
+      "id": "gunpla_cn_mecha",
+      "domainId": "toys_sneakers",
+      "name": "万代高达拼装与国产机甲模玩",
+      "cover": "/img/cat-100/gunpla_cn_mecha.jpg",
+      "subcategories": [
+        "万代 PG/PGU 元祖 1/60 镇宅大比例拼装",
+        "万代 MG/MGEX 1/100 强袭自由/独角兽",
+        "万代 RG 1/144 高细节海牛/沙扎比/神高达",
+        "Metal Build (MB) 合金成品强袭/命运",
+        "Metal Robot 魂 & 超合金魂高端成品",
+        "网限 PB 魂限定电镀/彩透/高机动配装版",
+        "摩动核白起/敖丙/吕布国产合金成品机甲",
+        "御模道/藏玩阁/核诚治造国产可动机娘",
+        "HotToys 1/6 漫威/星战/电影可动兵人",
+        "素组完成品（带水口）vs 全新未拆板件"
+      ],
+      "scale": "15,000+ 模玩编号",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "hpoi_wiki",
+        "mfc_figures",
+        "dewu_db"
+      ]
+    },
+    {
+      "code": "075",
+      "id": "blindbox_bearbrick",
+      "domainId": "toys_sneakers",
+      "name": "泡泡玛特盲盒与积木熊",
+      "cover": "/img/cat-100/blindbox_bearbrick.jpg",
+      "subcategories": [
+        "泡泡玛特 Molly 经典宇航员/联名大娃",
+        "The Monsters Labubu 搪胶脸挂件/大首领",
+        "Skullpanda 温度/夜之城/镜像全系列",
+        "Dimoo / Crybaby / Hirono 小野高溢价隐",
+        "MEGA 珍藏系列 400% / 1000% Space Molly",
+        "Medicom Toy Be@rbrick 积木熊 100%+400%",
+        "Be@rbrick 1000% 联名大熊防伪芯片",
+        "Sonny Angel 丘比 / Chiikawa 正版毛绒挂",
+        "52TOYS / TOPTOY / Finding Unicorn 潮玩",
+        "确认款（拆盒未拆袋有卡）vs 全新端盒"
+      ],
+      "scale": "8,000+ 潮玩货号",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "dewu_db",
+        "stockx_sku",
+        "hpoi_wiki"
+      ]
+    },
+    {
+      "code": "076",
+      "id": "tcg_pokemon_cards",
+      "domainId": "toys_sneakers",
+      "name": "宝可梦、游戏王与球星卡牌",
+      "cover": "/img/cat-100/tcg_pokemon_cards.jpg",
+      "subcategories": [
+        "宝可梦 PTGC 简中/日版盒装补充包与礼盒",
+        "宝可梦 SAR/UR/MUR 异画高罕闪卡编号",
+        "游戏王 OC/TCG 25周年金闪/红碎/白碎",
+        "万智牌 MTG 聚珍补充包与指挥官预组",
+        "航海王 OP-01~09 漫画背景金签高罕卡",
+        "Panini 帕尼尼 Prizm/National NBA 签字卡",
+        "Topps Chrome 欧冠足球梅西/C罗折射卡",
+        "PSA 10 / BGS 9.5 / CGC 金标评级砖卡",
+        "卡游奥特曼/小马宝莉黑背 UR/CR 高罕",
+        "未拆原封原箱 vs 拆单卡品相评级区分"
+      ],
+      "scale": "200,000+ 卡号条目",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "tcgplayer_cards",
+        "pricecharting",
+        "dewu_db"
+      ]
+    },
+    {
+      "code": "077",
+      "id": "designer_streetwear",
+      "domainId": "toys_sneakers",
+      "name": "街头潮牌服饰与限量滑板",
+      "cover": "/img/cat-100/designer_streetwear.jpg",
+      "subcategories": [
+        "Supreme Box Logo 卫衣/联名夹克",
+        "Stussy 巡游卫衣/8号球抓绒夹克",
+        "Bape 鲨鱼迷彩连帽衫/Bapesta 漆皮鞋",
+        "Human Made 爱心工装夹克/复古牛仔裤",
+        "The North Face 北面黑标联名羽绒冲锋",
+        "始祖鸟/可隆联名限量城市限定配色衣",
+        "Carhartt WIP 底部工装外套与牛仔裤",
+        "Palace / Kith / Essentials Fear of God",
+        "Supreme/KAWS/Takashi Murakami 滑板面",
+        "日潮 Visvim/WTAPS/Neighborhood 年份"
+      ],
+      "scale": "10,000+ 潮牌货号",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "stockx_sku",
+        "dewu_db",
+        "goat_sku"
+      ]
+    },
+    {
+      "code": "078",
+      "id": "rc_models_boardgame",
+      "domainId": "toys_sneakers",
+      "name": "遥控车模、航模与桌游卡牌",
+      "cover": "/img/cat-100/rc_models_boardgame.jpg",
+      "subcategories": [
+        "Traxxas TRX-4/X-Maxx 大脚攀爬 RC 车",
+        "田宫 Tamiya TT02/CC02 房车与仿真货车",
+        "Axial SCX10 / FMS 1:10 遥控攀爬模型",
+        "大疆 O3 天空端 + Avata/Goggles 3 穿越",
+        "Autoart 奥拓 / Almost Real 1:18 合金车",
+        "PGM / IG / LCD 1:64 收藏级高精密小比例",
+        "万代/TOMY 多美卡黑盒/TLV 复古小车",
+        "卡坦岛/璀璨宝石/旭日战魂硬盒中文桌游",
+        "战锤 Warhammer 40K 兵人涂装板件套",
+        "麻将机/高档手工德州扑克陶瓷筹码盒"
+      ],
+      "scale": "5,000+ 模型桌游",
+      "trackId": "collectibles_sneakers",
+      "siteIds": [
+        "hpoi_wiki",
+        "dji_archive",
+        "amazon_bestsellers_3c"
+      ]
+    },
+    {
+      "code": "079",
+      "id": "wifi_mesh_router",
+      "domainId": "tools_office_auto",
+      "name": "Wi-Fi 6/7 硬路由与 AC+AP",
+      "cover": "/img/cat-100/wifi_mesh_router.jpg",
+      "subcategories": [
+        "华硕 ROG 八爪鱼/RT-AX86U Pro/BE88U",
+        "华硕 TUF 小旋风/天选路由高刷电竞",
+        "小米 BE6500 Pro / BE7000 / AX6000 旗舰",
+        "红米 AX6000 / AX5400 可刷 OpenWrt 神器",
+        "中兴巡天 BE5100 Pro+ / 问天/晴天路由器",
+        "TP-Link 大道 BE5100/BE7200 & Mesh",
+        "领势 Linksys Velop MX/Atlas Pro 子母套",
+        "爱快 iKuai / Ubiquiti UniFi 企业 AC+AP",
+        "7981B/高通 V1 与博通 V2 硬件版本防混",
+        "三大运营商 2.5G 光猫与 FTTR 从设备"
+      ],
+      "scale": "8,000+ 路由硬件版",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "techinfodepot",
+        "openwrt_toh",
+        "zol_network_proj",
+        "right_cn_router"
+      ]
+    },
+    {
+      "code": "080",
+      "id": "nas_private_cloud",
+      "domainId": "tools_office_auto",
+      "name": "NAS 私有云与盘位存储整机",
+      "cover": "/img/cat-100/nas_private_cloud.jpg",
+      "subcategories": [
+        "群晖 DS224+ / DS423+ / DS923+ 带+款",
+        "群晖 DS1522+ / DS1823xs+ 多盘万兆",
+        "群晖 DS223j / DS423 入门 ARM 款区分",
+        "威联通 TS-464C2 / TS-466C 双 2.5G",
+        "极空间 Z2 Pro / Z4 Pro / Z423 旗舰",
+        "绿联 DXP4800 / DXP4800 Plus / DXP6800",
+        "铁威马 F4-424 Pro / 联想个人云",
+        "星际蜗牛/自组 N100/i3-N305 黑群晖主机",
+        "硬盘柜（奥睿科/铁威马五盘雷电阵列）",
+        "纯无盘空机箱 vs 含酷狼/红盘 Plus 套装"
+      ],
+      "scale": "1,500+ NAS 型号",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "synology_qnap_archive",
+        "zol_network_proj",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "081",
+      "id": "projector_laser",
+      "domainId": "tools_office_auto",
+      "name": "家用智能投影与 4K 激光影院",
+      "cover": "/img/cat-100/projector_laser.jpg",
+      "subcategories": [
+        "极米 H6 Pro / RS 10 Ultra / Z6X 5代",
+        "极米 Play 5 / New Z6X 卧室便携微投",
+        "坚果 N1S Pro / N1S Ultra 4K 三色激光",
+        "当贝 X5 Pro / F6 / D5X Pro 激光高亮",
+        "海信 Vidda C1 Pro / C2 Ultra 4K 影院",
+        "爱普生 CH-TW6280T / TW7000 3LCD 灯泡",
+        "明基 BenQ TK700STi / W2710 游戏电影",
+        "峰米 S5 / X5 便携激光电视与超短焦",
+        "0.23寸抖1080P vs 0.47寸真芯片防呆辨别",
+        "菲涅尔抗光幕布与落地支架套装搭配"
+      ],
+      "scale": "10,000+ 投影型号",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "projectorcentral",
+        "zol_network_proj",
+        "pconline_office"
+      ]
+    },
+    {
+      "code": "082",
+      "id": "printer_scanner",
+      "domainId": "tools_office_auto",
+      "name": "激光喷墨打印机、扫描与面单",
+      "cover": "/img/cat-100/printer_scanner.jpg",
+      "subcategories": [
+        "惠普 HP M126a/M1136/M227 黑白激光一体",
+        "惠普 M15w/Laser 108w 小型无线打印",
+        "佳能 Canon LBP2900+ 经久耐用经典激光",
+        "爱普生 L3251/L3258 墨仓式连供彩打",
+        "爱普生 L8050/L18050 六色照片专业打",
+        "兄弟 Brother DCP-7080D 双面自动输稿",
+        "富士通 ScanSnap iX1600 高速切书扫描",
+        "汉印/斑马 Zebra/得力仓库快递面单打单",
+        "佳能炫飞 CP1500 / 拍立得便携相片印",
+        "鼓粉分离机型与连供废墨清零成色核验"
+      ],
+      "scale": "2,000+ 办公机型",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "printershowcase",
+        "pconline_office",
+        "zol_network_proj"
+      ]
+    },
+    {
+      "code": "083",
+      "id": "cordless_power_tools",
+      "domainId": "tools_office_auto",
+      "name": "无刷锂电起子、电锤与角磨机",
+      "cover": "/img/cat-100/cordless_power_tools.jpg",
+      "subcategories": [
+        "牧田 Makita DTD172/DTD173 无刷起子",
+        "牧田 DDF486/DHR242 电锤与 40V XGT",
+        "得伟 DeWalt DCD999/DCF850 原子级起子",
+        "博世 Bosch GSR 12V-35 / GBH 185-LI",
+        "米沃奇 Milwaukee M12/M18 Fuel 红军工具",
+        "东成 DCPL04-14E / FFBL2088 国产无刷",
+        "大有 DEVON 5208 / 5767 高扭力电钻",
+        "威克士 WORX WU132/WX352 家用 DIY 神器",
+        "世达 SATA/田岛激光水平仪 12线绿光",
+        "单裸机无电池 vs 含原装双电一充套箱"
+      ],
+      "scale": "4,000+ 工具型号",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "makita_dewalt_archive",
+        "zkh_jd_tools",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "084",
+      "id": "precision_test_gear",
+      "domainId": "tools_office_auto",
+      "name": "热成像仪、示波器与万用表",
+      "cover": "/img/cat-100/precision_test_gear.jpg",
+      "subcategories": [
+        "福禄克 Fluke 15B+/17B+/87V 工业万用表",
+        "福禄克 TiS20+/Ti401 Pro 红外热成像仪",
+        "优利德 UT61E+ / UTi260B 性价比红外",
+        "海康微影/艾睿光电 P2Pro 手机插口热成像",
+        "鼎阳 Siglent / 普源 Rigol 四通道示波器",
+        "正点原子/微雪便携 Type-C 可调数控电源",
+        "正点原子 T65/T80 与 TS101 智能电烙铁",
+        "快克 Quick 861DW / 白光焊台精修热风枪",
+        "大华/海康 POE 球机与网络工程测线仪",
+        "安捷伦/是德 Keysight 二手高精度台式表"
+      ],
+      "scale": "1,200+ 仪器仪表",
+      "trackId": "music_outdoor_tools",
+      "siteIds": [
+        "zkh_jd_tools",
+        "amazon_bestsellers_3c",
+        "smzdm_wiki"
+      ]
+    },
+    {
+      "code": "085",
+      "id": "office_ergo_chair",
+      "domainId": "tools_office_auto",
+      "name": "人体工学椅、升降桌与扩音会议",
+      "cover": "/img/cat-100/office_ergo_chair.jpg",
+      "subcategories": [
+        "赫曼米勒 Aeron 2代/Embody/Sayl 二奢椅",
+        "世楷 Steelcase Leap V2 / Gesture 工学",
+        "冈村 Okamura Contessa II / Sylphy 日企",
+        "保友金豪 B2/E2/优 B 雄鹰国产中高档",
+        "西昊 C300 / Doro S300 悬浮双背网椅",
+        "黑白调 E3 / 永艺撑腰椅入门性价比",
+        "乐歌 Loctek E5/E6 双电机电动升降桌",
+        "北弧/爱格升 Ergotron LX 显示器机械臂",
+        "罗技 Rally Bar / MeetUp 企业视频会议机",
+        "MAXHUB 会议平板移动投屏器传屏配件"
+      ],
+      "scale": "800+ 办公家具",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "pconline_office",
+        "amazon_bestsellers_3c",
+        "smzdm_top_24h"
+      ]
+    },
+    {
+      "code": "086",
+      "id": "auto_dashcam_carplay",
+      "domainId": "tools_office_auto",
+      "name": "行车记录仪、车载盒子与充气泵",
+      "cover": "/img/cat-100/auto_dashcam_carplay.jpg",
+      "subcategories": [
+        "盯盯拍 Mini5 / Z50 Pro 4K 停车监控仪",
+        "70迈 A810 / M500 索尼 IMX678 夜视",
+        "海康威视 C8 Pro / 趴趴狗车载高清记录",
+        "车连易 Carlinkit CarPlay/HiCar 无线盒",
+        "华为智选 HiCar 车载无线互联与智慧屏",
+        "小米/70迈无线锂电数字胎压充气泵 2代",
+        "倍思/卡儿酷车载应急启动电源搭电宝",
+        "特斯拉 Tesla 原厂随车充 / 放电枪转换头",
+        "公牛/特来电/挚达 7kW 家用新能源充电桩",
+        "OBD 汽车故障诊断蓝牙读取器与胎压监测"
+      ],
+      "scale": "1,000+ 车载数码",
+      "trackId": "network_nas_office",
+      "siteIds": [
+        "zol_network_proj",
+        "smzdm_top_24h",
+        "jd_gold_rank"
+      ]
+    },
+    {
+      "code": "087",
+      "id": "fastfood_drink_voucher",
+      "domainId": "virtual_vouchers",
+      "name": "餐饮快餐与咖啡茶饮电子券",
+      "cover": "/img/cat-100/fastfood_drink_voucher.jpg",
+      "subcategories": [
+        "麦当劳板烧/麦辣鸡腿双堡双人核销券",
+        "肯德基老北京/十翅桶/疯狂星期四代下单",
+        "必胜客比萨牛排下午茶通用电子兑换券",
+        "星巴克中大杯通用电子券/买一送一券",
+        "瑞幸咖啡 9.9元/生椰拿铁通用饮品券",
+        "霸王茶姬伯牙绝弦/喜茶/奈雪电子口令卡",
+        "汉堡王皇堡套餐/达美乐比萨通用券",
+        "海底捞/太二/西贝代金券与等位插队权益",
+        "淘宝餐饮销量榜真实走量价格锚",
+        "单码单次核销防止同一码重复发白嫖"
+      ],
+      "scale": "500+ 餐饮卡券",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_food_rank",
+        "xy_ticket_110005",
+        "jd_virt_card_rank"
+      ]
+    },
+    {
+      "code": "088",
+      "id": "movie_live_ticket",
+      "domainId": "virtual_vouchers",
+      "name": "电影演出券、景点与乐园门票",
+      "cover": "/img/cat-100/movie_live_ticket.jpg",
+      "subcategories": [
+        "万达/CGV/横店/金逸全国影院通兑票",
+        "淘票票/猫眼在线代出票（折扣特惠席）",
+        "IMAX/杜比影院高清特殊厅补差价通兑",
+        "上海迪士尼乐园早鸟门票/尊享卡代订",
+        "北京环球影城门票与优速通快速入园",
+        "长隆/方特/欢乐谷全国连锁主题乐园票",
+        "各地博物馆/动物园/滑雪场/温泉电子码",
+        "KTV 欢唱券/密室剧本杀/按摩足疗团购券",
+        "大麦网/秀动热门演唱会 Livehouse 代抢",
+        "时效性核销（出票即确认不可逆退规）"
+      ],
+      "scale": "1,000+ 票务条目",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_food_rank",
+        "xy_ticket_110005",
+        "jd_virt_card_rank"
+      ]
+    },
+    {
+      "code": "089",
+      "id": "video_music_vip",
+      "domainId": "virtual_vouchers",
+      "name": "影视、音乐与知识会员直充",
+      "cover": "/img/cat-100/video_music_vip.jpg",
+      "subcategories": [
+        "腾讯视频 VIP/SVIP 电视极光月季年卡",
+        "爱奇艺黄金/白金/星钻全端通用会员",
+        "优酷酷喵 / 芒果 TV 全屏影视充值卡",
+        "哔哩哔哩 B站大会员与电视小电视 VIP",
+        "QQ 音乐绿钻 / 豪华绿钻月年卡兑换码",
+        "网易云音乐黑胶 VIP / 黑胶 SVIP 直充",
+        "酷狗/汽水音乐/喜马拉雅巅峰会员卡",
+        "WPS 稻壳/超级会员 Pro & 知网文献卡",
+        "得到/樊登读书/微信读书无限卡年卡",
+        "手机号直充接口 vs 独立官方兑换码形式"
+      ],
+      "scale": "400+ 会员档位",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_vip_rank",
+        "jd_virt_card_rank",
+        "xy_ticket_110005"
+      ]
+    },
+    {
+      "code": "090",
+      "id": "cloud_ai_account",
+      "domainId": "virtual_vouchers",
+      "name": "网盘扩容码、Office 与效率会员",
+      "cover": "/img/cat-100/cloud_ai_account.jpg",
+      "subcategories": [
+        "百度网盘 SVIP 月季年卡/1天极速下载券",
+        "夸克网盘/阿里云盘三方扩容与会员码",
+        "115 网盘 / PikPak / 迅雷白金超级会员",
+        "Microsoft Office 365 家庭车位授权",
+        "Adobe Creative Cloud / Acrobat 正版订阅",
+        "JetBrains / Cursor / Copilot 编程工具",
+        "Notion Plus / Obsidian Sync / Xmind 订阅",
+        "CamScanner 扫描全能王 / 幕布会员激活",
+        "正版 Windows 11 专业版零售激活密钥",
+        "卡密库存去空行去重 + 自动发卡检查门槛"
+      ],
+      "scale": "300+ 工具卡密",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_vip_rank",
+        "jd_virt_card_rank"
+      ]
+    },
+    {
+      "code": "091",
+      "id": "gift_prepaid_card",
+      "domainId": "virtual_vouchers",
+      "name": "京东 E 卡、商超卡与话费油卡",
+      "cover": "/img/cat-100/gift_prepaid_card.jpg",
+      "subcategories": [
+        "京东 E 卡 50/100/500/1000 面值电子密",
+        "天猫超市享淘卡 / 淘宝 88VIP 权益卡",
+        "盒马鲜生礼品卡 / 山姆会员商店代买券",
+        "沃尔玛 / 永辉 / 大润发商超通用电子券",
+        "美团外卖神券包 / 饿了么超级吃货卡",
+        "滴滴快车/高德打车打折电子代金券包",
+        "中石化 / 中石油加油卡官方直充折扣",
+        "移动/联通/电信 72小时慢充与快充话费",
+        "App Store 苹果中国区官方礼品卡密",
+        "高风险反洗钱与黑卡诈骗防呆收款门槛"
+      ],
+      "scale": "200+ 标准面额",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "jd_virt_card_rank",
+        "tb_virt_vip_rank",
+        "xy_ticket_110005"
+      ]
+    },
+    {
+      "code": "092",
+      "id": "game_recharge_items",
+      "domainId": "virtual_vouchers",
+      "name": "游戏点卡、Steam 礼品卡与道具",
+      "cover": "/img/cat-100/game_recharge_items.jpg",
+      "subcategories": [
+        "Steam 国区/港区/阿根廷/土耳其充值卡",
+        "Steam 国区热销大作好友礼物代购 85折",
+        "PlayStation PSN 港服/日服点卡与会员",
+        "Nintendo Switch eShop 点卡与家庭车位",
+        "Xbox Game Pass Ultimate XGPU 会员时长",
+        "暴雪战网点数 / 魔兽世界怀旧服月卡",
+        "网易 UU 加速器 / 雷神 / 奇游联机时长卡",
+        "原神/三角洲行动/无畏契约官方直充点券",
+        "Roblox / 微软我的世界正版账号兑换码",
+        "紧跟 Steam 中国区热销榜第一时间上架"
+      ],
+      "scale": "600+ 游戏点卡",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "xy_game_60002",
+        "steam_topselling_cn",
+        "tb_virt_vip_rank"
+      ]
+    },
+    {
+      "code": "093",
+      "id": "study_materials_pack",
+      "domainId": "virtual_vouchers",
+      "name": "考试网盘资料、模板与源码素材",
+      "cover": "/img/cat-100/study_materials_pack.jpg",
+      "subcategories": [
+        "公考行测申论/省考国考历年真题库",
+        "考研数学/英语/408 专业课精讲网盘集",
+        "四六级/雅思托福/教师资格/注会 CPA 包",
+        "高级商务 PPT 模板 / 求职 Resume 简历套",
+        "室内施工 CAD 标准图块库与 SU 模型库",
+        "AE/PR 剪辑特效预设与无版权背景音效",
+        "Excel 企业进销存/财务自动统计表格",
+        "全套考研电子讲义与 PDF 扫描高清版",
+        "一次性固定网盘分享链接自动秒发交付",
+        "无物流零成本高频复购高毛利数字资产"
+      ],
+      "scale": "1,000+ 资料合集",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_vip_rank",
+        "xy_ticket_110005"
+      ]
+    },
+    {
+      "code": "094",
+      "id": "android_flash_root",
+      "domainId": "tech_services_ai",
+      "name": "安卓刷机、解 BL 锁与救砖服务",
+      "cover": "/img/cat-100/android_flash_root.jpg",
+      "subcategories": [
+        "小米/Redmi 澎湃 OS 解锁 BL 与刷欧版",
+        "一加/OPPO/realme 全系刷 ColorOS/氧OS",
+        "Google Pixel 美版日版刷原生与解网络锁",
+        "三星港版/美版 Odin 线刷 OneUI 系统",
+        "摩托罗拉/索尼 Xperia 救砖与 Root 面具",
+        "各品牌进入 Fastboot / Recovery 按键表",
+        "手机变砖黑屏 9008 端口强刷救急交付",
+        "远程终端连接 MCP 自动化跑刷机指令",
+        "0 准备直接挂单接单 + 现场查表实操",
+        "疑难硬砖或风控机一键转同行分包兜底"
+      ],
+      "scale": "500+ 机型刷机",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_svc_rank",
+        "jd_virt_svc_rank",
+        "xy_game_60002"
+      ]
+    },
+    {
+      "code": "095",
+      "id": "game_vm_fix",
+      "domainId": "tech_services_ai",
+      "name": "三角洲消除虚拟化与游戏排障",
+      "cover": "/img/cat-100/game_vm_fix.jpg",
+      "subcategories": [
+        "三角洲行动 ACE 虚拟化弹窗报错消除",
+        "无畏契约 TPM 2.0 / 安全启动 BIOS 开启",
+        "绝地求生/Apex 蓝屏与反作弊加载失败修",
+        "黑神话悟空/3A 大作闪退 DX12 报错调试",
+        "Steam 联机 NAT 受限与主机加速器端口转发",
+        "显卡驱动 DDU 彻底重装与游戏帧率优化",
+        "直接用公司录制工具录成标准 Skill 交付",
+        "向日葵 / ToDesk 临时授权一小时内完结",
+        "Steam 热销榜新游首发 48 小时速成上线",
+        "异常主板 BIOS 疑难杂症随时退全款或转同行"
+      ],
+      "scale": "200+ 排障 Skill",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "xy_game_60002",
+        "steam_topselling_cn",
+        "tb_virt_svc_rank"
+      ]
+    },
+    {
+      "code": "096",
+      "id": "win_mac_setup",
+      "domainId": "tech_services_ai",
+      "name": "远程装系统、双系统与办公重装",
+      "cover": "/img/cat-100/win_mac_setup.jpg",
+      "subcategories": [
+        "Windows 10/11 原版纯净镜像制作重装",
+        "电脑全盘数据无损分区与 C 盘爆满清理",
+        "Mac 苹果安装 Parallels Desktop 虚拟机",
+        "Mac Intel 机型 BootCamp 原生 Win 双系统",
+        "新电脑开机激活跳过联网与去流氓软件捆绑",
+        "打印机/数位板/USB 外设驱动远程 1 对 1",
+        "Office/Visio/PS/PR 软件环境故障报错修复",
+        "中病毒/弹窗广告顽固木马彻底查杀清理",
+        "BIOS 系统升级、XMP 内存开启与风扇调速",
+        "参考京东远程装机技术服务销量榜规范报价"
+      ],
+      "scale": "300+ 装机调试单",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "jd_virt_svc_rank",
+        "tb_virt_svc_rank"
+      ]
+    },
+    {
+      "code": "097",
+      "id": "cad_engineering_race",
+      "domainId": "tech_services_ai",
+      "name": "CAD 描图、PDF 转 DWG（赛马槽）",
+      "cover": "/img/cat-100/cad_engineering_race.jpg",
+      "subcategories": [
+        "家装水电吊顶铺装 PDF 图纸转标准 DWG",
+        "土建建筑平面/立面/节点大样 CAD 矢量化",
+        "手绘草图与实测尺寸照片规范化出施工图",
+        "GitHub 开源 CAD 转图工作流（赛马主用槽）",
+        "Codex 比例校验与图层闭合自动化 Skill",
+        "客户不满意一键切备选工作流槽重新产出",
+        "大单 ¥180+ 兜底转人工 CAD 师傅全手绘",
+        "AutoCAD/SolidWorks/UG/Revit 软件调试",
+        "天正建筑转 T3 格式与字体缺失批量替换",
+        "按淘宝 CAD 描图服务销量榜锁定标准单价"
+      ],
+      "scale": "需赛马 AI 工作流",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_svc_rank",
+        "jd_virt_svc_rank"
+      ]
+    },
+    {
+      "code": "098",
+      "id": "ai_ecom_photo_race",
+      "domainId": "tech_services_ai",
+      "name": "AI 电商生图、做皮图与修图（赛马）",
+      "cover": "/img/cat-100/ai_ecom_photo_race.jpg",
+      "subcategories": [
+        "image2image 电商产品白底图换场景精修",
+        "服装/鞋包 AI 换模特试穿与质感做皮图",
+        "多视角商品图一致性扩图与高清 4K 放大",
+        "ComfyUI 工作流赛马（主用槽 + 备选 A/B 槽）",
+        "闲鱼/淘宝多号互不雷同上架图批量洗图重绘",
+        "老旧模糊家庭老照片无损 AI 修复上色",
+        "合规身份证件照换底色去反光自动排版",
+        "短视频商品 3D 旋转展示动态切片生成",
+        "AI 去水印/去路人/瑕疵细节无痕精修",
+        "客户反馈不自然立刻一键切换工作流备选槽"
+      ],
+      "scale": "需赛马 AI 工作流",
+      "trackId": "virtual_coupon_ranks",
+      "siteIds": [
+        "tb_virt_svc_rank",
+        "xy_ticket_110005"
+      ]
+    },
+    {
+      "code": "099",
+      "id": "dev_automation_skill",
+      "domainId": "tech_services_ai",
+      "name": "脚本代写、爬虫数据清洗与表格",
+      "cover": "/img/cat-100/dev_automation_skill.jpg",
+      "subcategories": [
+        "Excel 复杂公式、透视表与 VBA 宏自动化",
+        "Python 批量文件重命名/格式转换/PDF 合并",
+        "定向网页数据采集清洗输出规范 CSV 表格",
+        "GitHub 热门开源 AI 工具本地一键安装部署",
+        "企业微信/钉钉 Webhook 自动通知机器人配置",
+        "独立站 WordPress / Shopify 基础搬家排障",
+        "数据库 MySQL/SQLite 导入导出报错数据恢复",
+        "微信小程序/H5 界面 UI 报错应急排查",
+        "一次交付顺手沉淀为公司内部复用 Skill",
+        "按工作量先报估价，跑不通随时全额退不扯皮"
+      ],
+      "scale": "定制自动化脚本",
+      "trackId": "ecommerce_bestseller_ranks",
+      "siteIds": [
+        "tb_virt_svc_rank",
+        "jd_virt_svc_rank",
+        "smzdm_top_24h"
+      ]
+    },
+    {
+      "code": "100",
+      "id": "bestseller_radar_hot",
+      "domainId": "tech_services_ai",
+      "name": "全平台热销选品榜与新风口跟踪",
+      "cover": "/img/cat-100/bestseller_radar_hot.jpg",
+      "subcategories": [
+        "京东金榜 · 数码 3C 综合热销 TOP50",
+        "京东显示器 15 日销量榜（cat=670,677,688）",
+        "京东手机 15 日销量榜（cat=9987,653,655）",
+        "淘宝电竞高刷屏与磁轴外设月销量倒序榜",
+        "淘宝餐饮电子券 & 远程技术服务销量榜",
+        "京东电子礼品卡 & 电脑技术服务销量榜",
+        "闲鱼 110005 票务与 60002 游戏服务热卖榜",
+        "Amazon Best Sellers 全球消费电子热销榜",
+        "日本価格.com 人气排名 & Steam 国区热销榜",
+        "什么值得买 24 小时好价榜（全新防呆锚点）"
+      ],
+      "scale": "14 赛道爆款雷达",
+      "trackId": "ecommerce_bestseller_ranks",
+      "siteIds": [
+        "jd_gold_rank",
+        "jd_lcd_sales_rank",
+        "jd_phone_sales_rank",
+        "tb_lcd_sales_rank",
+        "amazon_bestsellers_3c",
+        "kakaku_lcd_rank",
+        "smzdm_top_24h"
+      ]
+    }
+  ]
+}

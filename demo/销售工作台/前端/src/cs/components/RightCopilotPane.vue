@@ -181,13 +181,11 @@
             <b>¥{{ store.data.kpi.config.maxOutsourceDiscount }}</b>，再低请点下方转内部销售）。
           </p>
           <Lock
-            :ok="practiceProgress.unlocked && Boolean(activeSku)"
-            :reason="!practiceProgress.unlocked ? '新员工保护中：请先完成3关练习解锁' : '请先选择在库单品'"
-            fix-text="去练兵解锁"
+            :ok="Boolean(activeSku)"
+            reason="请先选择在库单品"
             block
             kind="pri"
             @go="doSendPreSaleMedia"
-            @fix="openPractice"
           >
             📤 一键向买家发送【{{ activeSku?.skuCode }}】实拍照片 + 通电视频
           </Lock>
@@ -437,13 +435,6 @@ function isSkuSelectable(s) {
 }
 
 const canPickSelectedSku = computed(() => {
-  if (!practiceProgress.value.unlocked) {
-    return {
-      ok: false,
-      reason: '新员工保护锁开启中：需先通关 3 个防踩坑小练习',
-      penalty: '避免首日新人选错隔离件或漏发实拍视频',
-    };
-  }
   if (!activeSku.value) {
     return { ok: false, reason: '请先在下方 WMS 列表点选 1 台在库真机', penalty: '' };
   }

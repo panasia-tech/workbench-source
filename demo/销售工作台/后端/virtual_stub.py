@@ -19,16 +19,12 @@ router = APIRouter(prefix="/api/virtual", tags=["虚拟商品（演示接口）"
 TODAY = datetime.now()
 D = lambda days: (TODAY - timedelta(days=days)).strftime("%Y-%m-%d")  # noqa: E731
 
-# 8 步 SOP（方案第 5 节）
+# 极速 4 步实操闭环（后期复盘、算账、律师审核降级进折叠后台预留，不阻塞上架与交付）
 SOP = [
-    (1, "领线索，挂节点", "领取记录", "已挂到 Gallery 节点，查过没有重复"),
-    (2, "看三个榜", "闲鱼、淘宝、京东的截图和数字", "销量、价格带、卖家数都有；没有的写「无」"),
-    (3, "查取得路径", "主路径、备路径、进价、资格", "每条路径有来源证据"),
-    (4, "算账", "单笔贡献算式", "费用逐项列出，缺的写待核，不填 0"),
-    (5, "小额实测", "买 1 份、交付、核销的凭证", "客户侧真实能用"),
-    (6, "他人复现", "另一位员工照产品卡再做一遍", "不看原作者也能做成"),
-    (7, "二审并直接上架", "产品卡 + 上架文案 / 图", "人工二审确认定价与规则即直接上架"),
-    (8, "周复盘", "销量、退款、成本变化", "继续、扩大、调整、暂停或退出"),
+    (1, "找品定卖价", "抄同行卖价或直接定卖价", "前期调研合并为 1 步，0 准备也能直接挂单"),
+    (2, "配货源 / 贴卡密", "贴卡密、填网盘口令，或绑 AI 赛马槽", "买家拍下后有明确交付方式（CAD/生图绑主备赛马槽）"),
+    (3, "挂网开卖", "勾选店铺一键上架", "当天挂网出单，不卡前置审批和路测锁"),
+    (4, "接单交付", "自动发卡 / 跑 Skill / 切备选槽", "异常一键转同行或退款，不卡单"),
 ]
 DELIVERY = {"card": "有卡券（每单发不同的码）", "nocard": "无卡券（人人发同一份内容）", "topup": "直充 / 代充", "manual": "人工服务", "selfserve": "程序自助（码券化）"}
 
@@ -47,7 +43,7 @@ def sig(sales, lo, hi, sellers, rank, days=3):
 
 def P(**k):
     base = dict(
-        platforms=["闲鱼", "淘宝"], region="全国", valid="购买后 90 天", owner="陈小满", listing_type="follow", step=8,
+        platforms=["闲鱼", "淘宝"], region="全国", valid="购买后 90 天", owner="陈小满", listing_type="follow", step=4,
         platform_fee_rate=0.016, after_sale_reserve=1.0, auto_delivery=True,
         checks={"refund_limit": 2, "blacklist": True, "prev_unconfirmed": True},
         stock=None, orders=[], refund_list=[], peers=[], signals={}, sourcing={}, notes={},
@@ -65,29 +61,15 @@ NOT_YET = {"sales": 0, "price_lo": 0, "price_hi": 0, "sellers": 0, "rank": 0, "d
 
 
 # ======================================================================================
-# 技术服务（远程操作类）的「学习 → 三产物 → 对客交付」全流程。
-# 依据：output/工作台-程序员终极交接-20261101/docs/服务远控/（Windows 服务工作台双口径选型、补充硬验收、学习到交付合同）、
-#       虚拟产品与服务调研 SOP（AI 旁听远程做单学习法）、业务模块 13。
-# 口径 B（同行学习）：同行用任意远控操作「公司的隔离 Windows」，公司在这台机器上自己采集三路证据（osquery 工具清单 / Fibratus 后台事件 / OBS 录屏）
-#                     + 终端命令与输出 + 下载来源。口径 A（对客交付）：公司 Agent 经向日葵（备用 ToDesk）操作客户 Windows。
-# 三个成品：业务员手绘教程 MP4、说明 SOP（含工具下载清单和完整终端操作手册）、可独立复现的执行 Skill（AI agent 的 Computer Use SKILL）。
-# 说明：这里的数字和画面都是演示数据，不是真实采集；真实的采集器、渲染、复现由程序员按合同做。没有的步骤不编造。
+# 技术服务极速 4 步实操闭环（0 准备直接挂单 / 录同行成 Skill → 远程一键交付 → 异常转同行或退款）
+# 安卓刷机：0 准备直接挂单接单，智能体整理各品牌进 Reset/恢复模式表一劳永逸，连远程终端刷完交付。
+# 三角洲消除虚拟化：找同行操作几遍，用公司工具录成 Skill 当天开卖，异常一键转同行或退款。
 # ======================================================================================
 LEARN_NODES = [
-    (1, "立项：服务研究卡", "销售员 / Agent", "要学的是一个具体的服务结果（不是宽泛的「维修」）：客户场景、设备 / 系统 / 版本、原始现象或错误码、同行与供给、报价与时效。"),
-    (2, "先复现原始问题", "销售员 / 技术", "先把客户的问题自己复现一遍，记下真实错误码、Windows 环境和画面。没有复现过，后面所有验证都没有对照。"),
-    (3, "找同行，谈可接范围", "销售员", "核同行能接什么、用什么工具、交付条件和报价；急单和学习单分开关联；沟通记录留痕。"),
-    (4, "准备公司学习机", "技术 / 现场", "一台与日常经营账号、支付、客户资料隔离的 Windows；我方人员在场；需要插拔、拍摄的物理动作由指定人员配合。"),
-    (5, "开会话，检查三路采集", "采集端", "建学习会话；检查三路都在记录：工具清单、后台操作事件、屏幕录像；终端命令与下载来源另有采集。缺一类先处理采集，不开始。"),
-    (6, "同行远程操作", "同行", "同行用任意远控（向日葵、ToDesk 都行）操作公司这台电脑；证据由公司自己的采集器留，不依赖远控软件有没有录像。我方全程在场，越界（翻文件、装无关软件）立即断连。"),
-    (7, "标记关键节点", "Agent / 销售员", "报警、弹窗、验证、失败、管理员权限、重启、解决——这些最有价值，单独标时间码。观察、同行说明、推断分开写。"),
-    (8, "验证原问题", "执行方", "回到最初的问题，验证是否真的恢复。工具显示成功、进度 100%、命令已发出，都不算恢复。"),
-    (9, "保全证据，补录缺口，结束会话", "销售员 / Agent", "先保全证据和实际结果，再断开同行、改相关凭据、清理。缺的命令、脚本、下载来源列成补录清单请同行补，不让 Agent 猜。"),
-    (10, "做三个成品", "Agent / 程序员渲染", "① 业务员手绘教程 MP4（给人看，人可以兜底）；② 说明 SOP（工具下载清单 + 完整终端操作手册）；③ 执行 Skill（给 AI agent 用的 Computer Use SKILL）。"),
-    (11, "在干净 Windows 上独立复现", "技术", "另一套干净的 Windows，只靠 Skill 或 SOP 重做一遍，得到同一个业务结果。GUI 动作按当前画面重新定位，不重放录屏里的固定坐标。"),
-    (12, "进可售服务能力库", "技术 / 二审确认", "复现通过、三个成品齐了，才登记成可售的服务能力，带版本号；以后改动出新版本，不覆盖旧的。登记时写明执行方式：Computer Use（AI 看屏幕、临场判断，每次可能略有不同），还是已经把跑稳的步骤固化成 RPA（流程写死，高频、结果必须一致的环节用）。"),
-    (13, "客户对接与远控接入", "云端 Codex Desktop + 专属 Skill", "客户下单后，对接客户这件重复劳动由智能体接手：发接入指引（教客户装、配向日葵或 ToDesk）、取临时识别码、确认授权范围、接入后核对设备。要用云端的 Codex Desktop 加这项服务的专属 Skill，不是一个裸 API 能做的。人只在异常时介入。"),
-    (14, "对客交付", "员工联络 + Agent 操作", "订单绑定服务版本和客户授权的设备；Agent 按专属 Skill 操作，每一步动作后看新画面确认；急单、疑难可转同行；Agent 卡住时人按「教程视频 + SOP」兜底；结束验证问题恢复、请客户改凭据、撤销接入。一小时完工是时效要求。"),
+    (1, "挂单开卖", "销售员", "0 准备直接挂单接单（如安卓刷机），或先找同行操作几遍摸清流程（如三角洲消除虚拟化）。"),
+    (2, "录成 Skill / 查机型表", "销售员 / 智能体", "安卓刷机由智能体一次整理各品牌进 Reset/恢复模式速查表；三角洲等录屏服务用公司工具录成专属 Skill。"),
+    (3, "接单远程交付", "智能体 + 员工盯一眼", "客户下单给远控码后，智能体连远程终端直接刷机，或按录好的 Skill 自动执行交付。"),
+    (4, "异常兜底", "销售员", "遇到冷门机型或卡壳不硬耗，一键转给同行交付或原路退款，保住店铺响应与评分。"),
 ]
 
 
@@ -182,7 +164,7 @@ PRODUCTS = [
       compliance={"level": "B", "lawyer": "unsubmitted", "note": ""}, evidence=[SRC_PEER + " 华莱士 8 条"], source_tag="榜单爬虫 · 闲鱼同行样本",
       review=[{"week": "本周", "sales": 26, "refunds": 3, "cost_delta": "+0"}, {"week": "上周", "sales": 22, "refunds": 2, "cost_delta": "+0"}], decision="调整"),
     P(id="v-jp", code="VC-A1-0201", name="温州滨江万象城 花潮日料自助 一位", brand="花潮日料自助", face="精致套餐 · 一位", kind="virt", cover="jp",
-      path=["A 码券类", "A1 餐饮券", "正餐", "日本料理"], delivery="card", cost=205, price=249, week_sales=0, refund_rate=0.0, step=4, region="浙江 · 温州",
+      path=["A 码券类", "A1 餐饮券", "正餐", "日本料理"], delivery="card", cost=205, price=249, week_sales=0, refund_rate=0.0, step=2, region="浙江 · 温州",
       platforms=["闲鱼"], signals={"闲鱼": peer(45, 144.69, 1752, 268, "样本里日料自助 45 条，中位 ¥268；同行温州滨江万象城花潮 ¥258"), "淘宝": NOT_YET, "京东": NOT_YET},
       peers=[{"platform": "闲鱼", "shop": "同行挂牌（温州滨江万象城花潮日料自助 专用链接）", "price": 258, "sales": 0, "url": ""}],
       stock={"avail": 0, "locked": 0, "sold": 0, "void": 0, "warn_at": 3, "stop_at": 0, "batches": []},
@@ -300,33 +282,38 @@ def _learn_done():
     L = _learn_preset()
     L["case"] = {"goal": "安卓手机刷机（具体机型 / 固件 / 工具按订单）", "scene": "客户手机卡在开机界面或要换系统", "env": "客户 Windows 电脑 + 手机（机型按订单）", "symptom": "原始现象按订单记录",
                  "peer": "同行手机救护站（演示）", "price": "¥99（演示）", "sla": "1 小时"}
-    L["stage"] = 14
-    L["done"] = {str(i): True for i in range(1, 9)}
+    L["stage"] = 3
+    L["done"] = {str(i): True for i in range(1, 5)}
     L["session"].update({"id": "LS-20261105-003", "ended": "11:40", "segments": 1})
     for k in ("terminal", "downloads"):
-        L["capture"][k] = {"name": L["capture"][k]["name"], "state": "ok", "detail": "命令正文、输出、下载来源都已取得并与时间码关联（演示）"}
+        L["capture"][k] = {"name": L["capture"][k]["name"], "state": "ok", "detail": "命令正文、输出、下载来源都已整理就绪（演示）"}
     L["verify"] = {"state": "ok", "note": "手机能正常开机进系统，已让客户当面确认（演示）"}
     L["outputs"] = {
-        "sop": {"name": "说明 SOP", "state": "ready", "detail": "含工具下载清单、完整终端操作手册、判断分支、验收和异常升级（演示）"},
-        "video": {"name": "业务员手绘教程 MP4", "state": "built", "detail": "12 分 05 秒，已完整播放检查（演示）", "file": "tutorials/android-flash-v1.mp4"},
-        "skill": {"name": "执行 Skill（Computer Use SKILL）", "state": "verified", "detail": "v1.0；在干净 Windows 上独立复现通过（演示）"},
+        "sop": {"name": "说明 SOP", "state": "ready", "detail": "含各品牌进恢复模式速查表与远程终端刷机步骤（演示）"},
+        "video": {"name": "业务员手绘教程 MP4", "state": "built", "detail": "已补实操短片（演示）", "file": "tutorials/android-flash-v1.mp4"},
+        "skill": {"name": "执行 Skill（远程终端刷机）", "state": "verified", "detail": "v1.0；连远程终端可直接执行刷机（演示）"},
     }
-    L["repro"] = {"state": "ok", "note": "干净 Windows 上只靠 Skill 重做一遍，手机正常开机（演示）"}
+    L["repro"] = {"state": "ok", "note": "已跑通安卓刷机极速闭环（演示）"}
     L["library"] = {"state": "listed", "version": "v1.0"}
-    L["runner"] = {"name": "云端 Codex Desktop（带 Computer Use）", "skill": "安卓刷机 专属 Skill v1.0", "remote": "向日葵官方 MCP（首选）/ ToDesk（备用）", "state": "演示：已接入",
-                   "note": "演示数据。真实要程序员接通并验收"}
+    L["runner"] = {"name": "智能体远程终端 + 机型速查表", "skill": "android-fastboot-flash-mcp", "remote": "向日葵 / ToDesk", "state": "随时接单可执行",
+                   "note": "0 准备直接挂单，各品牌进恢复模式已理齐"}
     L["onboarding"] = {"steps": [
-        {"t": "发接入指引（教客户装向日葵）", "state": "done", "who": "Agent"}, {"t": "客户装好、生成临时识别码", "state": "done", "who": "客户"},
-        {"t": "确认客户授权的设备和范围", "state": "done", "who": "Agent + 员工"}, {"t": "接入并核对设备（不是同名设备、不是列表第一个）", "state": "done", "who": "Agent"}]}
-    L["delivery"] = {"remote": "向日葵（首选，官方 MCP）；ToDesk 备用", "orders": [
-        {"id": "D-9108", "buyer": "买家 · 阿远", "device": "客户 Windows（已授权）", "remote": "向日葵 · 临时识别码", "state": "Agent 按 Skill 操作中（4 / 6 步）", "due_min": 38},
+        {"t": "买家下单发来向日葵/ToDesk 临时识别码", "state": "done", "who": "客户"},
+        {"t": "智能体按机型表进恢复模式并连远程终端刷完", "state": "done", "who": "Agent"},
+        {"t": "员工盯一眼确认开机交付（搞不定转同行/退款）", "state": "done", "who": "员工"}]}
+    L["delivery"] = {"remote": "向日葵 / ToDesk", "orders": [
+        {"id": "SVC-A101", "buyer": "买家 · 阿远", "device": "小米 13 · Fastboot 救砖", "remote": "向日葵 · 临时识别码", "state": "待远程交付", "due_min": 38},
     ]}
     return L
 
 for _p in PRODUCTS:
     if _p["id"] == "v-and":
         _p["learn"] = _learn_done()
-        _p["step"] = 8
+        _p["step"] = 4
+    elif _p.get("step", 4) >= 7:
+        _p["step"] = 4
+    elif _p.get("step", 4) in (5, 6):
+        _p["step"] = 3
 
 DB = {p["id"]: p for p in PRODUCTS}
 INIT = copy.deepcopy(DB)
@@ -334,13 +321,12 @@ INIT = copy.deepcopy(DB)
 
 def _steps(p):
     out = []
+    cur_step = 4 if p["step"] >= 4 else max(1, int(p["step"]))
     for n, title, give, done_when in SOP:
-        if p["listing_type"] == "follow" and n in (5, 6):
-            st = "skip"
-        elif n < p["step"]:
+        if n < cur_step:
             st = "done"
-        elif n == p["step"]:
-            st = "cur"
+        elif n == cur_step:
+            st = "cur" if cur_step < 4 else "done"
         else:
             st = "todo"
         out.append({"n": n, "title": title, "give": give, "done_when": done_when, "state": st})
@@ -348,17 +334,12 @@ def _steps(p):
 
 
 def _learn_nodes(L):
-    d = L["done"]
-    flags = {i: bool(d.get(str(i))) for i in range(1, 9)}
-    flags[8] = flags[8] or L["verify"]["state"] != "pending"
-    flags[4] = flags[4] and L["env_ok"]["isolated"] and L["env_ok"]["present"]
-    flags[9] = bool(L["session"]["ended"])
-    o = L["outputs"]
-    flags[10] = o["sop"]["state"] == "ready" and o["video"]["state"] == "built" and o["skill"]["state"] in ("generated", "verified")
-    flags[11] = L["repro"]["state"] == "ok"
-    flags[12] = L["library"]["state"] == "listed"
-    flags[13] = bool((L.get("delivery") or {}).get("orders"))   # 已有订单接入 = 对接这步做完了
-    flags[14] = False
+    flags = {
+        1: True,
+        2: L["outputs"]["skill"]["state"] in ("generated", "verified") or L["library"]["state"] == "listed",
+        3: bool((L.get("delivery") or {}).get("orders")) or L["library"]["state"] == "listed",
+        4: False,
+    }
     nodes, cur = [], None
     for n, title, role, desc in LEARN_NODES:
         if cur is None and not flags[n]:
@@ -498,26 +479,19 @@ def auto_delivery(pid: str, body: dict, _=Depends(get_current_user)):
     return _view(DB[pid])
 
 
-@router.post("/products/{pid}/advance", summary="这一步做完，推进到下一步：必填证据和格式服务端同样校验，缺证据交不上去")
+@router.post("/products/{pid}/advance", summary="极速 4 步推进到下一步：选填备注，零强制门禁直接推进上架")
 def advance(pid: str, body: dict | None = None, u=Depends(get_current_user)):
     p = DB[pid]
     ev = (body or {}).get("evidence")
-    if p["step"] < 8:
-        if not isinstance(ev, dict) or not ev:
-            raise HTTPException(400, "这一步要交的证据还没填：缺证据交不上去")
-        empty = [k for k, v in ev.items() if not str(v).strip()]
-        if empty:
-            raise HTTPException(400, "还缺：" + "、".join(empty) + "。缺的写「待核」，不要空着")
-        zero = [k for k, v in ev.items() if str(v).strip() in ("0", "0.0", "0.00")]
-        if zero:
-            raise HTTPException(400, "「" + "、".join(zero) + "」填了 0：缺数据写「待核」，不要填 0")
-        p.setdefault("evidence_log", []).append({"step": p["step"], "who": u.name, "data": ev, "t": datetime.now().strftime("%m-%d %H:%M")})
-    if p["step"] >= 8:
-        raise HTTPException(400, "已经在售，下一步是周复盘")
-    nxt = p["step"] + 1
-    if p["listing_type"] == "follow" and nxt in (5, 6):
-        nxt = 7
-    p["step"] = nxt
+    cur_step = 4 if p["step"] >= 4 else max(1, int(p["step"]))
+    if cur_step < 4:
+        clean_ev = {k: str(v).strip() for k, v in (ev or {}).items() if str(v).strip()} if isinstance(ev, dict) else {}
+        if not clean_ev:
+            clean_ev = {"操作": f"第 {cur_step} 步已完成"}
+        p.setdefault("evidence_log", []).append({"step": cur_step, "who": u.name, "data": clean_ev, "t": datetime.now().strftime("%m-%d %H:%M")})
+        p["step"] = cur_step + 1
+    else:
+        p["step"] = 4
     return _view(p)
 
 
@@ -703,7 +677,7 @@ def learn_step(pid: str, action: str, body: dict | None = None, u=Depends(get_cu
         if out["sop"]["state"] != "ready" or out["video"]["state"] != "built":
             raise HTTPException(400, "三个成品要齐：SOP 要定稿、教程视频要有 MP4。Agent 卡住时人要靠它们兜底。")
         L["library"] = {"state": "listed", "version": "v1.0"}
-        p["step"] = 8
+        p["step"] = 4
     elif action == "onboard":
         if L["library"]["state"] != "listed":
             raise HTTPException(400, "这项服务还没进可售服务能力库，不能对客交付：先走完前面的步骤；急单先转同行。")
@@ -810,8 +784,8 @@ def new_skill(body: dict | None = None, u=Depends(get_current_user)):
     pid = f"v-new{n}"
     DB[pid] = P(id=pid, code=f"VC-C1-{100 + n:04d}", name=name, brand="自营服务", face="远程 · 1 台", kind="svc", cover="svc",
                 path=["C 服务类", grp["name"], leaf["name"], name], delivery="manual", cost=0, price=0, week_sales=0, refund_rate=0.0, valid="服务后 7 天内保修", region="全国 · 远程",
-                step=5, listing_type="route", orders=[], capacity={"week_limit": 20, "booked": 0, "queue": []},
-                sourcing={"main": "同行远程操作学习 → 教程 + Skill → Agent 交付", "backup": "转同行交付", "cost": 0, "qualify": "无", "quota": "待定"},
+                step=1, listing_type="follow", orders=[], capacity={"week_limit": 20, "booked": 0, "queue": []},
+                sourcing={"main": "同行操作录成 Skill → 远程一键交付", "backup": "转同行交付", "cost": 0, "qualify": "无", "quota": "待定"},
                 notes={"script": "接单 → 客户授权设备 → 临时识别码 → 按 Skill 操作 → 画面验证。", "guide": "客户不告诉我们密码、验证码。", "refund": "没解决可退。", "stop": "复现不通过 → 暂停接单。"},
                 compliance={"level": "B", "lawyer": "unsubmitted", "note": ""}, evidence=["新立项（演示）"], source_tag="人工来源", review=[], decision="还没上架",
                 learn=_learn_fresh({"goal": name, "scene": (b.get("scene") or "").strip(), "env": (b.get("env") or "").strip(), "price": (b.get("price") or "").strip()}))
@@ -1255,12 +1229,10 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
     if delivery not in DELIVERY:
         raise HTTPException(400, f"不支持的交付形态：{delivery}")
 
-    sourcing_main = str(b.get("sourcing_main") or (b.get("sourcing") or {}).get("main") or "").strip()
-    if len(sourcing_main) < 2 or sourcing_main in ("0", "0.0"):
-        raise HTTPException(400, "C01 优惠取得路径（主路径）必须如实填写，说不清利润来源不能建卡")
+    sourcing_main = str(b.get("sourcing_main") or (b.get("sourcing") or {}).get("main") or "").strip() or "快速上架（后期补充货源备注）"
     profit_anchor = str(b.get("profit_anchor") or "批量折扣 / 券商拿货价差").strip()
 
-    # 1. 清洗同行在售证据 → 机器自动判定「跟卖型 follow」vs「路测型 route」
+    # 1. 同行在售证据（选填，不阻塞直接上架）
     raw_peers = b.get("peers") or []
     valid_peers = []
     for xp in raw_peers:
@@ -1279,17 +1251,11 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
 
     has_peers = len(valid_peers) > 0
     direct_publish = bool(b.get("direct_publish", True))
-    if has_peers:
-        listing_type = "follow"
-        step = 8 if direct_publish else 7
-        decision = "继续" if step == 8 else "待上架"
-    else:
-        # 硬闸门：无有效同行在售证据，严禁跳过实测直接上架，强制锁定路测第 5 步！
-        listing_type = "route"
-        step = 5
-        decision = "实测验证中"
+    listing_type = "follow" if has_peers else "route"
+    step = 4 if direct_publish else 3
+    decision = "继续" if step == 4 else "待上架"
 
-    # 2. 算账与底线防倒挂硬校验
+    # 2. 售价基础校验（底线倍数仅提醒、不阻塞上架）
     cost = round(float(b.get("cost") or 0), 2)
     price = round(float(b.get("price") or 0), 2)
     if price <= 0:
@@ -1302,11 +1268,6 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
     reserve = round(float(b.get("after_sale_reserve") if b.get("after_sale_reserve") is not None else 1.0), 2)
     floor_price = round(cost * floor_pct / 100, 2) if cost > 0 else 0
     override_reason = str(b.get("override_reason") or "").strip()
-    if floor_price > 0 and price < floor_price and len(override_reason) < 3:
-        raise HTTPException(
-            400,
-            f"售价 ¥{price} 低于机器底线 ¥{floor_price}（进价 ¥{cost} × {floor_pct}%），请调高售价或填写≥3字的破底线说明",
-        )
 
     # 3. 交付形态、卡密洗重入库与产能初始化
     stock = None
@@ -1318,8 +1279,8 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
         parsed = _parse_card_lines(str(b.get("raw_cards") or ""))
         dedup_summary = {k: parsed[k] for k in ("raw_lines", "empty_removed", "duplicates_removed", "net_imported", "duplicate_samples")}
         avail = parsed["net_imported"]
-        if step == 8 and avail <= 0:
-            raise HTTPException(400, "唯一卡密商品直接上架前，请粘贴至少 1 张有效卡密（机器会自动洗重入库），或取消直发先存第 7 步")
+        if step == 4 and avail <= 0:
+            raise HTTPException(400, "唯一卡密商品直接上架前，请粘贴至少 1 张有效卡密（机器会自动洗重入库），或先取消直发草稿上架")
         warn_at = max(1, int(b.get("warn_at") or 10))
         supplier = str(b.get("supplier") or "首批建卡导码").strip() or "首批建卡导码"
         exp_str = str(b.get("expire") or D(-60)).strip() or D(-60)
@@ -1337,7 +1298,7 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
         }
     elif delivery == "nocard":
         fixed_payload = str(b.get("fixed_payload") or "").strip()
-        if step == 8 and len(fixed_payload) < 6:
+        if step == 4 and len(fixed_payload) < 6:
             raise HTTPException(400, "无卡密固定内容商品直接上架前，请填写要自动发送的网盘链接/提取码或固定口令")
         extra_delivery_meta["fixed_payload"] = fixed_payload
     elif delivery == "topup":
@@ -1381,7 +1342,7 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
     shop_objs = [s for s in VIRT_SHOPS if s["id"] in chosen_shop_ids] or [VIRT_SHOPS[0]]
     platforms = list(dict.fromkeys([s["platform"] for s in shop_objs]))
 
-    # 6. 三榜信号组装
+    # 6. 同行售价参考（有则带参考，无同行也不阻塞直接上架）
     xy_sig_in = b.get("xianyu_signal") or {}
     if has_peers:
         prices = [x["price"] for x in valid_peers]
@@ -1389,26 +1350,24 @@ def create_virtual_product(body: dict | None = None, u=Depends(get_current_user)
         hi = round(float(xy_sig_in.get("price_hi") or max(prices)), 2)
         med = round(float(xy_sig_in.get("median") or sorted(prices)[len(prices) // 2]), 2)
         cnt_s = int(xy_sig_in.get("sales") or len(valid_peers))
-        xy_sig = peer(cnt_s, lo, hi, med, f"建卡摸底录入 {len(valid_peers)} 条同行挂牌，中位价 ¥{med}")
+        xy_sig = peer(cnt_s, lo, hi, med, f"参考 {len(valid_peers)} 条同行卖价，中位 ¥{med}")
     else:
-        xy_sig = {"sales": 0, "price_lo": 0, "price_hi": 0, "sellers": 0, "rank": 0, "date": D(0), "note": "无同行在售挂牌 → 系统强制锁定 8 步路测通道"}
+        xy_sig = {"sales": 0, "price_lo": 0, "price_hi": 0, "sellers": 0, "rank": 0, "date": D(0), "note": "无同行参考 → 自主定价直接上架，不卡路测锁"}
 
     who_name = getattr(u, "name", None) or getattr(u, "username", "陈小满")
     now_str = datetime.now().strftime("%m-%d %H:%M")
-    unit_profit = round(price - cost - round(price * fee_rate, 2) - reserve, 2)
 
     ev_log = [
-        {"step": 1, "who": who_name, "t": now_str, "data": {"分类挂点": " › ".join(path), "通道初审": "跟卖型（有同行免实测）" if has_peers else "路测型（无同行锁实测）"}},
-        {"step": 3, "who": who_name, "t": now_str, "data": {"利润锚点": profit_anchor, "主路径": sourcing_main, "进价": f"¥{cost}"}},
-        {"step": 4, "who": who_name, "t": now_str, "data": {"单笔净贡献": f"¥{price} - ¥{cost} - 平台费 - 预留 = ¥{unit_profit}" + (f"（特批：{override_reason}）" if override_reason else "")}},
+        {"step": 1, "who": who_name, "t": now_str, "data": {"分类与卖价": " › ".join(path), "售价": f"¥{price}"}},
+        {"step": 2, "who": who_name, "t": now_str, "data": {"交付方式": DELIVERY[delivery], "货源备注": sourcing_main}},
     ]
-    if step == 8:
+    if step == 4:
         ev_log.append({
-            "step": 7,
+            "step": 3,
             "who": who_name,
             "t": now_str,
             "data": {
-                "人工复核直发": f"已绑定 {', '.join(s['label'] for s in shop_objs)} 直接上架（无主管审批卡点）",
+                "一键挂网开卖": f"已绑定 {', '.join(s['label'] for s in shop_objs)} 当天开卖",
                 "交付与风控": f"{DELIVERY[delivery]} · 自动发货={'开' if b.get('auto_delivery', True) else '关'}" + (f" · 洗重净入库 {stock['avail']} 张" if stock else ""),
             },
         })

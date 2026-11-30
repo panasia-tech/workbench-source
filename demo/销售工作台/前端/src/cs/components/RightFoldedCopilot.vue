@@ -63,10 +63,8 @@
         <Lock
           :ok="canSendRealShot"
           :reason="sendRealShotLockReason"
-          :fix-text="newbieLocked ? '去做3关练习' : ''"
           block
           @go="emitSendRealShot"
-          @fix="openPractice"
         >
           📤 发实拍图/视频 + 自动发保修激活卡
         </Lock>
@@ -199,10 +197,8 @@
         <Lock
           :ok="canSendRealShot"
           :reason="sendRealShotLockReason"
-          :fix-text="newbieLocked ? '去做3关练习' : ''"
           block
           @go="emitSendRealShot"
-          @fix="openPractice"
         >
           📤 一键发送本机实拍照片与视频
         </Lock>
@@ -326,7 +322,7 @@
           {{ pickedSku.gates?.photoOk ? '✓' : '✗' }} ③ 微距实拍图
         </span>
         <span class="gate-chip" :class="{ ok: pickedSku.gates?.subCodeOk }">
-          {{ pickedSku.gates?.subCodeOk ? '✓' : '✗' }} ④ SPU与子母码
+          {{ pickedSku.gates?.subCodeOk ? '✓' : '✗' }} ④ 型号卡与子母码
         </span>
       </div>
 
@@ -502,7 +498,7 @@
         <div><b>🛑 停手红线：</b>链接标红未绑货、机器缺实拍视频、买家留微信或大刀砍价 → 立即点升级！</div>
         <div><b>📊 考核五防：</b>自动剔除 50 秒机器人兜底与单字“1”刷尾响；未发实拍强发倒扣绩效。</div>
         <button type="button" class="btn sm soft full" @click="store.ui.helpKey = 'copilot_card'">
-          📖 展开完整十要素防呆抽屉 ›
+          📖 展开完整防呆帮助抽屉 ›
         </button>
       </div>
     </FoldBox>

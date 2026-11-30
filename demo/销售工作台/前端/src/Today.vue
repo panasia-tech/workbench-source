@@ -103,8 +103,7 @@
       <h2><i class="dot red"></i>要处理<em>{{ reds.length }}</em><Q k="d-list" /></h2>
       <div v-for="t in redsShown" :key="t.id"><TaskRow :t="t" :locked="locked" @go="run(t)" /><AssignedFlow v-if="t.kind === 'assigned'" :task="t.task" :locked="locked" /></div>
       <p v-if="reds.length > CAP" class="more">还有 {{ reds.length - CAP }} 件红的没列出来（按最急的排）。<a @click="go('gallery/all')">去「库存商品」看全部</a></p>
-      <p v-if="locked" class="empty">练习做完后，你的任务会出现在这里。</p>
-      <p v-else-if="!reds.length && uname === 'newbie'" class="empty">主管还没给你派任务。第一天先去「库存商品」里点几件熟悉一下；遇到没见过的情况，点上面「遇到没见过的情况」。</p>
+      <p v-if="!reds.length && uname === 'newbie'" class="empty">主管还没给你派任务。第一天可以先去「库存商品」或「虚拟/服务快上」直接开卖；遇到没见过的情况，点上面「遇到没见过的情况」。</p>
       <p v-else-if="state.loading && !state.loaded" class="empty">正在读取任务…</p><p v-else-if="!reds.length" class="empty">今天没有红灯。</p>
       </div>
       <div v-show="filter !== 'red'" class="queue-section">
@@ -207,7 +206,7 @@ import { openHelp, toast } from './ui.js'
 const me = computed(() => state.me || { name: '', post: '', dept: '销售部', practice_done: true, supervisor: false })
 const goGallery = () => { location.hash = '#/gallery/all' }
 const sup = computed(() => me.value.supervisor)
-const locked = computed(() => !me.value.practice_done)
+const locked = computed(() => false)
 const comm = computed(() => ({ day_ok: 0, day_pend: 0, mon_ok: 0, mon_pend: 0, ...me.value.commission }))
 const team = computed(() => me.value.team || { target: 120, done: 74 })
 // 能被派活的人：销售 + 仓管（来自员工名单）；读不到名单时用演示的两个人
@@ -244,7 +243,6 @@ async function recollab() { await post('/demo/collab/reset'); state.collab = awa
 
 const go = (h) => { location.hash = '#/' + h }
 function run(t) {
-  if (locked.value) return toast('真实任务先锁着，先去「学」里做完 3 个练习')
   if (t.kind === 'item') {
     if (t.go.item.kind === 'phys' && !t.go.item.locked) {
       if (t.go.jump === 'price') { location.hash = `#/price-cleaning/${encodeURIComponent(t.go.item.id)}`; return }

@@ -130,9 +130,8 @@ export const practiceStatus = computed(() => {
   };
 });
 
-export const newbieLocked = computed(
-  () => store.actorId === 'newbie' && !practiceStatus.value.allPassed,
-);
+// 取消新人3关强制硬锁：保留可选演练入口，不阻塞发消息与挑货锁库
+export const newbieLocked = computed(() => false);
 
 // RBAC 脱敏商品读取：外包角色隐藏采购成本 costPrice 与上游卖家 supplierNick；内部销售/主管可见
 export function getVisibleSku(skuCode) {

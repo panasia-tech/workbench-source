@@ -40,7 +40,7 @@
         <div v-if="view === 'gallery' && shown.length" class="gal">
           <article v-for="e in shown" :key="e.id" class="gc card" :class="e.status" @click="go(e)">
             <div class="gi"><img :src="`/api/demo-img/V-${e.cover}.jpg`" alt="" /><span class="tag gs" :class="ST[e.status].cls">{{ e.status_label }}</span><span class="tag dark gk">{{ e.kind === 'remote' ? '远程操作类' : 'AI 工作流类' }}</span></div>
-            <div class="gb"><h3>{{ e.name }}</h3><p class="path">{{ e.path.slice(1).join(' › ') }}</p>
+            <div class="gb"><h3>{{ e.name }}<Q v-if="String(e.name || '').includes('三角洲')" k="delta-svc" /></h3><p class="path">{{ e.path.slice(1).join(' › ') }}</p>
               <p class="gp"><i>进度</i>{{ e.step }}</p>
               <p v-if="e.outputs" class="gt"><b class="tag" :class="OS[e.outputs.video].cls">教程 {{ OS[e.outputs.video].t }}</b><b class="tag" :class="OS[e.outputs.sop].cls">SOP {{ OS[e.outputs.sop].t }}</b><b class="tag" :class="OS[e.outputs.skill].cls">Skill {{ OS[e.outputs.skill].t }}</b></p>
               <p class="gp"><i>成交</i>{{ e.stats.orders }} 单<template v-if="e.stats.ok != null">，成功率 {{ e.stats.ok }}%</template> · <code>{{ e.id }}</code></p>
@@ -51,7 +51,7 @@
         <div v-else-if="view === 'table' && shown.length" class="card tbl-wrap"><table class="tbl2">
           <thead><tr><th>编号</th><th>服务</th><th>分类</th><th>状态</th><th>版本</th><th>进度</th><th>三个成品</th><th>证据</th><th>成交</th><th>负责人</th><th></th></tr></thead>
           <tbody><tr v-for="e in shown" :key="e.id" :class="e.status">
-            <td><code>{{ e.id }}</code></td><td class="nm"><b>{{ e.name }}</b><small>{{ e.kind === 'remote' ? '远程操作类' : 'AI 工作流类' }}</small></td><td>{{ e.path.slice(1).join(' › ') }}</td>
+            <td><code>{{ e.id }}</code></td><td class="nm"><b>{{ e.name }}<Q v-if="String(e.name || '').includes('三角洲')" k="delta-svc" /></b><small>{{ e.kind === 'remote' ? '远程操作类' : 'AI 工作流类' }}</small></td><td>{{ e.path.slice(1).join(' › ') }}</td>
             <td><span class="tag" :class="ST[e.status].cls">{{ e.status_label }}</span></td><td>{{ e.version || '—' }}</td><td>{{ e.step }}</td>
             <td><template v-if="e.outputs"><b class="tag" :class="OS[e.outputs.video].cls">教程 {{ OS[e.outputs.video].t }}</b> <b class="tag" :class="OS[e.outputs.sop].cls">SOP {{ OS[e.outputs.sop].t }}</b> <b class="tag" :class="OS[e.outputs.skill].cls">Skill {{ OS[e.outputs.skill].t }}</b></template><template v-else>—</template></td>
             <td><template v-if="e.evidence">{{ e.evidence.ok }}/{{ e.evidence.total }}<template v-if="e.evidence.gaps.length">（缺{{ e.evidence.gaps.map((g) => (g === 'terminal' ? '终端命令' : '下载来源')).join('、') }}）</template></template><template v-else>—</template></td>
@@ -59,7 +59,7 @@
             <td class="ac"><button class="btn sm" @click="det = e">详情</button> <button class="btn sm pri" @click="go(e)">打开服务页</button></td></tr></tbody></table></div>
 
         <div v-if="!shown.length" class="empty card"><b>{{ leafName ? '「' + leafName + '」还没有 Skill' : '这一类现在没有' }}</b>
-          <p>立项方式：走「学习到交付」流程——写服务研究卡 → 复现问题 → 找同行 → 学习机上同行实操 → 三个成品 → 干净 Windows 复现 → 入库。<Q k="svc-1" /></p><button v-if="sel && !leafName.includes('AI')" class="btn pri" @click="startNew">在「{{ leafName }}」下立项</button></div>
+          <p>立项方式：直接走 4 步极速闭环——挂单开卖 → 录成 Skill / 查机型表 → 接单远程交付 → 异常转同行或退款。<Q k="svc-1" /></p><button v-if="sel && !leafName.includes('AI')" class="btn pri" @click="startNew">在「{{ leafName }}」下立项</button></div>
         <p class="muted foot">数据是演示数据；真实的 Skill 台账要程序员把服务能力库接进来。</p>
       </section>
     </div>
@@ -95,7 +95,7 @@ async function create() {
 const go = (e) => { location.hash = `#/item/svc/${encodeURIComponent(e.product_id)}` }
 function dlMd() {
   const d = det.value
-  const md = `# ${d.name}\n\n- 编号：${d.id}\n- 版本：${d.version || '—'}\n- 分类：${d.path.join(' › ')}\n- 负责人：${d.owner}\n- 执行方式：${d.exec}\n- 依赖：${d.deps.join('；')}\n\n## 适用\n${d.case}\n\n## 步骤\n${(d.steps || []).join('\n') || '（以服务页的 14 步为准）'}\n\n## 风险\n${d.risk}\n\n## 复现\n${d.repro === 'ok' ? '干净 Windows 独立复现通过' : '还没通过'}\n\n## 版本记录\n${(d.log || []).map((v) => `- ${v.v} ${v.date} ${v.note}`).join('\n')}\n`
+  const md = `# ${d.name}\n\n- 编号：${d.id}\n- 版本：${d.version || '—'}\n- 分类：${d.path.join(' › ')}\n- 负责人：${d.owner}\n- 执行方式：${d.exec}\n- 依赖：${d.deps.join('；')}\n\n## 适用\n${d.case}\n\n## 步骤\n${(d.steps || []).join('\n') || '（以服务页的 4 步极速闭环为准：挂单开卖 → 录成 Skill/查机型表 → 接单远程交付 → 异常转同行或退款）'}\n\n## 风险\n${d.risk}\n\n## 复现\n${d.repro === 'ok' ? '已跑通可用' : '待实单验证'}\n\n## 版本记录\n${(d.log || []).map((v) => `- ${v.v} ${v.date} ${v.note}`).join('\n')}\n`
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' })); a.download = `${d.id}_SOP_${d.version || 'draft'}.md`; a.click()
 }
 function accept() { acc[det.value.id] = { by: localStorage.getItem('erp_user') || 'chenxm', at: new Date().toISOString().slice(5, 10) }; det.value = { ...det.value } }

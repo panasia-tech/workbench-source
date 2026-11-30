@@ -1,17 +1,30 @@
 <template>
-  <div class="page sg">
+  <div class="page sg" @click="toolsOpen = false">
     <header class="head">
-      <div>
+      <div class="head-left">
         <h1>{{ isPhys ? '实物选品 Gallery' : '虚拟选品 Gallery' }}<Q :k="isPhys ? 'sel-phys' : 'sel-virt'" /></h1>
-        <p class="sub">{{ isPhys ? '按品牌与规格视觉下钻选品，支持多视角切换。' : '大类 → 细分 → 子类 → 产品卡逐层视觉选品。' }}</p>
+        <p class="sub">{{ isPhys ? '16:10 实拍图多维度选品：支持按品类、品牌、规格、面板、走量/高端、价格库存即时切换。' : '支持「全部直览 / 细分赛道 / 交付方式 / 价格带 / 上架进度」多视角切换与直接上架。' }}</p>
       </div>
-      <div class="srch">
-        <button class="btn" @click="showRules = !showRules">📊 {{ showRules ? '收起覆盖与规则' : '覆盖与分流规则 ▾' }}</button>
-        <button v-if="isPhys" class="btn" @click="goBaselineHub">⚙ 规格与兜底基准台</button>
-        <button v-if="isPhys" class="btn" @click="exportCsv">导出 CSV</button>
-        <button v-if="!isPhys" class="btn" @click="goVirtIntel">外部情报与同题赛马中心 →</button>
-        <button v-if="!isPhys" class="btn pri" @click="goVirtNew">+ 新增虚拟商品卡</button>
-        <input v-model="q" :placeholder="isPhys ? '搜型号 / 品牌 / OLED / 240Hz（全库）' : '搜产品名 / 品牌'" @input="page = 1" />
+      <div class="srch" @click.stop>
+        <label class="srch-box">
+          <input v-model="q" :placeholder="isPhys ? '搜型号 / 品牌 / OLED / 240Hz...' : '搜虚拟券 / 服务 / 品牌...'" @input="page = 1" />
+        </label>
+        <div class="sg-seg" role="group" aria-label="视图模式">
+          <button v-if="isPhys" :class="{ on: !flatHere }" @click="flatHere = false">分组 Gallery</button>
+          <button v-if="isPhys" :class="{ on: flatHere }" @click="flatHere = true">全库平铺</button>
+          <button v-if="!isPhys" :class="{ on: vPerspective === 'direct' && !flatHere }" @click="setVirtPerspective('direct')">全部直览 ({{ all.length }})</button>
+          <button v-if="!isPhys" :class="{ on: vPerspective !== 'direct' }" @click="setVirtPerspective(vPerspective === 'direct' ? 'by_cat' : vPerspective)">按维度分组</button>
+        </div>
+        <button v-if="!isPhys" class="btn pri sm" @click="goVirtNew">+ 新增商品卡</button>
+        <div class="sg-menu-wrap">
+          <button class="btn sm" @click="toolsOpen = !toolsOpen">⋯ 工具</button>
+          <div v-if="toolsOpen" class="sg-popover">
+            <button @click="showRules = !showRules; toolsOpen = false">{{ showRules ? '收起覆盖与分流规则' : '查看覆盖与分流规则' }}</button>
+            <button v-if="isPhys" @click="goBaselineHub">⚙ 规格与兜底基准台 ›</button>
+            <button v-if="isPhys" @click="exportCsv(); toolsOpen = false">导出当前清单 CSV</button>
+            <button v-if="!isPhys" @click="goVirtIntel">商机快上池 &amp; AI 赛马槽 ›</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -20,13 +33,21 @@
       <div class="gc"><span v-for="g in gapChips" :key="g.t" class="gp" :class="g.cls"><b>{{ g.n }}</b>{{ g.t }}<small>{{ g.who }}</small></span></div>
     </section>
 
-    <!-- 实物选品多视角切换栏（默认：品牌 + 规格） -->
+    <!-- 多视角切换栏（实物 6 维即时生效 / 虚拟 5 维即时生效） -->
     <section v-if="isPhys" class="persp-bar">
-      <span class="p-lbl">视角：</span>
+      <span class="p-lbl">切换视角：</span>
       <button v-for="pv in PERSPECTIVES" :key="pv.k" class="p-btn" :class="{ on: perspective === pv.k }" @click="setPerspective(pv.k)">
         {{ pv.t }}
       </button>
-      <button v-if="path[1] !== '显示器'" class="p-jump" @click="jumpMonitors">直达显示器 7,790+ 款 ›</button>
+      <button v-if="path[0] !== '显示器' && path[1] !== '显示器'" class="p-jump" @click="jumpMonitors">直达显示器 7,790+ 款 ›</button>
+    </section>
+
+    <section v-else class="persp-bar">
+      <span class="p-lbl">切换视角：</span>
+      <button v-for="vp in VIRT_PERSPECTIVES" :key="vp.k" class="p-btn" :class="{ on: vPerspective === vp.k }" @click="setVirtPerspective(vp.k)">
+        {{ vp.t }}
+      </button>
+      <button class="p-jump" @click="goVirtIntel">去看 16:10 同行在售与赛马 ›</button>
     </section>
 
     <!-- 当前品类预留规格坑位提示条（随规则面板按需展开） -->
@@ -44,36 +65,44 @@
     <nav class="crumb">
       <button @click="go([])">全部</button>
       <template v-for="(s, i) in path" :key="i"><span>›</span><button @click="go(path.slice(0, i + 1))">{{ s }}</button></template>
-      <button v-if="isPhys && groups.length && path.length >= 2 && !flatHere" class="btn sm flat-btn" @click="flatHere = true">同屏平铺本层全部型号</button>
-      <button v-else-if="flatHere" class="btn sm flat-btn" @click="flatHere = false">恢复分组卡片视图</button>
+      <button v-if="isPhys && groups.length && !flatHere" class="btn sm flat-btn" @click="flatHere = true">同屏平铺本层全部型号</button>
+      <button v-else-if="isPhys && flatHere" class="btn sm flat-btn" @click="flatHere = false">恢复视觉分组卡片</button>
     </nav>
 
-    <!-- 中间层：大类 / 品类 / 品牌 / 规格档 / 面板 / 分流轨道 -->
-    <div v-if="!searched && !flatHere && groups.length" class="grid g">
+    <!-- 中间层：16:10 实拍图多维度 Gallery 分组卡片墙 -->
+    <div v-if="!searched && !flatHere && groups.length && (isPhys || vPerspective !== 'direct')" class="grid g">
       <article v-for="g in groups" :key="g.key" class="gcard" :class="{ warn: g.key === UN || g.key.includes('拦截') }" @click="go([...path, g.key])">
-        <div class="gbig">{{ g.n.toLocaleString() }}<small>{{ isPhys ? '个型号' : '张产品卡' }}</small></div>
-        <h3>{{ g.key }}</h3>
-        <div class="gst">
-          <template v-if="isPhys">
-            <span class="tag" :class="g.priced ? 'grn' : ''">实爬价 {{ g.priced }}</span>
-            <span v-if="g.fallback" class="tag acc">走量兜底 {{ g.fallback }}</span>
-            <span v-if="g.blocked" class="tag red">防呆拦截 {{ g.blocked }}</span>
-            <span v-if="g.inStock" class="tag grn">在库 {{ g.inStock }}</span>
-            <span v-if="g.noBrand && path.length < 2" class="tag amb">待补品牌 {{ g.noBrand }}</span>
-          </template>
-          <template v-else>
-            <span class="tag">已上架 {{ g.live }}</span>
-            <span class="tag amb">阶段中 {{ g.n - g.live - g.clue }}</span>
-            <span v-if="g.clue" class="tag">线索 / 缺口 {{ g.clue }}</span>
-          </template>
+        <div class="gc-cover">
+          <img :src="g.cover" :alt="g.key" @error="onGroupImgErr($event)" />
+          <div class="gc-scrim"></div>
+          <span class="gc-cnt">{{ g.n.toLocaleString() }} {{ isPhys ? '款' : '张' }}</span>
+          <span v-if="isPhys && g.blocked" class="gc-warn-pill">🚨 拦假价 {{ g.blocked }}</span>
+          <span v-else-if="isPhys && g.inStock" class="gc-ok-pill">在库 {{ g.inStock }}</span>
+          <span v-else-if="!isPhys && g.live" class="gc-ok-pill">在售 {{ g.live }}</span>
         </div>
-        <p class="sub2">{{ g.sub }}</p>
+        <div class="gc-body">
+          <h3 :title="g.key">{{ g.key }}</h3>
+          <p class="sub2">{{ g.sub || (isPhys ? '点击下钻查看具体型号与行情' : '点击下钻查看产品卡') }}</p>
+          <div class="gst">
+            <template v-if="isPhys">
+              <span class="tag" :class="g.priced ? 'grn' : ''">实爬价 {{ g.priced }}</span>
+              <span v-if="g.fallback" class="tag acc">兜底 {{ g.fallback }}</span>
+              <span v-if="g.noBrand && path.length < 1" class="tag amb">待补品牌 {{ g.noBrand }}</span>
+            </template>
+            <template v-else>
+              <span class="tag grn">已上架 {{ g.live }}</span>
+              <span v-if="g.n - g.live - g.clue > 0" class="tag amb">筹备中 {{ g.n - g.live - g.clue }}</span>
+              <span v-if="g.clue" class="tag">线索 {{ g.clue }}</span>
+            </template>
+            <span class="gc-go">进分组 ›</span>
+          </div>
+        </div>
       </article>
     </div>
 
-    <!-- 最后一层：型号 / SKU 卡片 -->
-    <template v-if="searched || flatHere || leafModels.length">
-      <div v-if="isPhys && (path[1] === '显示器' || searched)" class="facets">
+    <!-- 最后一层 & 虚拟直览 Gallery：型号 / SKU / 虚拟卡 16:10 卡片 -->
+    <template v-if="searched || flatHere || leafModels.length || (!isPhys && vPerspective === 'direct')">
+      <div v-if="isPhys && (path[0] === '显示器' || path[1] === '显示器' || searched || flatHere)" class="facets">
         <span class="lb">快筛：</span>
         <button v-for="f in SIZES" :key="f" :class="{ on: fs === f }" @click="fs = fs === f ? '' : f; page = 1">{{ f }}英寸</button>
         <button v-for="f in RES" :key="f" :class="{ on: fr === f }" @click="fr = fr === f ? '' : f; page = 1">{{ f }}</button>
@@ -83,24 +112,28 @@
         <button :class="{ on: ftrack === 'zowie' }" @click="ftrack = ftrack === 'zowie' ? '' : 'zowie'; page = 1">只看卓威ZOWIE</button>
         <button :class="{ on: onlyGap }" @click="onlyGap = !onlyGap; page = 1">只看无实爬(看兜底)</button>
       </div>
-      <div v-if="!isPhys" class="facets"><span class="lb">口径：</span><button v-for="f in VFILTERS" :key="f.k" :class="{ on: vf === f.k }" @click="vf = vf === f.k ? '' : f.k">{{ f.t }}</button></div>
+      <div v-if="!isPhys" class="facets">
+        <span class="lb">赛道：</span>
+        <button v-for="vt in VIRT_TRACKS" :key="vt.k" :class="{ on: vTrack === vt.k }" @click="vTrack = vTrack === vt.k ? 'all' : vt.k; page = 1">{{ vt.t }}</button>
+        <span class="lb" style="margin-left:8px">交付：</span>
+        <button v-for="f in VFILTERS" :key="f.k" :class="{ on: vf === f.k }" @click="vf = vf === f.k ? '' : f.k; page = 1">{{ f.t }}</button>
+      </div>
       <p class="muted cnt">共 {{ models.length.toLocaleString() }} {{ isPhys ? '个型号' : '张产品卡' }}<template v-if="models.length > shown.length">，先显示 {{ shown.length }}</template></p>
       <div class="grid m">
         <article v-for="m in shown" :key="m.key" class="mcard" :class="{ 'warn-card': m.mev?.priceState === '异常低价拦截' }" @click="open(m)">
           <div class="mimg" :class="{ ph: !m.img, lg: m.logo && m.img }">
-            <img v-if="m.img" :src="m.img" alt="" />
+            <img v-if="m.img" :src="m.img" alt="" @error="onModelImgErr($event, m)" />
             <template v-else><b>{{ m.brand || '品牌待补' }}</b><span>{{ m.model }}</span></template>
             <i v-if="isPhys && m.inStock" class="tag grn ib">在库 {{ m.inStock }}</i>
             <i v-else-if="isPhys && m.mev?.priceState === '异常低价拦截'" class="tag red ib">🚨 假价已拦</i>
-            <i v-if="!isPhys && m.kind !== 'game' && m.kind !== 'gap'" class="tag ib" :class="m.live ? 'grn' : 'amb'">{{ m.live ? '已上架' : '第 ' + m.step + '/8 步' }}</i>
-            <i v-if="m.kind === 'game'" class="tag ib" :class="m.pid ? 'grn' : 'amb'">{{ m.pid ? '已有服务' : '线索' }}</i>
+            <i v-if="!isPhys && m.kind !== 'game' && m.kind !== 'gap'" class="tag ib" :class="m.live ? 'grn' : 'amb'">{{ m.live ? '在售' : '待上架' }}</i>
+            <i v-if="m.kind === 'game'" class="tag ib" :class="m.pid ? 'grn' : 'amb'">{{ m.pid ? '在售' : '线索' }}</i>
             <i v-if="m.kind === 'gap'" class="tag ib red">缺口</i>
           </div>
           <div class="mbody">
             <h3>{{ m.brand && !m.name.startsWith(m.brand) ? `${m.brand} ${m.name}` : m.name }}</h3>
             <div v-if="isPhys" class="mst">
               <span v-if="m.spec" class="tag">{{ m.spec.size }}″ · {{ m.spec.res }} · {{ m.spec.hz }}Hz · {{ m.spec.panel }}</span>
-              <!-- 价格与兜底状态签 -->
               <span v-if="m.mev?.priceState === '异常低价拦截'" class="tag red">
                 错爬¥{{ m.price }}已拦 → 兜底¥{{ m.mev.fallbackPrice }}
               </span>
@@ -121,7 +154,12 @@
               <span v-if="m.spu" class="tag acc">有 SPU</span>
             </div>
             <div v-else-if="m.kind === 'game' || m.kind === 'gap'" class="mst"><span class="tag" :class="m.kind === 'gap' ? 'red' : m.pid ? 'grn' : 'amb'">{{ m.note }}</span></div>
-            <div v-else class="mst"><span class="tag">¥{{ m.price }}</span><span class="tag" :class="m.lt === 'follow' ? 'acc' : 'amb'">{{ m.lt === 'follow' ? '跟卖型' : m.lt === 'route' ? '路测型' : '试经营' }}</span><span class="tag">榜单信号：未采集</span></div>
+            <div v-else class="mst">
+              <span class="tag grn" v-if="m.price">¥{{ m.price }}</span>
+              <span class="tag" v-else>待定价</span>
+              <span class="tag" :class="m.lt === 'follow' ? 'acc' : 'amb'">{{ m.lt === 'follow' ? '抄同行' : '自建品' }}</span>
+              <span class="tag">{{ virtTrackOf(m) }}</span>
+            </div>
           </div>
         </article>
       </div>
@@ -214,17 +252,37 @@ const isPhys = computed(() => props.kind === 'phys')
 const UN = UNCLS, PAGE = 48
 const q = ref(''), page = ref(1), sel = ref(null), fs = ref(''), fr = ref(''), fhz = ref(''), ftrack = ref(''), onlyGap = ref(false), state2 = ref('未选'), to = ref('chenxm')
 const vf = ref('')
+const vTrack = ref('all')
 const flatHere = ref(false)
 const showRules = ref(false)
+const toolsOpen = ref(false)
 
-// 多视角切换（A6：默认按「品牌 + 规格」）
-const perspective = ref('brand_spec')
+// 实物多视角切换：6 个视角在根层即刻重排全库，避免「就几张笼统的卡片」
+const perspective = ref('by_cat')
 const PERSPECTIVES = [
-  { k: 'brand_spec', t: '按品牌 + 规格（默认）' },
-  { k: 'track_split', t: '按走量/高端分流（95% vs 5% vs 卓威）' },
-  { k: 'spec_bucket', t: '按规格档位（1K180 · 2K240 · 4K…）' },
+  { k: 'by_cat', t: '按品类目录（默认）' },
+  { k: 'by_brand', t: '按品牌墙' },
+  { k: 'spec_bucket', t: '按规格档位（1K · 2K240 · 4K…）' },
   { k: 'panel_type', t: '按面板类型（IPS · OLED · MiniLED · TN）' },
-  { k: 'price_state', t: '按价格状态（实爬 · 防呆拦截 · 同档兜底）' }
+  { k: 'track_split', t: '按走量 / 高端分流（95% vs 5% vs 卓威）' },
+  { k: 'price_state', t: '按价格与库存（现货 · 拦截 · 兜底）' }
+]
+
+// 虚拟选品多视角切换：默认全品直览 Gallery，可按赛道 / 交付方式 / 价格带 / 上架进度切换
+const vPerspective = ref('direct')
+const VIRT_PERSPECTIVES = [
+  { k: 'direct', t: '全部产品直览 Gallery（默认）' },
+  { k: 'by_cat', t: '按细分赛道' },
+  { k: 'by_delivery', t: '按交付方式（卡密 / 代充 / 远程 / AI赛马）' },
+  { k: 'by_price', t: '按价格带（≤¥50 / ¥51~150 / >¥150）' },
+  { k: 'by_status', t: '按上架进度' }
+]
+const VIRT_TRACKS = [
+  { k: 'all', t: '全部赛道' },
+  { k: '餐饮与地方票券', t: '餐饮与地方票券' },
+  { k: '景区与数字会员', t: '景区与数字会员' },
+  { k: 'AI 操作服务', t: 'AI 操作服务' },
+  { k: '设备与游戏排障', t: '设备与游戏排障' }
 ]
 
 const VFILTERS = [{ k: 'card', t: '卡密' }, { k: 'topup', t: '代充' }, { k: 'manual', t: '人工' }, { k: 'selfserve', t: '自助' }]
@@ -252,12 +310,19 @@ function setPerspective(k) {
   perspective.value = k
   page.value = 1
   flatHere.value = false
-  // 若当前已深入到第3层以下，回到品类层（如 3C数码/显示器）以便立刻看到新视角分组
-  if (path.value.length > 2) go(path.value.slice(0, 2))
+  go([])
+}
+
+function setVirtPerspective(k) {
+  vPerspective.value = k
+  page.value = 1
+  flatHere.value = false
+  go([])
 }
 
 function jumpMonitors() {
-  go(['3C数码', '显示器'])
+  perspective.value = 'by_cat'
+  go(['显示器'])
 }
 
 const curCatSlot = computed(() => {
@@ -369,20 +434,115 @@ async function loadVirt() {
 }
 
 onMounted(async () => { try { if (!state.items.length) await import('./store.js').then((m) => m.loadAll()); await (isPhys.value ? loadPhys() : loadVirt()) } catch (e) { toast('读不到：' + e.message) } finally { loading.value = false } })
-watch(() => props.kind, async () => { loading.value = true; all.value = []; path.value = parsePath(); await (isPhys.value ? loadPhys() : loadVirt()); loading.value = false })
+watch(() => props.kind, async () => { loading.value = true; all.value = []; path.value = parsePath(); q.value = ''; vTrack.value = 'all'; vf.value = ''; flatHere.value = false; toolsOpen.value = false; await (isPhys.value ? loadPhys() : loadVirt()); loading.value = false })
 
-// 多视角动态层级树！简单标品（扫地机器人/净化器等）始终保持干净的「大类 → 品类 → 品牌」，显示器支持 5 大专业视角！
+function groupCover(key, sampleImg = '') {
+  const k = String(key || '')
+  if (k.includes('显示器') || k.includes('卓威') || k.includes('ZOWIE')) return '/img/cat-100/monitor_esports.jpg'
+  if (k.includes('OLED')) return '/img/cat-100/smart_tv_oled.jpg'
+  if (k.includes('MiniLED') || k.includes('VA')) return '/img/cat-100/lcd_oled_panel.jpg'
+  if (k.includes('IPS') || k.includes('TN') || k.includes('2K') || k.includes('4K') || k.includes('1K') || k.includes('300') || k.includes('带鱼')) return '/img/cat-100/monitor_esports.jpg'
+  if (k.includes('电脑硬件')) return '/img/cat-100/gpu_desktop.jpg'
+  if (k.includes('键盘外设')) return '/img/cat-100/hall_mech_keyboard.jpg'
+  if (k.includes('手机')) return '/img/cat-100/android_flagship_phone.jpg'
+  if (k.includes('智能穿戴') || k.includes('佳明')) return '/img/cat-100/garmin_multisport.jpg'
+  if (k.includes('苹果配件') || k.includes('苹果')) return '/img/cat-100/apple_iphone_ipad.jpg'
+  if (k.includes('数码影像') || k.includes('索尼')) return '/img/cat-100/mirrorless_body.jpg'
+  if (k.includes('音响') || k.includes('SONOS') || k.includes('哈曼')) return '/img/cat-100/studio_monitors_mic.jpg'
+  if (k.includes('空气净化器')) return '/img/cat-100/air_purifier_humidifier.jpg'
+  if (k.includes('吹风机') || k.includes('戴森')) return '/img/cat-100/hair_dryer_styling.jpg'
+  if (k.includes('脱毛仪')) return '/img/cat-100/beauty_oral_care.jpg'
+  if (k.includes('扫地机器人')) return '/img/cat-100/robot_vacuum.jpg'
+  if (k.includes('在库')) return '/img/cat-100/apple_macbook.jpg'
+  if (k.includes('拦截')) return '/img/cat-100/precision_test_gear.jpg'
+  if (k.includes('高端')) return '/img/cat-100/server_workstation.jpg'
+  if (k.includes('走量') || k.includes('兜底')) return '/img/cat-100/bestseller_radar_hot.jpg'
+  if (k.includes('餐饮') || k.includes('快餐') || k.includes('3步直发')) return '/img/cat-100/fastfood_drink_voucher.jpg'
+  if (k.includes('景区') || k.includes('门票')) return '/img/cat-100/movie_live_ticket.jpg'
+  if (k.includes('会员') || k.includes('代充') || k.includes('GPT')) return '/img/cat-100/cloud_ai_account.jpg'
+  if (k.includes('AI 操作') || k.includes('赛马') || k.includes('CAD')) return '/img/cat-100/cad_engineering_race.jpg'
+  if (k.includes('游戏') || k.includes('排障') || k.includes('刷机') || k.includes('远程')) return '/img/cat-100/game_vm_fix.jpg'
+  if (k.includes('高客单') || k.includes('大于')) return '/img/cat-100/ai_ecom_photo_race.jpg'
+  if (k.includes('已在售')) return '/img/cat-100/bestseller_radar_hot.jpg'
+  return sampleImg || '/img/cat-100/bestseller_radar_hot.jpg'
+}
+
+function virtTrackOf(m) {
+  const raw = [...(m.path || []), m.name || ''].join(' ')
+  if (/餐饮|麦当劳|肯德基|必胜客|达美乐|华莱士|日料|地方活动/.test(raw)) return '餐饮与地方票券'
+  if (/门票|会员|GPT|ChatGPT|数字权益/.test(raw)) return '景区与数字会员'
+  if (/CAD|精修|PPT|小红书|短视频|AI 操作/.test(raw)) return 'AI 操作服务'
+  return '设备与游戏排障'
+}
+
+function virtDeliveryGroup(m) {
+  if (m.kind === 'game' || m.kind === 'gap' || /刷机|三角洲/.test(m.name || '')) return '远程 Skill 技术服务'
+  if (/CAD|精修|PPT|小红书|短视频/.test(m.name || '')) return 'AI 工作流赛马服务'
+  if (m.delivery === 'topup' || m.lt === 'topup' || /代充|月卡/.test(m.name || '')) return '代充与直充'
+  return '3步直发电子券 / 门票'
+}
+
+function virtPriceBand(m) {
+  const p = Number(m.price || 0)
+  if (!p) return '待定价线索 / 游戏榜'
+  if (p <= 50) return '引流走量 (≤¥50)'
+  if (p <= 150) return '主力利润 (¥51~¥150)'
+  return '高客单服务 (>¥150)'
+}
+
+function virtStatusGroup(m) {
+  if (m.kind === 'gap') return '线索 / 缺口待建卡'
+  if (m.live || (m.kind === 'game' && m.pid)) return '已在售'
+  return '筹备中待上架'
+}
+
+function onGroupImgErr(ev) {
+  const el = ev?.target
+  if (el && !el.dataset.fb) {
+    el.dataset.fb = '1'
+    el.src = '/img/cat-100/bestseller_radar_hot.jpg'
+  }
+}
+
+function onModelImgErr(ev, m) {
+  const el = ev?.target
+  if (!el || el.dataset.fb) return
+  el.dataset.fb = '1'
+  if (isPhys.value) {
+    el.src = groupCover(m.cat || '显示器')
+  } else {
+    el.src = groupCover(virtTrackOf(m))
+  }
+}
+
+// 多视角动态层级树！6 大实物视角与 5 大虚拟视角全部在根层直接生效！
 function levels(m) {
-  if (!isPhys.value) return m.path || []
-  if (m.cat !== '显示器') return [m.big, m.cat, m.brand || '品牌待补']
+  if (!isPhys.value) {
+    if (vPerspective.value === 'by_cat') return [virtTrackOf(m)]
+    if (vPerspective.value === 'by_delivery') return [virtDeliveryGroup(m)]
+    if (vPerspective.value === 'by_price') return [virtPriceBand(m)]
+    if (vPerspective.value === 'by_status') return [virtStatusGroup(m)]
+    return []
+  }
   const br = m.brand || '品牌待补'
   const mv = m.mev || {}
-  if (perspective.value === 'track_split') return [m.big, m.cat, mv.trackShort || '规格待补', br]
-  if (perspective.value === 'spec_bucket') return [m.big, m.cat, mv.specBucketLabel || '规格待补', br]
-  if (perspective.value === 'panel_type') return [m.big, m.cat, mv.panelGroup || '未知面板', br]
-  if (perspective.value === 'price_state') return [m.big, m.cat, mv.priceState || '无行情']
-  // 默认视角：品牌 + 规格（大类 → 显示器 → 品牌 → 规格档）
-  return [m.big, m.cat, br, mv.specBucketLabel || '常规规格']
+  if (perspective.value === 'by_brand') return [br, m.cat]
+  if (perspective.value === 'spec_bucket') {
+    return [m.cat === '显示器' ? (mv.specBucketLabel || '常规规格') : `非显示器标品（${m.cat}）`, br]
+  }
+  if (perspective.value === 'panel_type') {
+    return [m.cat === '显示器' ? (mv.panelGroup || '未知面板') : `非显示器标品（${m.cat}）`, br]
+  }
+  if (perspective.value === 'track_split') {
+    return [m.cat === '显示器' ? (mv.trackShort || '规格待补') : `非显示器标品（${m.cat}）`, br]
+  }
+  if (perspective.value === 'price_state') {
+    const ps = m.inStock ? '在库现货' : (mv.priceState || (m.price ? '实爬真价已核' : '无行情待实爬'))
+    return [ps, m.cat]
+  }
+  // 默认：按品类目录（立即展开所有 12+ 具体实物大类，不笼统隐藏在 3 个盒子后面）
+  if (m.cat === '显示器') return [m.cat, br, mv.specBucketLabel || '常规规格']
+  return [m.cat, br]
 }
 
 const inPath = (m) => path.value.every((s, i) => levels(m)[i] === s)
@@ -397,9 +557,10 @@ const groups = computed(() => {
   for (const m of all.value) {
     if (!inPath(m)) continue
     const k = levels(m)[d]; if (k == null) continue
-    if (!map.has(k)) map.set(k, { key: k, n: 0, priced: 0, fallback: 0, blocked: 0, inStock: 0, noBrand: 0, live: 0, clue: 0, sub: new Set() })
+    if (!map.has(k)) map.set(k, { key: k, n: 0, priced: 0, fallback: 0, blocked: 0, inStock: 0, noBrand: 0, live: 0, clue: 0, sampleImg: '', sub: new Set() })
     const g = map.get(k)
     g.n++
+    if (!g.sampleImg && m.img) g.sampleImg = m.img
     if (m.mev?.priceState === '异常低价拦截') g.blocked++
     else if (m.price) g.priced++
     else if (m.mev?.fallbackPrice) g.fallback++
@@ -409,11 +570,21 @@ const groups = computed(() => {
     if ((m.kind === 'game' && !m.pid) || m.kind === 'gap') g.clue++
     const nx = levels(m)[d + 1]; if (nx != null && g.sub.size < 4) g.sub.add(nx)
   }
-  const order = isPhys.value && d === 0 ? TAX.map((t) => t.big).concat(UN) : null
-  return [...map.values()].map((g) => ({ ...g, sub: g.sub.size ? [...g.sub].join('、') + (g.n > 4 ? ' …' : '') : '' })).sort((a, b) => {
-    if (order) return order.indexOf(a.key) - order.indexOf(b.key)
-    if (a.key === '品牌待补') return 1
-    if (b.key === '品牌待补') return -1
+  const catOrder = isPhys.value && d === 0 && perspective.value === 'by_cat'
+    ? TAX.flatMap((t) => t.cats).concat(UN)
+    : null
+  return [...map.values()].map((g) => ({
+    ...g,
+    cover: groupCover(g.key, g.sampleImg),
+    sub: g.sub.size ? [...g.sub].join('、') + (g.n > 4 ? ' …' : '') : ''
+  })).sort((a, b) => {
+    if (catOrder) {
+      const ia = catOrder.indexOf(a.key)
+      const ib = catOrder.indexOf(b.key)
+      if (ia !== -1 && ib !== -1) return ia - ib
+    }
+    if (a.key === '品牌待补' || a.key === UN) return 1
+    if (b.key === '品牌待补' || b.key === UN) return -1
     return b.n - a.n
   })
 })
@@ -435,6 +606,7 @@ const models = computed(() => {
   }
   if (ftrack.value) l = l.filter((m) => m.mev?.track === ftrack.value)
   if (onlyGap.value) l = l.filter((m) => !m.price)
+  if (!isPhys.value && vTrack.value !== 'all') l = l.filter((m) => virtTrackOf(m) === vTrack.value)
   if (!isPhys.value && vf.value) l = l.filter((m) => String(m.delivery || m.lt || '').toLowerCase().includes(vf.value))
   return l.slice().sort((a, b) => ((b.inStock || 0) - (a.inStock || 0)) || ((b.mev?.priceState === '异常低价拦截') - (a.mev?.priceState === '异常低价拦截')) || (!!b.price - !!a.price) || (a.name < b.name ? -1 : 1))
 })
@@ -474,7 +646,7 @@ const open = (m) => { if (isPhys.value) { sel.value = m; state2.value = selectio
 function setStage(s) { state2.value = s; const r = selectionOf(sel.value.key); r.stage = s; r.at = new Date().toISOString().slice(5, 10); toast('选品状态已存：' + s) }
 function saveMeta() { Object.assign(selectionOf(sel.value.key), { series: selMeta.series, config: selMeta.config, region: selMeta.region, ean: selMeta.ean }); toast('身份补充已存（演示）') }
 function joinTheme() { if (!curTheme.value) return; const r = selectionOf(sel.value.key); r.theme = curTheme.value.week; selMeta.theme = curTheme.value.week; toast('已加入本周主题：' + curTheme.value.theme) }
-function saveMining() { if (!mineForm.by.trim()) return toast('先写派给谁采购'); finalDb.mining[sel.value.key] = { ...mineForm, at: new Date().toISOString().slice(5, 10) }; toast('开采决定已存（等 OA 批）') }
+function saveMining() { if (!mineForm.by.trim()) return toast('先写派给谁采购'); finalDb.mining[sel.value.key] = { ...mineForm, at: new Date().toISOString().slice(5, 10) }; toast('开采决定已存，可直接推进采购') }
 function exportCsv() {
   const head = '型号,品牌,大类,品类,规格,分流轨道,闲鱼实爬价,同档兜底价,手册收货底价,在库,选品状态\n'
   const body = models.value.map((m) => [m.name, m.brand, m.big, m.cat, m.specText, m.mev?.trackShort || '', m.price || '', m.mev?.fallbackPrice || '', m.mev?.buyBaseline || '', m.inStock || 0, selectionOf(m.key).stage || '未选'].map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -501,13 +673,25 @@ function goVirtIntel() { location.hash = '#/virt-intel' }
 </script>
 
 <style scoped>
-.sg { padding: 12px 28px 56px; max-width: 1640px; } .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; } .sg h1 { font-size: 26px; margin: 0 0 2px; letter-spacing: -.02em; } .eyebrow { margin: 0; font-size: 13px; font-weight: 700; color: var(--acc); } .sub { margin: 0; color: var(--mute); max-width: 820px; line-height: 1.45; font-size: 13px; }
+.sg { padding: 14px 28px 56px; max-width: 1640px; width: 100%; min-width: 0; box-sizing: border-box; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.head-left { min-width: 0; }
+.sg h1 { font-size: 26px; margin: 0 0 2px; letter-spacing: -.02em; }
+.eyebrow { margin: 0; font-size: 13px; font-weight: 700; color: var(--acc); }
+.sub { margin: 0; color: var(--mute); max-width: 760px; line-height: 1.45; font-size: 13px; }
 .srch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.srch input { width: 240px; height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--panel); color: var(--ink); font: inherit; }
+.srch-box input { width: 220px; height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; }
+.sg-seg { display: inline-flex; background: var(--soft); padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
+.sg-seg button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; font-weight: 700; color: var(--ink2); background: transparent; white-space: nowrap; }
+.sg-seg button.on { background: var(--panel); color: var(--ink); box-shadow: var(--sh); }
+.sg-menu-wrap { position: relative; }
+.sg-popover { position: absolute; right: 0; top: 38px; width: 205px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-up); padding: 6px; display: grid; gap: 2px; z-index: 40; }
+.sg-popover button { text-align: left; padding: 8px 10px; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; }
+.sg-popover button:hover { background: var(--soft); }
 .gaps { margin: 10px 0 6px; padding: 12px 16px; border-radius: 16px; background: var(--soft); } .gaps.hot { background: var(--amb-soft); } .gh { display: flex; gap: 10px; align-items: baseline; font-size: 14px; flex-wrap: wrap; } .gc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .gp { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 12px; background: var(--panel); font-size: 13px; } .gp b { font-size: 18px; } .gp small { color: var(--mute); font-size: 11.5px; } .gp.red b { color: var(--red); } .gp.grn b { color: var(--grn); } .gp.amb b { color: var(--amb); } .gp.acc b { color: var(--acc); }
 
-.persp-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--sh); margin: 6px 0; }
+.persp-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--sh); margin: 8px 0; }
 .p-lbl { font-size: 12.5px; font-weight: 700; color: var(--mute); margin-right: 4px; }
 .p-btn { height: 30px; padding: 0 11px; border-radius: 9px; background: var(--soft); font-size: 12.5px; font-weight: 700; color: var(--ink2); }
 .p-btn.on { background: var(--acc); color: #fff; }
@@ -517,11 +701,25 @@ function goVirtIntel() { location.hash = '#/virt-intel' }
 .cat-slot-banner.simple { background: var(--soft); }
 .cat-slot-banner div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.crumb { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; font-size: 14px; } .crumb button { font-weight: 700; color: var(--acc); padding: 3px 8px; border-radius: 8px; } .crumb button:hover { background: var(--acc-soft); } .crumb span { color: var(--mute); } .dict { margin-left: auto; } .flat-btn { margin-left: 8px; color: var(--ink) !important; }
-.grid.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; } .gcard { background: var(--panel); border-radius: 22px; padding: 22px 22px 18px; cursor: pointer; box-shadow: var(--sh); transition: transform .12s; border-top: 6px solid var(--acc); } .gcard:hover { transform: translateY(-3px); } .gcard.warn { border-top-color: var(--red); }
-.gbig { font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1; } .gbig small { font-size: 14px; font-weight: 600; color: var(--mute); margin-left: 8px; letter-spacing: 0; } .gcard h3 { margin: 10px 0 8px; font-size: 20px; } .gst { display: flex; gap: 6px; flex-wrap: wrap; } .sub2 { margin: 10px 0 0; font-size: 13px; color: var(--mute); }
+.crumb { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; font-size: 14px; } .crumb button { font-weight: 700; color: var(--acc); padding: 3px 8px; border-radius: 8px; } .crumb button:hover { background: var(--acc-soft); } .crumb span { color: var(--mute); } .dict { margin-left: auto; } .flat-btn { margin-left: 8px; color: var(--ink) !important; }
+.grid.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; min-width: 0; width: 100%; }
+.gcard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; cursor: pointer; box-shadow: var(--sh); transition: transform .14s ease, border-color .14s ease; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.gcard:hover { transform: translateY(-2px); border-color: var(--acc); }
+.gcard.warn { border-color: var(--red); }
+.gc-cover { position: relative; aspect-ratio: 16 / 10; background: #141926; overflow: hidden; }
+.gc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+.gcard:hover .gc-cover img { transform: scale(1.03); }
+.gc-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,24,.18) 0%, rgba(10,14,24,0) 45%, rgba(10,14,24,.72) 100%); pointer-events: none; }
+.gc-cnt { position: absolute; top: 9px; left: 9px; padding: 3px 10px; border-radius: 999px; background: rgba(15, 20, 32, .76); backdrop-filter: blur(6px); color: #f8fafc; font-size: 12px; font-weight: 800; border: 1px solid rgba(255,255,255,.15); }
+.gc-ok-pill { position: absolute; top: 9px; right: 9px; padding: 3px 9px; border-radius: 999px; background: rgba(22, 163, 74, .88); color: #fff; font-size: 11px; font-weight: 700; }
+.gc-warn-pill { position: absolute; top: 9px; right: 9px; padding: 3px 9px; border-radius: 999px; background: rgba(220, 38, 38, .92); color: #fff; font-size: 11px; font-weight: 700; }
+.gc-body { padding: 12px 14px 13px; display: grid; gap: 6px; align-content: space-between; min-width: 0; }
+.gc-body h3 { margin: 0; font-size: 16px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub2 { margin: 0; font-size: 12.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gst { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; padding-top: 6px; border-top: 1px dashed var(--line); }
+.gc-go { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--acc); white-space: nowrap; }
 .facets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; } .facets .lb { color: var(--mute); font-size: 13px; } .facets button { height: 30px; padding: 0 12px; border-radius: 999px; background: var(--soft); font-weight: 600; font-size: 13px; color: var(--ink2); } .facets button.on { background: var(--acc); color: #fff; }
-.cnt { margin: 0 0 10px; font-size: 13.5px; } .grid.m { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; } .mcard { background: var(--panel); border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: var(--sh); transition: transform .12s; } .mcard:hover { transform: translateY(-3px); }
+.cnt { margin: 0 0 10px; font-size: 13.5px; } .grid.m { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 16px; min-width: 0; width: 100%; } .mcard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; cursor: pointer; box-shadow: var(--sh); transition: transform .14s ease, border-color .14s ease; } .mcard:hover { transform: translateY(-2px); border-color: var(--acc); }
 .mcard.warn-card { outline: 2px solid var(--red); }
 .mimg { position: relative; aspect-ratio: 4 / 3; background: var(--soft); } .mimg img { width: 100%; height: 100%; object-fit: cover; display: block; } .mimg.ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(135deg, var(--soft), var(--acc-soft)); text-align: center; padding: 10px; } .mimg.ph b { font-size: 13px; color: var(--mute); } .mimg.ph span { font-size: 22px; font-weight: 800; letter-spacing: -.02em; word-break: break-all; } .ib { position: absolute; right: 10px; top: 10px; } .mimg.lg { background: linear-gradient(135deg, #f3f4f8, #dfe3ee); display: flex; align-items: center; justify-content: center; } .mimg.lg img { width: 38%; height: auto; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .2)); }
 .mbody { padding: 12px 14px 14px; } .mbody h3 { margin: 0 0 8px; font-size: 15.5px; line-height: 1.35; } .mst { display: flex; gap: 5px; flex-wrap: wrap; } .more { text-align: center; margin: 20px 0; } .pad { padding: 20px; }

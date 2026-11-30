@@ -765,8 +765,8 @@ def _seed_cleaning_case(
     }
     if not crawlless:
         _machine_screen(case)
-        if sku_code in ("990001540233-A", "990001540203"):
-            avg_p = 990 if sku_code == "990001540233-A" else (case["stats"].get("recommendedPrice") or 425)
+        if sku_code in ("513211540233-A", "513211540203"):
+            avg_p = 990 if sku_code == "513211540233-A" else (case["stats"].get("recommendedPrice") or 425)
             ver = {
                 "version": 1,
                 "price": avg_p,
@@ -1148,6 +1148,8 @@ def _serialize_image_library(sku_code: str) -> dict[str, Any]:
             "brand": lib_state["brand"],
             "model": lib_state["model"],
             "name": lib_state["name"],
+            "spec": getattr(sk, "spec", None) or "",
+            "conditionGrade": getattr(sk, "condition_grade", None) or "A",
             "spuCode": lib_state["spuCode"],
             "imageLane": lib_state.get("imageLane", "good"),
             "formalPoolCount": lib_state.get("formalPoolCount", 36),
@@ -1543,6 +1545,9 @@ def publish_from_library(code: str, body: dict, u=Depends(get_current_user)):
     case = _get_or_init_case(code)
     entries = body.get("shops") or []
     override_reason = str(body.get("overrideReason") or "").strip()
+    listing_title = str(body.get("title") or "").strip()
+    listing_desc = str(body.get("description") or "").strip()
+    shop_descs = body.get("shopDescriptions") if isinstance(body.get("shopDescriptions"), dict) else {}
     if not entries:
         raise HTTPException(400, "请至少勾选一个要上架的店铺")
 
@@ -1700,14 +1705,18 @@ def publish_from_library(code: str, body: dict, u=Depends(get_current_user)):
             model=sk.model,
             product_name=sk.product_name,
             cost_price=float(sk.cost_price or 0),
+            listing_title=listing_title,
+            listing_desc=listing_desc,
+            shop_descs=shop_descs,
         )
+        gc_validated = [(SimpleNamespace(id=sh.id, label=sh.label), price, clean_imgs) for (sh, price, clean_imgs) in validated]
     finally:
         db.close()
 
     gc_jobs = []
     try:
         import gc_stub
-        gc_jobs = gc_stub.enqueue_publish_from_wash(code, sk_snap, validated, getattr(u, "name", u.username))
+        gc_jobs = gc_stub.enqueue_publish_from_wash(code, sk_snap, gc_validated, getattr(u, "name", u.username))
     except Exception:
         gc_jobs = []
 
@@ -1743,6 +1752,8 @@ def publish_from_library(code: str, body: dict, u=Depends(get_current_user)):
     return {
         "ok": True,
         "published": published_labels,
+        "publishedTitle": listing_title,
+        "publishedDescription": listing_desc,
         "gcJobs": gc_jobs,
         "undo_sec": wb.RULES["publish"]["undo_sec"],
         "msg": f"已完成清洗并排入 AdsPower 群控上架：{len(published_labels)} 个店铺（{'、'.join(published_labels)}）{gc_note}",
@@ -1883,9 +1894,9 @@ def reset_state():
             all_skus = db.query(Sku).order_by(Sku.sku_code).all()
             # 预热核心样板 + 代表性历史库存（其余 200+ 件支持按需毫秒级懒加载，兼顾秒级启动与5大队列丰富样本）
             showcase_codes = {
-                "990001540233-A", "990001540233-B", "990001540215", "990001540009",
-                "990001540213", "990001540203", "DEMO-PUR-LITE-01", "990001549229",
-                "990001540026", "990001540232",
+                "513211540233-A", "513211540233-B", "513211540215", "513211540009",
+                "513211540213", "513211540203", "BQAFLF1XF01011", "513211549229",
+                "513211540026", "513211540232",
             }
             for idx, sk in enumerate(all_skus):
                 if sk.sku_code not in showcase_codes and idx >= 38:
@@ -1905,13 +1916,13 @@ def reset_state():
                     crawlless=crawlless,
                 )
                 # 演示滑块风控队列与低于成本队列代表样板
-                if sk.sku_code == "DEMO-PUR-LITE-01":
+                if sk.sku_code == "BQAFLF1XF01011":
                     # 模拟市场下跌触发低于采购成本围栏，进入「失败·低于成本」队列供演示人工复核
                     for s in c["raw_samples"]:
                         if s.get("include"):
                             s["price"] = max(160, round(float(s["price"]) * 0.62))
                     _machine_screen(c)
-                elif sk.sku_code == "990001540213":
+                elif sk.sku_code == "513211540213":
                     # 模拟离散度偏高（>25%）触发「待复核」门禁样板
                     inc_list = [s for s in c["raw_samples"] if s.get("include")]
                     if len(inc_list) >= 4:
@@ -1980,6 +1991,8 @@ def _lookup_catalog_model(code: str) -> dict[str, Any] | None:
         import os as _os
         _here = _os.path.dirname(_os.path.abspath(__file__))
         for _cand in (
+            _os.path.join(_here, "..", "源码", "public", "data", "catalog-snapshot.json"),
+            _os.path.join(_here, "..", "dist", "data", "catalog-snapshot.json"),
             _os.path.join(_here, "..", "前端", "public", "data", "catalog-snapshot.json"),
             _os.path.join(_here, "..", "dist", "data", "catalog-snapshot.json"),
         ):
