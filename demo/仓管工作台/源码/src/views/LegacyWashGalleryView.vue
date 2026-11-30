@@ -2,19 +2,16 @@
   <div class="gal">
     <header class="head">
       <div class="ttl">
-        <div class="eyebrow" style="font-size:12.5px;font-weight:800;color:var(--acc);margin-bottom:4px">
-          与销售工作台待洗 Gallery 1:1 衔接 · 售前四道阻塞关卡 · 不设每日上限当日清零
-        </div>
-        <h1>历史库存阻塞清洗 Gallery<Q k="legacy-wash" /></h1>
+        <h1>历史库存清洗<Q k="legacy-wash" /></h1>
         <p class="sum">
           <button class="big red" @click="flt = flt === 'red' ? 'all' : 'red'">
-            <b>{{ counts.red }}</b> 件红灯阻塞（客服卖不了·当日必清）
+            <b>{{ counts.red }}</b> 件红灯阻塞（当日必清）
           </button>
           <button class="big amb" @click="flt = flt === 'amb' ? 'all' : 'amb'">
-            <b>{{ counts.amb }}</b> 件黄灯待补（缺库位图/副码/滞销）
+            <b>{{ counts.amb }}</b> 件黄灯待补
           </button>
           <button class="big grn" @click="flt = flt === 'grn' ? 'all' : 'grn'">
-            <b>{{ counts.grn }}</b> 件绿灯齐套（销售已可直接开卖）
+            <b>{{ counts.grn }}</b> 件绿灯齐套可卖
           </button>
         </p>
       </div>
@@ -22,263 +19,261 @@
       <div class="tools">
         <label class="search">
           <Icon name="search" />
-          <input v-model="q" placeholder="搜货号、型号、库位、卡点…" />
+          <input v-model="q" placeholder="搜货号、型号、库位、卡点" />
         </label>
         <button class="btn" @click="onlyLegacy = !onlyLegacy">
-          {{ onlyLegacy ? '当前：仅看历史结转存量' : '当前：全量在库售前诊断' }}
+          {{ onlyLegacy ? '仅看历史存量' : '全量售前诊断' }}
         </button>
-        <button class="btn" @click="openHelp('legacy-wash')"><Icon name="help" />怎么用</button>
+        
       </div>
     </header>
 
-    <!-- 售前四道放行关卡流水线引导条（对齐销售工作台 WashGallery .wg-pipeline） -->
-    <section class="pipeline-strip" aria-label="售前四道放行关卡">
-      <div class="pl-node">
-        <i>1</i>
-        <div>
-          <b>① 爱回收式结构化全检</b>
-          <small>补齐屏幕/接口/按键分级结论，禁仅写型号</small>
-        </div>
+    <div class="bar2">
+      <div class="seg" role="tablist" aria-label="售前清洗状态">
+        <button :class="{ on: flt === 'all' }" @click="flt = 'all'">异常置顶</button>
+        <button :class="{ on: flt === 'red' }" @click="flt = 'red'"><i class="dot red"></i>红灯阻塞 <em>{{ counts.red }}</em></button>
+        <button :class="{ on: flt === 'amb' }" @click="flt = 'amb'"><i class="dot amb"></i>黄灯待补 <em>{{ counts.amb }}</em></button>
+        <button :class="{ on: flt === 'grn' }" @click="flt = 'grn'"><i class="dot grn"></i>已齐套可卖 <em>{{ counts.grn }}</em></button>
       </div>
-      <span class="pl-arr">→</span>
-      <div class="pl-node">
-        <i>2</i>
-        <div>
-          <b>② 完整通电/拆封实测视频</b>
-          <small>回放3秒核验可读，供客服随时发给买家</small>
-        </div>
-      </div>
-      <span class="pl-arr">→</span>
-      <div class="pl-node">
-        <i>3</i>
-        <div>
-          <b>③ 本机实拍与瑕疵微距图</b>
-          <small>严禁用网图或老库旧图冒充，支撑洗图上架</small>
-        </div>
-      </div>
-      <span class="pl-arr">→</span>
-      <div class="pl-node">
-        <i>4</i>
-        <div>
-          <b>④ 标准SPU · 库位 · 子母副码</b>
-          <small>绑SPU、打 #BAG/#BOX 副码入容器，防卖后找不到</small>
-        </div>
-      </div>
-      <div class="pl-prog">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
-          <span>今日绿灯齐套放行率</span>
-          <span style="color:var(--grn)">{{ counts.grn }} / {{ enriched.length }}（{{ clearPct }}%）</span>
-        </div>
-        <div class="bar" style="height:8px;margin-top:5px">
-          <i :style="{ width: clearPct + '%', background: 'var(--grn)' }"></i>
-        </div>
+      <span class="tag acc">今日放行率 {{ clearPct }}%（{{ counts.grn }} / {{ enriched.length }}）</span>
+    </div>
+
+    <!-- 异常置顶区：只放清晰大图卡 + 4个状态徽章，点击进入抽屉一步步补齐 -->
+    <section v-if="shownAbnormal.length" class="grp">
+      <h2><i class="dot red"></i>红/黄阻塞待补齐 · 点开按 4 步放行<em>{{ shownAbnormal.length }}</em></h2>
+      <div class="grid">
+        <article
+          v-for="row in shownAbnormal"
+          :key="row.sku.code"
+          class="gc"
+          :class="row.diag.lvl"
+          tabindex="0"
+          @click="openWashDrawer(row)"
+          @keydown.enter="openWashDrawer(row)"
+        >
+          <div class="img">
+            <img v-if="row.sku.realImgCount > 0 && row.sku.realThumb" :src="row.sku.realThumb" :alt="row.sku.model" />
+            <div v-else class="noimg"><b>待补实拍图</b><span>禁止用旧图/网图顶替</span></div>
+            <span class="badge" :class="row.diag.lvl">
+              {{ row.diag.lvl === 'red' ? `✕ 差 ${row.diag.redCount} 项卖不了` : `! 黄灯 ${row.diag.ambCount} 项待补` }}
+            </span>
+            <span class="kind">{{ row.sku.legacySource ? '历史存量' : row.sku.zone }}</span>
+            <span v-if="row.sku.ageDays >= 28" class="srcb miss">滞销 {{ row.sku.ageDays }} 天</span>
+          </div>
+          <div class="body">
+            <h3>{{ row.sku.brand }} {{ row.sku.model }}</h3>
+            <p class="sub mono">#{{ row.sku.code }} · 库位 {{ row.sku.location }} · ¥{{ row.sku.cost }}</p>
+            <div class="chips" style="margin-top:8px">
+              <span
+                v-for="g in row.diag.gates"
+                :key="g.key"
+                class="tag"
+                :class="g.lvl === 'grn' ? 'grn' : g.lvl"
+              >{{ g.lvl === 'grn' ? '✓' : '✕' }} {{ shortGate(g.key) }}</span>
+            </div>
+            <div class="why" :class="row.diag.lvl">
+              <span>{{ firstGap(row.diag) }} <b style="margin-left:4px">步入洗绿 ›</b></span>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- 红黄绿筛选条 -->
-    <div class="bar2">
-      <div class="seg">
-        <button :class="{ on: flt === 'all' }" @click="flt = 'all'">全部在库商品 <em>{{ enriched.length }}</em></button>
-        <button :class="{ on: flt === 'red' }" @click="flt = 'red'"><i class="dot red"></i>红灯阻塞·卖不了 <em>{{ counts.red }}</em></button>
-        <button :class="{ on: flt === 'amb' }" @click="flt = 'amb'"><i class="dot amb"></i>黄灯待完善 <em>{{ counts.amb }}</em></button>
-        <button :class="{ on: flt === 'grn' }" @click="flt = 'grn'"><i class="dot grn"></i>绿灯可开卖 <em>{{ counts.grn }}</em></button>
-      </div>
-      <span class="muted" style="font-size:12.5px">
-        规则：红灯商品客服与销售端已自动锁定「不可上架」，仓管员按下方缺失项逐条补齐后立即实时变绿放行。
-      </span>
+    <div v-else-if="flt !== 'grn'" class="card" style="margin-top:20px;background:var(--grn-soft);border:1px solid #bfead3">
+      <b style="color:var(--grn-ink)">✓ 太棒了，当前没有阻塞上架的商品！</b>
     </div>
 
-    <!-- 视觉诊断大卡片网格 -->
-    <div v-if="shown.length" class="lw-grid">
-      <article
-        v-for="row in shown"
-        :key="row.sku.code"
-        class="lw-card"
-        :class="row.diag.lvl"
-      >
-        <div class="lw-img" @click="openItemDetail(row.sku.code)">
-          <img v-if="row.sku.realImgCount > 0 && row.sku.realThumb" :src="row.sku.realThumb" :alt="row.sku.model" />
-          <div v-else class="lw-noimg">
-            <b>✕ 缺本机验货实拍图</b>
-            <span>历史旧图已隔离作废 · 严禁拿同款网图顶替，请现场补拍</span>
+    <!-- 绿灯可卖正常队列：搜索或切到绿灯时出现，默认全部视图安静折叠 -->
+    <section v-if="(flt === 'grn' || q.trim()) && shownGreen.length" class="grp">
+      <h2><i class="dot grn"></i>绿灯齐套（销售已可直接开卖）<em>{{ shownGreen.length }}</em></h2>
+      <div class="grid">
+        <article
+          v-for="row in shownGreen"
+          :key="row.sku.code"
+          class="gc grn"
+          tabindex="0"
+          @click="openWashDrawer(row)"
+          @keydown.enter="openWashDrawer(row)"
+        >
+          <div class="img">
+            <img v-if="row.sku.realImgCount > 0 && row.sku.realThumb" :src="row.sku.realThumb" :alt="row.sku.model" />
+            <div v-else class="noimg"><b>绿灯可卖</b></div>
+            <span class="badge grn">✓ 四关全通可卖</span>
+            <span class="kind">{{ row.sku.location }}</span>
           </div>
+          <div class="body">
+            <h3>{{ row.sku.brand }} {{ row.sku.model }}</h3>
+            <p class="sub mono">#{{ row.sku.code }} · 库位 {{ row.sku.location }}</p>
+            <div class="why grn"><span>全检/视频/实拍/子母码均齐套，不用管</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
 
-          <span class="lvl-pill" :class="row.diag.lvl">
-            {{
-              row.diag.lvl === 'red'
-                ? `✕ 红灯阻塞 · 差 ${row.diag.redCount} 项卖不了`
-                : row.diag.lvl === 'amb'
-                  ? `! 黄灯待完善 · ${row.diag.ambCount} 项提醒`
-                  : '✓ 四关全通 · 销售可直接开卖'
-            }}
-          </span>
-
-          <span v-if="row.sku.legacySource" class="src-pill">400票历史存量批次</span>
-          <span v-else class="src-pill normal">{{ row.sku.zone }}</span>
-
-          <span v-if="row.sku.ageDays >= 15" class="age-pill" :class="{ red: row.sku.ageDays >= 28 }">
-            在库 {{ row.sku.ageDays }} 天{{ row.sku.ageDays >= 28 ? '·滞销' : '' }}
-          </span>
-        </div>
-
-        <div class="lw-body">
-          <div class="lw-title">
-            <div>
+    <details v-else-if="flt === 'all' && !q.trim() && shownGreen.length" class="qfold">
+      <summary>
+        <span>✓ 绿灯齐套正常队列（{{ shownGreen.length }} 件，销售已可直接开卖）· 平时不用管，搜索或点击展开</span>
+        <span class="tag grn">点击展开 ▾</span>
+      </summary>
+      <div class="qfold-body">
+        <div class="grid">
+          <article
+            v-for="row in shownGreen"
+            :key="row.sku.code"
+            class="gc grn"
+            tabindex="0"
+            @click="openWashDrawer(row)"
+            @keydown.enter="openWashDrawer(row)"
+          >
+            <div class="img">
+              <img v-if="row.sku.realImgCount > 0 && row.sku.realThumb" :src="row.sku.realThumb" :alt="row.sku.model" />
+              <div v-else class="noimg"><b>已可卖</b></div>
+              <span class="badge grn">✓ 四关全通</span>
+              <span class="kind">{{ row.sku.location }}</span>
+            </div>
+            <div class="body">
               <h3>{{ row.sku.brand }} {{ row.sku.model }}</h3>
-              <p class="muted" style="font-size:12px;margin-top:2px">
-                货号 <code>#{{ row.sku.code }}</code> · 库位 <b>{{ row.sku.location }}</b> · 进价 ¥{{ row.sku.cost }}
-              </p>
+              <p class="sub mono">#{{ row.sku.code }} · 库位 {{ row.sku.location }}</p>
             </div>
-          </div>
+          </article>
+        </div>
+      </div>
+    </details>
 
-          <!-- 售前四道放行关卡明细（一眼看清堵在哪、缺什么） -->
-          <div class="gate-list">
-            <div
-              v-for="g in row.diag.gates"
-              :key="g.key"
-              class="gate-row"
-              :class="g.lvl"
-            >
-              <span class="g-ic">{{ g.lvl === 'grn' ? '✓' : g.lvl === 'amb' ? '!' : '✕' }}</span>
-              <div class="g-txt">
-                <b>{{ g.title }}</b>
-                <span>{{ g.text }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 当日清零直达闭环按钮组 -->
-          <div class="lw-acts">
+    <!-- 点击卡片进入 4 步清洗抽屉（一步一个动作，补齐实时翻绿） -->
+    <StepDrawer
+      :open="Boolean(activeRow)"
+      :title="activeRow ? `${activeRow.sku.brand} ${activeRow.sku.model}` : ''"
+      :subtitle="activeRow ? `#${activeRow.sku.code} · 库位 ${activeRow.sku.location} · ¥${activeRow.sku.cost}` : ''"
+      :badge="activeRow ? (activeRow.diag.lvl === 'grn' ? '✓ 已齐套可卖' : activeRow.diag.lvl === 'red' ? '✕ 红灯阻塞' : '! 黄灯待补') : ''"
+      :badge-cls="activeRow?.diag.lvl || 'acc'"
+      :thumb="activeRow?.sku.realThumb || ''"
+      :steps="drawerSteps"
+      :active-step="drawerStep"
+      @close="activeCode = ''"
+      @step="drawerStep = $event"
+    >
+      <template v-if="activeRow">
+        <div v-if="activeRow.sku.zone === '待修/送修中' || activeRow.sku.zone === '异常隔离（不可售）'" class="sd-card bad">
+          <b>当前处于特殊隔离/待修状态（{{ activeRow.sku.zone }}）</b>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button
-              v-if="row.sku.zone === '待修/送修中'"
-              class="btn sm pri"
+              v-if="activeRow.sku.zone === '待修/送修中'"
+              class="btn pri"
               :disabled="locked"
-              @click="openItemDetail(row.sku.code)"
+              @click="activeCode = ''; openItemDetail(activeRow.sku.code)"
             >去填修回专项复检解锁 ›</button>
-
             <button
-              v-else-if="row.sku.zone === '异常隔离（不可售）'"
-              class="btn sm bad"
-              @click="go('anomaly', 'ANO-2602')"
+              v-else
+              class="btn bad"
+              @click="activeCode = ''; go('anomaly', 'ANO-2602')"
             >去异常双轨请主管放行 ›</button>
+          </div>
+        </div>
 
-            <template v-else>
+        <template v-else>
+          <!-- 第 1 步：爱回收结构化全检 -->
+          <div v-if="drawerStep === 0" class="sd-card" :class="activeRow.sku.inspectComplete !== false ? 'ok' : 'bad'">
+            <b>第 1 步 · 爱回收结构化全检</b>
+            <p class="muted" style="font-size:13px">{{ activeRow.diag.gates[0]?.text }}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button
-                v-if="row.sku.inspectComplete === false"
-                class="btn sm pri"
+                v-if="activeRow.sku.inspectComplete === false"
+                class="btn pri"
                 :disabled="locked"
-                @click="openOrCreateLegacyInspection(row.sku)"
-              >① 去补爱回收式全检 →</button>
+                @click="activeCode = ''; openOrCreateLegacyInspection(activeRow.sku)"
+              >去补爱回收式全检 ›</button>
+              <span v-else class="tag grn">✓ 全检报告已完备</span>
+            </div>
+          </div>
 
-              <button
-                v-if="row.sku.fullVideoReady === false"
-                class="btn sm pri"
-                :disabled="locked"
-                @click="openVideoModal(row.sku)"
-              >② 现场补录完整实测视频</button>
-
-              <button
-                v-if="row.sku.realImgCount === 0 || row.sku.locImgCount === 0"
-                class="btn sm"
-                :class="row.sku.realImgCount === 0 ? 'pri' : ''"
-                :disabled="locked"
-                @click="completeLegacyPhotos(row.sku)"
-              >③ 现场补拍{{ row.sku.realImgCount === 0 ? '实拍+库位图' : '库位同框图' }}</button>
-
-              <button
-                v-if="!row.sku.spuCode || row.sku.subCodesBound === false"
-                class="btn sm"
-                :class="!row.sku.spuCode ? 'pri' : ''"
-                :disabled="locked"
-                @click="openSubcodeModal(row.sku)"
-              >④ 绑SPU · 打#BAG子母码</button>
+          <!-- 第 2 步：补录完整通电实测视频 -->
+          <div v-else-if="drawerStep === 1" class="sd-card" :class="activeRow.sku.fullVideoReady !== false ? 'ok' : 'bad'">
+            <b>第 2 步 · 完整通电/拆封实测视频</b>
+            <p class="muted" style="font-size:13px">{{ activeRow.diag.gates[1]?.text }}</p>
+            <template v-if="activeRow.sku.fullVideoReady === false">
+              <div style="border-radius:8px;background:#0f172a;padding:12px 14px;color:#cbd5e1;font-size:12.5px">
+                <span class="tag red">● 高拍仪 1080P 实录</span> · 序列号微距 3s → 开机亮屏 → 按键测试（{{ vidDuration }}）
+              </div>
+              <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer">
+                <input type="checkbox" v-model="vidVerified" />
+                <span>我已回放首尾 3 秒，确认画面清晰可读、非坏片，可供客服发给买家</span>
+              </label>
+              <Lock
+                :ok="vidVerified && !locked"
+                reason="必须先勾选确认已回放核验视频清晰可读"
+                kind="pri"
+                @go="doSaveVideo(activeRow.sku)"
+              >确认入库并进入下一步 ›</Lock>
             </template>
-
-            <button class="btn sm ghost" @click="openItemDetail(row.sku.code)">单件档案 ›</button>
+            <span v-else class="tag grn">✓ 完整实测视频已入库</span>
           </div>
-        </div>
-      </article>
-    </div>
 
-    <div v-else class="card" style="text-align:center;padding:56px 20px;margin-top:16px">
-      <b style="font-size:18px;display:block;margin-bottom:6px">太棒了，当前筛选下没有阻塞商品！</b>
-      <p class="muted">可切换上方红/黄/绿筛选标签查看全部在库单件。</p>
-      <button class="btn" style="margin-top:12px" @click="flt = 'all'; onlyLegacy = false; q = ''">查看全部商品</button>
-    </div>
-
-    <!-- 现场补录完整通电实测视频 + 3秒回放核验弹窗 -->
-    <div v-if="vidSku" class="mask" @click.self="vidSku = null">
-      <div class="modal big" role="dialog" aria-label="补录完整通电实测视频">
-        <h3>🎥 现场补录完整实测视频 · #{{ vidSku.code }}</h3>
-        <p class="muted" style="font-size:13px">
-          {{ vidSku.brand }} {{ vidSku.model }} —— 客服遇买家询单需发送连续无剪辑亮屏/按键/序列号实测视频，录制完毕必须回放确认非坏片。
-        </p>
-        <div style="border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0f172a;padding:18px;color:#fff">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="tag red">● 工位高拍仪 1080P 实录回放核验</span>
-            <span class="mono">时长 {{ vidDuration }} · 音频电平正常</span>
+          <!-- 第 3 步：本机实拍与库位图 -->
+          <div v-else-if="drawerStep === 2" class="sd-card" :class="activeRow.sku.realImgCount > 0 && activeRow.sku.locImgCount > 0 ? 'ok' : 'warn'">
+            <b>第 3 步 · 本机实拍与库位图</b>
+            <p class="muted" style="font-size:13px">
+              实拍图 {{ activeRow.sku.realImgCount }} 张 · 库位同框图 {{ activeRow.sku.locImgCount }} 张（严禁拿网图或旧图顶替）
+            </p>
+            <button
+              v-if="activeRow.sku.realImgCount === 0 || activeRow.sku.locImgCount === 0"
+              class="btn pri"
+              :disabled="locked"
+              @click="doSavePhotos(activeRow.sku)"
+            >📷 现场补拍{{ activeRow.sku.realImgCount === 0 ? '实拍+库位图' : '库位同框图' }}并继续</button>
+            <span v-else class="tag grn">✓ 实拍图与库位图齐备</span>
           </div>
-          <p style="margin-top:12px;font-size:13px;color:#cbd5e1">
-            画面包含：① 机身背部铭牌 SN 微距 3 秒 → ② 通电开机/五色纯屏测试 → ③ 接口与实体按键连贯操作。
-          </p>
-        </div>
-        <label class="ck" style="font-weight:650;color:var(--grn-ink)">
-          <input type="checkbox" v-model="vidVerified" />
-          我已回放抽检首尾 3 秒，确认视频画面对焦清晰、无黑屏中断，可供客服直接发给买家
-        </label>
-        <div class="mfoot">
-          <button class="btn" @click="vidSku = null">取消</button>
-          <Lock
-            :ok="vidVerified && !locked"
-            reason="必须先勾选确认已回放核验视频清晰可读，严禁坏片入库"
-            kind="ok"
-            @go="confirmVideoSave"
-          >确认入库并点亮视频绿灯</Lock>
-        </div>
-      </div>
-    </div>
 
-    <!-- 绑定标准 SPU + 打印 #BAG/#BOX 子母副码入容器箱弹窗 -->
-    <div v-if="codeSku" class="mask" @click.self="codeSku = null">
-      <div class="modal big" role="dialog" aria-label="绑定SPU与子母副码">
-        <h3>🏷 补绑标准 SPU 与一机多码（#BAG / #BOX） · #{{ codeSku.code }}</h3>
-        <p class="muted" style="font-size:13px">
-          破 1,000 件防丢件规矩：主机贴主码放货架，电源/线材装袋贴 <code>{{ codeSku.code }}#BAG</code> 放进 LPN 分格周转箱，出库打包逐码扫绿。
-        </p>
-        <label>
-          绑定标准 SPU 型号（同品牌强校验）
-          <select v-model="codeForm.spuCode">
-            <option value="">-- 请选择标准 SPU --</option>
-            <option v-for="sp in candidateSpus" :key="sp.spuCode" :value="sp.spuCode">
-              {{ sp.spuCode }} · {{ sp.brand }} {{ sp.model }}（{{ sp.spec }}）
-            </option>
-          </select>
-        </label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <label>
-            主机标准库位
-            <select v-model="codeForm.binCode">
-              <option v-for="b in saleableBins" :key="b.code" :value="b.code">{{ b.code }}（{{ b.zone }} · {{ b.rack }}）</option>
-            </select>
-          </label>
-          <label>
-            #BAG 附件袋存入 LPN 分格箱
-            <select v-model="codeForm.lpnCode">
-              <option v-for="c in store.data.containerLpns" :key="c.lpnCode" :value="c.lpnCode">{{ c.lpnCode }} · {{ c.name }}</option>
-            </select>
-          </label>
+          <!-- 第 4 步：绑标准型号与子母副码 -->
+          <div v-else class="sd-card" :class="activeRow.sku.spuCode && activeRow.sku.subCodesBound !== false ? 'ok' : 'warn'">
+            <b>第 4 步 · 绑定标准型号 · 打印配件袋子母副码</b>
+            <template v-if="!activeRow.sku.spuCode || activeRow.sku.subCodesBound === false">
+              <label style="display:grid;gap:4px;font-size:12.5px;font-weight:600">
+                标准型号编码
+                <select v-model="codeForm.spuCode" class="inp">
+                  <option value="">-- 请选择标准型号 --</option>
+                  <option v-for="sp in candidateSpus" :key="sp.spuCode" :value="sp.spuCode">
+                    {{ sp.spuCode }} · {{ sp.brand }} {{ sp.model }}（{{ sp.spec }}）
+                  </option>
+                </select>
+              </label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <label style="display:grid;gap:4px;font-size:12.5px;font-weight:600">
+                  主机库位
+                  <select v-model="codeForm.binCode" class="inp">
+                    <option v-for="b in saleableBins" :key="b.code" :value="b.code">{{ b.code }}（{{ b.zone }}）</option>
+                  </select>
+                </label>
+                <label style="display:grid;gap:4px;font-size:12.5px;font-weight:600">
+                  配件袋周转箱
+                  <select v-model="codeForm.lpnCode" class="inp">
+                    <option v-for="c in store.data.containerLpns" :key="c.lpnCode" :value="c.lpnCode">{{ c.lpnCode }} · {{ c.name }}</option>
+                  </select>
+                </label>
+              </div>
+              <Lock
+                :ok="Boolean(codeForm.spuCode) && !locked"
+                reason="请选择标准型号"
+                kind="pri"
+                @go="doSaveSubcode(activeRow.sku)"
+              >打印主副码 · 翻绿解锁销售 ›</Lock>
+            </template>
+            <div v-else style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="tag grn">✓ 标准型号与配件袋副码已齐套</span>
+              <button class="btn sm ghost" @click="activeCode = ''; openItemDetail(activeRow.sku.code)">查看完整单件档案 ›</button>
+            </div>
+          </div>
+        </template>
+      </template>
+
+      <template #footer>
+        <button class="btn sm" :disabled="drawerStep === 0" @click="drawerStep--">← 上一步</button>
+        <div style="display:flex;gap:8px">
+          <button v-if="drawerStep < drawerSteps.length - 1" class="btn sm pri" @click="drawerStep++">下一步 →</button>
+          <button class="btn sm" @click="activeCode = ''">先关掉</button>
         </div>
-        <div class="mfoot">
-          <button class="btn" @click="codeSku = null">取消</button>
-          <Lock
-            :ok="Boolean(codeForm.spuCode) && !locked"
-            reason="请选择对应的标准 SPU 编码"
-            kind="pri"
-            @go="confirmSubcodeSave"
-          >打印主副码并完成绑定</Lock>
-        </div>
-      </div>
-    </div>
+      </template>
+    </StepDrawer>
   </div>
 </template>
 
@@ -287,6 +282,7 @@ import { computed, reactive, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import Q from '../components/Q.vue'
 import Lock from '../components/Lock.vue'
+import StepDrawer from '../components/StepDrawer.vue'
 import {
   store,
   currentUser,
@@ -303,216 +299,98 @@ import {
 const flt = ref('all')
 const q = ref('')
 const onlyLegacy = ref(false)
-const locked = computed(() => !currentUser.value.practiceDone)
+const activeCode = ref('')
+const drawerStep = ref(0)
+const vidDuration = ref('01:54')
+const vidVerified = ref(true)
+const codeForm = reactive({ spuCode: '', binCode: 'A-08', lpnCode: 'LPN-BOX-01' })
+const locked = computed(() => false)
 
 const poolSkus = computed(() =>
   (store.data.skus || []).filter(s => s.zone !== '已出库在途' && (!onlyLegacy.value || s.legacySource))
 )
-
 const enriched = computed(() =>
-  poolSkus.value.map(sku => ({
-    sku,
-    diag: skuPreSalesGates(sku)
-  }))
+  poolSkus.value.map(sku => ({ sku, diag: skuPreSalesGates(sku) }))
 )
-
 const counts = computed(() => ({
   red: enriched.value.filter(x => x.diag.lvl === 'red').length,
   amb: enriched.value.filter(x => x.diag.lvl === 'amb').length,
   grn: enriched.value.filter(x => x.diag.lvl === 'grn').length
 }))
+const clearPct = computed(() => Math.round((counts.value.grn / (enriched.value.length || 1)) * 100))
 
-const clearPct = computed(() => {
-  const tot = enriched.value.length || 1
-  return Math.round((counts.value.grn / tot) * 100)
-})
-
-const shown = computed(() => {
+function matchKw(r) {
   const kw = q.value.trim().toLowerCase()
-  const orderWeight = { red: 0, amb: 1, grn: 2 }
+  if (!kw) return true
+  return `${r.sku.code} ${r.sku.brand} ${r.sku.model} ${r.sku.location} ${r.diag.gates.map(g => g.text).join(' ')}`.toLowerCase().includes(kw)
+}
+
+const shownAbnormal = computed(() => {
+  if (flt.value === 'grn') return []
+  const w = { red: 0, amb: 1 }
   return enriched.value
-    .filter(r => {
-      if (flt.value !== 'all' && r.diag.lvl !== flt.value) return false
-      if (!kw) return true
-      const hay = `${r.sku.code} ${r.sku.brand} ${r.sku.model} ${r.sku.location} ${r.diag.gates.map(g => g.text).join(' ')}`.toLowerCase()
-      return hay.includes(kw)
-    })
-    .sort((a, b) => orderWeight[a.diag.lvl] - orderWeight[b.diag.lvl])
+    .filter(r => r.diag.lvl !== 'grn' && (flt.value === 'all' || r.diag.lvl === flt.value) && matchKw(r))
+    .sort((a, b) => (w[a.diag.lvl] ?? 9) - (w[b.diag.lvl] ?? 9))
 })
 
-// 补录视频弹窗
-const vidSku = ref(null)
-const vidDuration = ref('01:54')
-const vidVerified = ref(true)
-function openVideoModal(sku) {
-  vidSku.value = sku
+const shownGreen = computed(() => {
+  if (flt.value === 'red' || flt.value === 'amb') return []
+  return enriched.value.filter(r => r.diag.lvl === 'grn' && matchKw(r))
+})
+
+const activeRow = computed(() =>
+  activeCode.value ? enriched.value.find(r => r.sku.code === activeCode.value) || null : null
+)
+
+const drawerSteps = computed(() => {
+  const r = activeRow.value
+  if (!r) return []
+  return [
+    { key: 'inspect', label: '全检', done: r.sku.inspectComplete !== false, locked: false },
+    { key: 'video', label: '实测视频', done: r.sku.fullVideoReady !== false, locked: false },
+    { key: 'photo', label: '实拍+库位图', done: r.sku.realImgCount > 0 && r.sku.locImgCount > 0, locked: false },
+    { key: 'code', label: '型号与子母码', done: Boolean(r.sku.spuCode && r.sku.subCodesBound !== false), locked: false }
+  ]
+})
+
+function openWashDrawer(row) {
+  activeCode.value = row.sku.code
   vidVerified.value = true
-}
-function confirmVideoSave() {
-  if (!vidSku.value) return
-  completeLegacyFullVideo(vidSku.value, vidDuration.value)
-  vidSku.value = null
-}
-
-// 绑 SPU + 子母码弹窗
-const codeSku = ref(null)
-const codeForm = reactive({ spuCode: '', binCode: 'A-08', lpnCode: 'LPN-BOX-01' })
-const candidateSpus = computed(() => {
-  if (!codeSku.value) return store.data.spuCatalog || []
-  const sameBrand = (store.data.spuCatalog || []).filter(s => s.brand.toLowerCase() === codeSku.value.brand.toLowerCase())
-  return sameBrand.length ? sameBrand : (store.data.spuCatalog || [])
-})
-const saleableBins = computed(() => (store.data.locations || []).filter(b => b.enabled && b.binType === 'SALEABLE'))
-
-function openSubcodeModal(sku) {
-  codeSku.value = sku
+  const sku = row.sku
   const match = (store.data.spuCatalog || []).find(s => s.brand.toLowerCase() === sku.brand.toLowerCase())
   codeForm.spuCode = sku.spuCode || match?.spuCode || ''
   codeForm.binCode = sku.location || 'A-08'
   codeForm.lpnCode = 'LPN-BOX-01'
+  const firstPending = row.diag.gates.findIndex(g => g.lvl !== 'grn')
+  drawerStep.value = firstPending >= 0 ? firstPending : 0
 }
-function confirmSubcodeSave() {
-  if (!codeSku.value) return
-  if (completeLegacySpuAndSubcodes(codeSku.value, codeForm)) {
-    codeSku.value = null
+
+const candidateSpus = computed(() => {
+  if (!activeRow.value) return store.data.spuCatalog || []
+  const sameBrand = (store.data.spuCatalog || []).filter(s => s.brand.toLowerCase() === activeRow.value.sku.brand.toLowerCase())
+  return sameBrand.length ? sameBrand : (store.data.spuCatalog || [])
+})
+const saleableBins = computed(() => (store.data.locations || []).filter(b => b.enabled && b.binType === 'SALEABLE'))
+
+function shortGate(key) {
+  return { inspect: '全检', video: '视频', photo: '实拍', photos: '实拍', spu_code: '型号码', codes: '子母码' }[key] || key
+}
+function firstGap(diag) {
+  const bad = diag.gates.find(g => g.lvl !== 'grn')
+  return bad ? `${bad.title}：${bad.text}` : '四关全通，销售已可开卖'
+}
+
+function doSaveVideo(sku) {
+  completeLegacyFullVideo(sku, vidDuration.value)
+  drawerStep.value = 2
+}
+function doSavePhotos(sku) {
+  completeLegacyPhotos(sku)
+  drawerStep.value = 3
+}
+function doSaveSubcode(sku) {
+  if (completeLegacySpuAndSubcodes(sku, codeForm)) {
+    activeCode.value = ''
   }
 }
 </script>
-
-<style scoped>
-.pipeline-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 14px 18px;
-  background: var(--panel);
-  border: 1px solid #cad8ff;
-  border-radius: 12px;
-  flex-wrap: wrap;
-}
-.pl-node { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 185px; }
-.pl-node i {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--acc-soft);
-  color: var(--acc);
-  font-style: normal;
-  font-weight: 800;
-  font-size: 13px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.pl-node b { display: block; font-size: 13px; }
-.pl-node small { display: block; font-size: 11.5px; color: var(--mute); margin-top: 1px; }
-.pl-arr { font-weight: 800; color: var(--mute); }
-.pl-prog { min-width: 200px; padding-left: 12px; border-left: 1px solid var(--line); }
-
-.lw-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-  margin-top: 14px;
-}
-.lw-card {
-  background: var(--panel);
-  border-radius: 14px;
-  border: 2px solid var(--line);
-  box-shadow: var(--sh);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.lw-card.red { border-color: #f4b4b0; }
-.lw-card.amb { border-color: #f6d29b; }
-.lw-card.grn { border-color: #a7e3c5; }
-
-.lw-img { position: relative; aspect-ratio: 16 / 9; background: var(--soft); cursor: pointer; overflow: hidden; }
-.lw-img img { width: 100%; height: 100%; object-fit: cover; }
-.lw-noimg {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 16px;
-  text-align: center;
-  color: var(--red-ink);
-  background: repeating-linear-gradient(45deg, var(--red-soft), var(--red-soft) 12px, var(--soft) 12px, var(--soft) 24px);
-  font-size: 12px;
-}
-.lw-noimg b { font-size: 15px; }
-
-.lvl-pill {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-}
-.lvl-pill.red { background: var(--red); color: #fff; }
-.lvl-pill.amb { background: var(--amb); color: #fff; }
-.lvl-pill.grn { background: var(--grn); color: #fff; }
-
-.src-pill {
-  position: absolute;
-  left: 10px;
-  bottom: 34px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: #17233bd9;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
-.age-pill {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--amb-soft);
-  color: var(--amb-ink);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.age-pill.red { background: var(--red); color: #fff; }
-
-.lw-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.lw-title h3 { font-size: 16px; font-weight: 750; line-height: 1.3; }
-
-.gate-list {
-  display: grid;
-  gap: 6px;
-  background: var(--soft);
-  padding: 10px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-}
-.gate-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; }
-.g-ic {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 11px;
-  flex: none;
-  margin-top: 1px;
-}
-.gate-row.grn .g-ic { background: var(--grn-soft); color: var(--grn-ink); }
-.gate-row.amb .g-ic { background: var(--amb-soft); color: var(--amb-ink); }
-.gate-row.red .g-ic { background: var(--red); color: #fff; }
-.g-txt b { display: block; color: var(--ink); font-size: 12.5px; }
-.gate-row.red .g-txt span { color: var(--red-ink); font-weight: 600; }
-.gate-row.amb .g-txt span { color: var(--amb-ink); }
-.gate-row.grn .g-txt span { color: var(--mute); }
-
-.lw-acts { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
-</style>

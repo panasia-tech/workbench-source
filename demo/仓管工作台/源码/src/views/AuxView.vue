@@ -3,11 +3,10 @@
     <header class="head">
       <div>
         <h1>附属与原盒<Q k="aux" /></h1>
-        <p class="sub">完好显示器/音响原装彩盒独立建账（单独售出只扣原盒库存并自动改写主机包装说明）；0元随单赠品出入留痕；老系统遗留实物强制转新复检现场重拍。</p>
+        <p class="sub">独立原盒分账扣减 · 0 元赠品留痕 · 老货转新现场重拍</p>
       </div>
       <div class="acts">
         <button class="btn" @click="go('gallery', 'all')">‹ 返回库存实物</button>
-        <button class="btn" @click="openHelp('aux')"><Icon name="help" />怎么用</button>
       </div>
     </header>
 
@@ -94,7 +93,7 @@ import {
   convertLegacyToInbound
 } from '../store/warehouseStore.js'
 
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 const hasHost = (code) => store.data.skus.some(s => s.code === code)
 </script>
 

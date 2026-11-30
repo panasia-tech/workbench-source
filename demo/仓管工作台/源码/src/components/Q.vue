@@ -1,5 +1,5 @@
 <template>
-  <button class="q" :title="tip || '点开查看这里的步骤、防呆矩阵、名词解释与小视频'" aria-label="这里怎么用" @click.stop="openHelp(k)">?</button>
+  <button class="q" :data-help="k" :title="tip || '点开查看这里的步骤、防呆矩阵、名词解释与小视频'" aria-label="这里怎么用" @click.stop="openHelp(k)">?</button>
 </template>
 <script setup>
 import { openHelp } from '../store/warehouseStore.js'

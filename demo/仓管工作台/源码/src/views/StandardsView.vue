@@ -2,50 +2,65 @@
   <div class="dpage">
     <div class="ph">
       <div>
-        <div class="eyebrow">外部问卷参考转化 · 按同品类同拆封状态取步骤最多超集 + 独有项并集 · 主管人工审核发布</div>
-        <h1>验货标准库 · 爱回收 1,042 路径超集归并与版本管控 <Q k="standards" /></h1>
-        <p class="sub">
-          已按禅道 <code>WH02</code> 落地：采集 1,000+ 机型完整问卷分支，按「二手已使用 / 全新未拆封」分组选<b>步骤最长的基准超集</b>并补齐跨机型独有项；只用于仓管客观验货，剔除外部估价金额，经主管审核后锁定版本发布。
-        </p>
+        <h1>验货标准库 · 爱回收实采 {{ STANDARD_TEMPLATES.length }} 大品类 <Q k="standards" /></h1>
+        <p class="sub">逐类剔除回收报价 · 点选成色即传对应实拍凭证 · 主管复核发布锁定历史版本</p>
       </div>
       <div class="row">
-        <span class="tag acc">生效品类 {{ STANDARD_TEMPLATES.length }} 类</span>
+        <span class="tag acc">生效品类 {{ STANDARD_TEMPLATES.length }} 类（m.aihuishou.com 现场实采）</span>
         <span class="tag" :class="pendingDraftCount > 0 ? 'amb' : 'grn'">
           {{ pendingDraftCount > 0 ? `! 待主管审核草稿 ${pendingDraftCount} 条` : '✓ 增量草稿已全部审结' }}
         </span>
       </div>
     </div>
 
-    <!-- 1. 爱回收问卷采集池 → 最长超集选型逻辑看板 -->
+    <!-- 1. 爱回收实采 21 品类采集池与分组切换 -->
     <div class="card" style="margin-bottom:14px">
-      <div class="ch">
+      <div class="ch" style="flex-wrap:wrap;gap:10px">
         <div>
           <h2>爱回收问卷路径采集与「最长超集」基准选定台账</h2>
-          <p class="muted" style="font-size:13px">不是选出现频率最高的简版问卷，而是选同品类同状态下检查步骤最多的一条做底座，再并入其他机型的独有高价值检查项</p>
+          <p class="muted" style="font-size:13px">按「手机与穿戴 / 平板电脑办公 / 摄影航拍 / 游戏声学 / DIY家电」五大分组收录全部 {{ STANDARD_TEMPLATES.length }} 个品类，直接复现步入式验货与传凭证要求</p>
         </div>
-        <button class="btn sm pri" @click="go('inspect')">去验货台体验分步问卷 ›</button>
+        <div class="row" style="gap:8px">
+          <button class="btn sm" @click="go('inspect', 'directory')">逛全品类目录 ›</button>
+          <button class="btn sm pri" @click="go('inspect', curTree.stdId)">去验货台体验「{{ curTree.category }}」 ›</button>
+        </div>
+      </div>
+
+      <div class="seg" style="margin-bottom:12px;flex-wrap:wrap">
+        <button :class="{ on: activeGroup === 'ALL' }" @click="selectGroup('ALL')">
+          全部 {{ STANDARD_TEMPLATES.length }} 类
+        </button>
+        <button
+          v-for="grp in AIHUISHOU_CATEGORY_GROUPS"
+          :key="grp.id"
+          :class="{ on: activeGroup === grp.id }"
+          @click="selectGroup(grp.id)"
+        >
+          {{ grp.icon }} {{ grp.name }} <em>{{ countInGroup(grp.id) }}</em>
+        </button>
       </div>
 
       <div class="superset-grid">
         <div
-          v-for="tpl in STANDARD_TEMPLATES"
+          v-for="tpl in filteredTemplates"
           :key="tpl.id"
           class="sup-card"
           :class="{ on: curId === tpl.id }"
           @click="curId = tpl.id"
         >
-          <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
             <b>{{ tpl.category }}</b>
             <span class="tag acc">{{ treeOf(tpl.id).version }}</span>
           </div>
-          <div style="font-size:22px;font-weight:800;margin:6px 0;color:var(--acc)">
-            {{ treeOf(tpl.id).baselineStats.crawledModels }} <small style="font-size:12px;color:var(--mute);font-weight:500">条机型路径已归并</small>
+          <div style="display:flex;align-items:baseline;gap:8px;margin:6px 0">
+            <span style="font-size:20px;font-weight:800;color:var(--acc)">{{ treeOf(tpl.id).baselineStats.crawledModels }}</span>
+            <small style="font-size:12px;color:var(--mute)">款机型归并 · {{ stepSummaryOf(tpl.id) }}</small>
           </div>
           <p style="font-size:12px;color:var(--ink2);line-height:1.45">
-            <b>最长基准：</b>{{ treeOf(tpl.id).baselineStats.baselineModel }}
+            <b>实采基准：</b>{{ treeOf(tpl.id).crawledMeta?.primarySampledModel || tpl.category }}
           </p>
           <p class="muted" style="font-size:11.5px;margin-top:4px;line-height:1.4">
-            <b>独有项并入：</b>{{ treeOf(tpl.id).baselineStats.mergedUniqueItems }}
+            {{ treeOf(tpl.id).baselineStats.mergedUniqueItems }}
           </p>
         </div>
       </div>
@@ -53,19 +68,16 @@
 
     <!-- 2. 当前选中品类完整步骤与选项定义 -->
     <div class="card">
-      <div class="ch">
+      <div class="ch" style="flex-wrap:wrap;gap:10px">
         <div class="row" style="gap:8px;flex-wrap:wrap">
-          <button
-            v-for="tpl in STANDARD_TEMPLATES"
-            :key="tpl.id"
-            class="btn"
-            :class="curId === tpl.id ? 'pri' : ''"
-            @click="curId = tpl.id"
-          >
-            {{ tpl.category }} · {{ treeOf(tpl.id).version }}
-          </button>
+          <h2 style="margin:0">{{ curTree.category }} · 完整步入式检查树与凭证标准</h2>
+          <span class="tag acc">{{ curTree.version }}</span>
+          <span class="tag dark">{{ curTree.crawledMeta?.sealedBranchSummary }}</span>
         </div>
-        <span class="muted" style="font-size:12px">来源：{{ curStd.source }} · 最近核准：{{ curStd.updatedAt }}</span>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <span class="muted" style="font-size:12px">来源：{{ curStd.source }} · 采集：{{ curStd.updatedAt }}</span>
+          <button class="btn sm pri" @click="go('inspect', curTree.stdId)">进入此品类验货 ›</button>
+        </div>
       </div>
 
       <div class="why-box amb" style="margin-bottom:12px">
@@ -76,35 +88,35 @@
         <thead>
           <tr>
             <th style="width:140px">适用状态分支</th>
-            <th style="width:230px">标准检查步骤</th>
-            <th>分级选项与瑕疵判定口径（无报价计算）</th>
-            <th style="width:110px">防呆要求</th>
+            <th style="width:220px">标准检查步骤</th>
+            <th>分级选项与瑕疵判定口径（零估价 · 必传凭证）</th>
+            <th style="width:130px">对应实拍凭证</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><span class="tag dark">入口分流开关</span></td>
+            <td><span class="tag dark">第1步起点分流</span></td>
             <td><b>{{ curTree.entryStep.title }}</b></td>
             <td>{{ curTree.entryStep.options.map(o => o.label).join('  /  ') }}</td>
-            <td><span class="tag red">严禁未拆混同</span></td>
+            <td><span class="tag acc">{{ curTree.entryStep.options[0]?.proofPrompt?.slice(0, 12) || '点选即传' }}…</span></td>
           </tr>
           <tr v-for="st in curTree.sealedSteps" :key="st.key">
             <td><span class="tag amb">原封未拆封分支</span></td>
             <td><b>{{ st.title }}</b></td>
             <td>{{ st.options.map(o => o.label).join('  /  ') }}</td>
-            <td><span class="tag amb">防后封必核</span></td>
+            <td><span class="tag amb">防后封UV/克重</span></td>
           </tr>
           <tr v-for="st in curTree.usedSteps" :key="st.key">
-            <td><span class="tag acc">二手已使用主分支</span></td>
+            <td><span class="tag acc">常规全检步骤</span></td>
             <td><b>{{ st.title }}</b></td>
             <td>{{ st.options.map(o => o.label).join('  /  ') }}</td>
-            <td><span class="tag red">坏货仍必测</span></td>
+            <td><span class="tag red">点选即传 ≥1 张</span></td>
           </tr>
           <tr v-if="curTree.multiFaults?.length">
-            <td><span class="tag acc">多选异常汇总</span></td>
+            <td><span class="tag acc">末步异常多选</span></td>
             <td><b>{{ curTree.multiFaultsTitle }}</b></td>
             <td>{{ curTree.multiFaults.map(m => m.label).join(' ； ') }}</td>
-            <td><span class="tag red">禁留空默认</span></td>
+            <td><span class="tag red">异常必传截屏</span></td>
           </tr>
         </tbody>
       </table>
@@ -117,7 +129,7 @@
           <h2>外部采集增量修订提议池（仓管主管审核后发布）</h2>
           <p class="muted" style="font-size:13px">采集到爱回收新机型独有测试项时自动对比差异生成提议，未经主管确认绝不自动覆盖线上标准</p>
         </div>
-        <span class="tag amb">演示模拟 · 生产定时采集对比管道待挂接</span>
+        <span class="tag acc">21 类基准已同步 · 生产定时采集对比管道待挂接</span>
       </div>
 
       <div class="draft-list">
@@ -157,20 +169,45 @@
 import { ref, computed } from 'vue'
 import Q from '../components/Q.vue'
 import Lock from '../components/Lock.vue'
-import { AIHUISHOU_TREES } from '../data/aihuishouTrees.js'
+import { AIHUISHOU_TREES, AIHUISHOU_CATEGORY_GROUPS } from '../data/aihuishouTrees.js'
 import {
   store, currentUser, isSupervisor, go, STANDARD_TEMPLATES, publishStandardDraft
 } from '../store/warehouseStore.js'
 
+const activeGroup = ref('ALL')
 const curId = ref(STANDARD_TEMPLATES[0].id)
+
+const filteredTemplates = computed(() => {
+  if (activeGroup.value === 'ALL') return STANDARD_TEMPLATES
+  return STANDARD_TEMPLATES.filter(t => t.groupId === activeGroup.value)
+})
+
+function countInGroup(grpId) {
+  return STANDARD_TEMPLATES.filter(t => t.groupId === grpId).length
+}
+
+function selectGroup(grpId) {
+  activeGroup.value = grpId
+  const list = filteredTemplates.value
+  if (list.length && !list.some(t => t.id === curId.value)) {
+    curId.value = list[0].id
+  }
+}
+
 const curStd = computed(() => STANDARD_TEMPLATES.find(s => s.id === curId.value) || STANDARD_TEMPLATES[0])
 const curTree = computed(() => AIHUISHOU_TREES[curId.value] || AIHUISHOU_TREES['STD-PHONE'])
 const drafts = computed(() => store.data.standardDrafts || [])
 const pendingDraftCount = computed(() => drafts.value.filter(d => d.status !== 'PUBLISHED').length)
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 
 function treeOf(id) {
   return AIHUISHOU_TREES[id] || AIHUISHOU_TREES['STD-PHONE']
+}
+
+function stepSummaryOf(id) {
+  const tr = treeOf(id)
+  const n = 1 + (tr.usedSteps?.length || 0)
+  return tr.multiFaults?.length ? `${n}单选+${tr.multiFaults.length}多选` : `${n}步检验`
 }
 
 function stdName(id) {
@@ -189,7 +226,7 @@ function stdName(id) {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  background: var(--bg);
+  background: var(--soft);
   cursor: pointer;
   transition: border-color .15s, background .15s;
 }
@@ -208,10 +245,9 @@ function stdName(id) {
   border: 1px solid var(--line);
   border-left: 4px solid var(--amb);
   border-radius: 10px;
-  background: #fff;
+  background: var(--panel);
 }
 .draft-row.pub {
   border-left-color: var(--grn);
-  background: #fcfefd;
 }
 </style>

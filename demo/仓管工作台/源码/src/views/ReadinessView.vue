@@ -1,28 +1,35 @@
 <template>
-  <div class="dpage">
+  <div class="dpage" @click="hdrMoreOpen = false">
     <div class="ph">
       <div>
-        <h1>缺口闭环看板 · 禅道 14 卡 {{ totalCount }} 节点逐条核验 <Q k="rd-main" /></h1>
-        <p class="sub">全量对齐电脑版 Web H5（与销售工作台 Stitch Demo 同源设计，不再维护小程序） · 每条需求均可一键跳到对应页面实测</p>
+        <h1>缺口闭环看板 · 禅道 14 卡 {{ totalCount }} 节点核验 <Q k="rd-main" /></h1>
+        <p class="sub">纯桌面宽屏（≥1200px）对齐验收 · 点任意行一键直达对应页面实测</p>
       </div>
       <div class="row">
         <a href="./全链路流程图与开发蓝图.html" target="_blank" rel="noopener" class="btn pri" style="text-decoration:none">
           <Icon name="flow" /> 打开《全链路流程图与开发蓝图》
         </a>
-        <button class="btn" @click="exportCsv"><Icon name="download" /> 导出 183 条核验清单 CSV</button>
+        <div class="more-wrap" @click.stop>
+          <button class="more-btn" :class="{ on: hdrMoreOpen }" aria-label="更多操作" @click="hdrMoreOpen = !hdrMoreOpen">
+            <Icon name="more" />
+          </button>
+          <div v-if="hdrMoreOpen" class="more-pop">
+            <button @click="hdrMoreOpen = false; exportCsv()"><Icon name="download" />导出 183 条核验清单 CSV</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 终极版 8 大核心业务与专业 WMS 底座闭环总览 -->
+    <!-- V2 核心业务与原生桌面闭环总览 -->
     <div class="card" style="margin-bottom:14px">
       <div class="rd-top" style="margin-bottom:10px">
         <div>
-          <b style="font-size:16px">终极版八大核心业务与专业 WMS 机制 · 100% 交互逻辑闭环</b>
+          <b style="font-size:16px">十大核心业务与纯桌面仓储闭环 · 100% 交互可实测</b>
           <p class="muted" style="font-size:12.5px;margin-top:3px">
-            完整覆盖「多店抓单合单 → ASN签收防混上架 → 爱回收分步分级验货(去估价+原封分支) → 历史库存售前四关清洗Gallery → 四级库位/LPN容器/WIP工位暂借 → 波次子母四码复核与拣后红屏拦截归架 → 货架循环盲盘与串位纠偏 → 激光枪声光+iData手持PDA双端」。
+            覆盖画廊首页、订单合单、上门回收与自提、在途签收、快递10分召回、客观验货、历史清洗、锂电30天、四码出库退单红屏拦截、循环盲盘、激光枪声光监听与原生教程视频台账。
           </p>
         </div>
-        <span class="tag grn">✓ 8 / 8 核心闭环可当场实测</span>
+        <span class="tag grn">✓ {{ WMS_BASE_MODULES.length }} / {{ WMS_BASE_MODULES.length }} 闭环可当场实测</span>
       </div>
       <div class="wms-base-grid">
         <div v-for="m in WMS_BASE_MODULES" :key="m.code" class="wms-base-item">
@@ -31,7 +38,7 @@
             <b>{{ m.title }}</b>
           </div>
           <p class="muted">{{ m.desc }}</p>
-          <button class="btn sm ghost" @click="m.pda ? (store.pdaOpen = true) : go(m.route)">{{ m.pda ? '打开 PDA 端 ›' : '去实测 ›' }}</button>
+          <button class="btn sm ghost" @click="go(m.route)">去实测 ›</button>
         </div>
       </div>
     </div>
@@ -45,7 +52,7 @@
             <span> / {{ totalCount }} 条电脑版 H5 业务与防呆逻辑已本机闭环（{{ closedPct }}%）</span>
           </div>
           <p class="muted" style="font-size:13px;margin-top:4px">
-            其余 <b style="color:var(--amb)">{{ extCount }} 条</b> 为物理硬件/外部生产接口（高拍仪 RTSP 视频流、UHF 串口 SDK、顺丰/京东生产回调、闲鱼多号推送等），已在界面诚实挂标「演示模拟 · 待外部联调」，绝不假装生产接通。
+            其余 <b style="color:var(--amb)">{{ extCount }} 条</b> 为物理硬件/外部生产接口（高拍仪现场实录流、桌面感应读卡器硬件、顺丰/京东正式快递回传、闲鱼多店同步等），已在界面诚实挂标「演示模拟 · 待外部联调」，绝不假装生产接通。
           </p>
         </div>
         <div class="rd-badges">
@@ -62,6 +69,12 @@
     </div>
 
     <!-- 筛选栏 -->
+    <details class="compact-fold" style="margin-top:12px">
+      <summary>
+        <span>📋 10 大业务模块达标墙与 183 项逐条自检明细（按需展开核对）</span>
+        <span class="muted">展开详情 ▾</span>
+      </summary>
+      <div class="cf-body">
     <div class="card" style="margin-top:14px">
       <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap">
         <select v-model="groupFilter" class="inp" style="width:260px">
@@ -110,6 +123,8 @@
         </tbody>
       </table>
     </div>
+      </div>
+    </details>
   </div>
 </template>
 
@@ -120,19 +135,22 @@ import Icon from '../components/Icon.vue'
 import { ZENTAO_AUDIT_ROWS } from '../data/zentaoAudit.js'
 import { store, go, notify } from '../store/warehouseStore.js'
 
+const hdrMoreOpen = ref(false)
 const statusFilter = ref('ALL')
 const groupFilter = ref('ALL')
 const kw = ref('')
 
 const WMS_BASE_MODULES = [
-  { code: 'WMS-01', route: 'orders', title: '多店抓单与订单聚合', desc: '5店抓单巡检、漏抓补单、通卖选唯一SKU、同客同址一键合单/拆单、改址退款硬拦截、波次生成' },
-  { code: 'CRR-02', route: 'courier', title: '快递100分钟拒签与10分钟召回', desc: '送N票限10×N分钟全检显示拒签供议价、17:00去留清零、议妥件10分钟站点召回防打款后退回、企微微信群直连' },
-  { code: 'AHS-03', route: 'inspect', title: '爱回收转仓管分级验货', desc: '去报价估价纯客观分级、分步折叠+判别图例弹窗、全新原封独立分支、多选异常确认、坏货全检铁律' },
-  { code: 'WASH-04', route: 'legacy-wash', title: '历史库存阻塞清洗Gallery', desc: '红黄绿售前四道放行关卡（缺全检/缺完整视频/缺实拍库位图/缺SPU子母码），不设上限当日清零' },
-  { code: 'LOC-05', route: 'locations', title: '四级库位·LPN箱·WIP暂借', desc: 'WH01 24储位矩阵、LPN容器分格箱防丢、摄影/客服工位WIP扫码暂借挂名与归架防串位闭环' },
-  { code: 'OUT-06', route: 'outbound', title: '子母四码复核·红屏拦截归架', desc: '主机+#BAG附件袋+#BOX原盒+原厂SN四码扫绿；拣货后退单改址红屏蜂鸣锁死+双扫码退回原储位' },
-  { code: 'CYC-07', route: 'stocktake', title: '货架循环盲盘与串位纠偏', desc: '权责分离盲盘隐藏账面数、10分钟单排微盘、WIP暂借自动对冲豁免、串位一键纠偏、主管调账' },
-  { code: 'BAT-08', route: 'battery', title: '锂电池30天通电与关机统筹', desc: '自动识别内置锂电单品、防爆补电车充至50%-65%黄金半电、强制彻底关机核验、原封机禁拆封保护与快出预警' }
+  { code: '闭环 01', route: 'orders', title: '发货订单看板与合单', desc: '异常置顶队列、同客同址一键合单/拆单、改址退款硬拦截、波次生成' },
+  { code: '闭环 02', route: 'courier', title: '快递100分钟拒签与10分钟召回', desc: '送N票限10×N分钟全检拒签、17:00去留清零、10分钟召回硬锁打款、企微互通' },
+  { code: '闭环 03', route: 'inspect', title: '爱回收转仓管分级验货', desc: '去估价纯客观分级、分步折叠+判别图例、全新原封独立分支、坏货全检铁律' },
+  { code: '闭环 04', route: 'legacy-wash', title: '历史库存阻塞清洗看板', desc: '红黄绿售前四道放行关卡当日清零，正常队列底部静默折叠' },
+  { code: '闭环 05', route: 'locations', title: '四级库位·配件分格箱·工位暂借', desc: '一号仓六大库区储位矩阵、配件分格箱与工位扫码暂借归架防串位闭环' },
+  { code: '闭环 06', route: 'outbound', title: '子母四码复核·红屏拦截归架', desc: '主机+附件袋+原盒+序列号四码扫绿；拣货后退单红屏蜂鸣锁死+双扫码归架' },
+  { code: '闭环 07', route: 'stocktake', title: '货架循环盲盘与串位纠偏', desc: '权责分离盲盘隐藏账面数、10分钟微盘、工位暂借对冲、串位纠偏、主管调账' },
+  { code: '闭环 08', route: 'battery', title: '锂电池30天通电与关机统筹', desc: '异常置顶画廊、防爆车充50%~65%半电、强制彻底关机核验、原封机禁拆保护' },
+  { code: '闭环 09', route: 'reception', title: '上门回收防赃与自提核收款', desc: '自提核验销售单与公账实收一致才出库；回收防赃全检后收采购打款回执才入库' },
+  { code: '闭环 10', route: 'tutorials', title: '原生教程与 17 节点独立视频台账', desc: '17节点独立MP4(00:00)+专属Wiki+操作手册PDF+?直达+人工兜底台账' }
 ]
 
 const totalCount = ZENTAO_AUDIT_ROWS.length
@@ -261,7 +279,4 @@ function exportCsv() {
 }
 .wms-base-item .wb-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
 .wms-base-item p { font-size: 12px; line-height: 1.45; flex: 1; margin: 0; }
-@media (max-width: 1200px) {
-  .wms-base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 </style>

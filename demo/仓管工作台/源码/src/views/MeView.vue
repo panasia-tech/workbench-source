@@ -2,7 +2,7 @@
   <div class="dpage">
     <div class="ph">
       <div>
-        <h1>我的 · 岗位权限边界与 SQLite 审计留痕</h1>
+        <h1>我的 · 岗位权限边界与本机操作记录</h1>
         <p class="sub">当前登录：{{ currentUser.name }}（{{ currentUser.roleLabel }} · {{ currentUser.station }}）</p>
       </div>
       <div class="row">
@@ -16,10 +16,9 @@
         <div class="kv" style="margin-top:10px">
           <span class="k">姓名与岗位</span><span><b>{{ currentUser.name }}</b> · {{ currentUser.roleLabel }}</span>
           <span class="k">负责工位</span><span>{{ currentUser.station }}</span>
-          <span class="k">上岗演练门禁</span>
+          <span class="k">上岗实操权限</span>
           <span>
-            <span v-if="currentUser.practiceDone" class="tag grn">✓ 3 项沙盒演练已通关（真实写权限已开放）</span>
-            <span v-else class="tag red">✕ 尚未通关（真实写操作前后端双重拦截）</span>
+            <span class="tag grn">✓ 直接上岗实操（沙盒演练改为选修，不锁定真实库存）</span>
           </span>
           <span class="k">经办权限</span><span>收货拆封录制、坏货全检、拍三种图与显示器10秒视频切图、扫码防串件出库、自提核验、退回三代比对、盘点实扫举证</span>
           <span class="k">主管专属权限</span>
@@ -45,14 +44,14 @@
       <div class="card">
         <div class="ch">
           <div>
-            <h2>本机 SQLite 不可篡改审计流水</h2>
+            <h2>本机安全操作流水记录</h2>
             <p class="muted" style="font-size:12px">所有关键动作与越权拦截均实时写入 warehouse_state.sqlite3</p>
           </div>
           <button class="btn sm" @click="loadLogs">刷新日志</button>
         </div>
 
         <div v-if="logs.length === 0" class="muted" style="padding:16px 0;font-size:13px">
-          {{ store.backendOnline ? '暂无最新操作流水，去任意页面执行一次操作即可实时落库。' : '当前为纯静态离线预览模式（运行 bash 启动H5.sh 可启用 Python + SQLite 服务端审计接口）。' }}
+          {{ store.backendOnline ? '暂无最新操作流水，去任意页面执行一次操作即可实时落库。' : '当前为纯静态离线预览模式（本地启动服务端程序后可实时落库保存）。' }}
         </div>
         <table v-else class="tbl">
           <thead>

@@ -1,291 +1,353 @@
 <template>
-  <div class="page">
+  <div class="gal">
     <header class="head">
-      <div>
-        <div class="eyebrow">日常标准化 WMS · 波次路径拣货 · 子母四码防漏防串 · 拣货后紧急拦截归架</div>
-        <h1>波次拣货与出库<Q k="outbound" /></h1>
-        <p class="sub">
-          承接「订单抓取与聚合」波次单：按<b>最优库位路径拣货</b>、打包台执行<b>「主机码 + #BAG附件袋副码 + #BOX原盒副码 + 原厂SN」四码逐一扫绿</b>；若拣出后买家退单/改址，扫码瞬间触发<b>红屏蜂鸣强拦截并双扫码退回原储位</b>。
+      <div class="ttl">
+        <h1>{{ coreMode ? '打单扫码发货 · 扫码打包与退单拦截' : '波次打包与退单' }}<Q k="outbound" /></h1>
+        <p class="sum">
+          <button class="big red" @click="tab = 'ship'">
+            <b>{{ activeOutbounds.length }}</b> 单待打包 / 拦截
+          </button>
+          <button v-if="!coreMode" class="big amb" @click="tab = 'pickup'">
+            <b>{{ store.data.pickups.length }}</b> 单同城自提
+          </button>
+          <button class="big grn" @click="tab = 'return'">
+            <b>{{ store.data.returns.length }}</b> 单买家退回
+          </button>
         </p>
       </div>
-      <div class="acts">
-        <button class="btn" @click="store.pdaOpen = true"><Icon name="pda" />打开 PDA 走动拣货端</button>
-        <button class="btn" @click="go('orders')"><Icon name="inbox" />回订单池组新波次 ›</button>
-        <button class="btn" @click="openHelp('outbound')"><Icon name="help" />怎么用</button>
+
+      <div class="tools">
+        <div v-if="coreMode" class="seg" role="navigation" aria-label="发货全流程切换">
+          <button @click="go('orders')">① 待发订单与合单</button>
+          <button class="on" @click="go('outbound')">② 扫码打包与退单拦截</button>
+        </div>
+        <label v-if="tab === 'ship'" class="search">
+          <Icon name="search" />
+          <input v-model="kw" placeholder="搜收件人、地址、单号、货号、商品" />
+        </label>
+
       </div>
     </header>
 
-    <div class="seg" style="margin:16px 0">
-      <button :class="{ on: tab === 'ship' }" @click="tab = 'ship'">
-        <i class="dot red"></i>波次拣货 · 四码复核 · 拦截归架<em>{{ store.data.outbounds.length }}</em>
-      </button>
-      <button :class="{ on: tab === 'pickup' }" @click="tab = 'pickup'">
-        <i class="dot amb"></i>同城自提五步接待<em>{{ store.data.pickups.length }}</em>
-      </button>
-      <button :class="{ on: tab === 'return' }" @click="tab = 'return'">
-        <i class="dot amb"></i>买家退回三代影像复验<em>{{ store.data.returns.length }}</em>
-      </button>
+    <div class="bar2">
+      <div class="seg" role="tablist" aria-label="出库分类">
+        <button :class="{ on: tab === 'ship' }" @click="tab = 'ship'">
+          <i class="dot red"></i>快递打包与拦截 <em>{{ activeOutbounds.length }}</em>
+        </button>
+        <button v-if="!coreMode" :class="{ on: tab === 'pickup' }" @click="tab = 'pickup'">
+          <i class="dot amb"></i>同城自提接待 <em>{{ store.data.pickups.length }}</em>
+        </button>
+        <button :class="{ on: tab === 'return' }" @click="tab = 'return'">
+          <i class="dot amb"></i>买家退回复验 <em>{{ store.data.returns.length }}</em>
+        </button>
+      </div>
     </div>
 
-    <!-- 一、波次拣货路径单 + 子母四码复核 + 拣货后紧急拦截归架 -->
+    <!-- 一、快递打包与拦截：干净商品卡片（异常拦截置顶 · 已出库/归架折叠底部） -->
     <template v-if="tab === 'ship'">
-      <!-- 顶部：波次最短路径拣货单 -->
-      <section v-if="store.data.pickingWaves?.length" class="wave-panel">
-        <div class="wp-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="tag dark">当前波次拣货路径单</span>
+      <details v-if="store.data.pickingWaves?.length" class="wave-fold">
+        <summary>
+          <span>🗺 拣货波次路线单（{{ curWave?.waveNo }} · {{ curWave?.routeStops.length }} 站）</span>
+          <span class="tag acc">点击展开顺路拣货路线 ▾</span>
+        </summary>
+        <div class="wave-fold-body">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
             <button
               v-for="wv in store.data.pickingWaves"
               :key="wv.waveNo"
               class="btn sm"
               :class="{ pri: curWave?.waveNo === wv.waveNo }"
               @click="selectedWaveNo = wv.waveNo"
-            >
-              {{ wv.waveNo }}（{{ wv.routeStops.length }} 站）
+            >{{ wv.waveNo }}（{{ wv.routeStops.length }} 站）</button>
+            <button v-if="curWave" class="btn sm" @click="notify(`已发送波次拣货单 ${curWave.waveNo} 至打印机（演示）`, 'ok')">
+              <Icon name="printer" />打印拣货单
             </button>
-            <span v-if="curWave" class="muted" style="font-size:12.5px">
-              创建：{{ curWave.createdAt }} · {{ curWave.carrierGroup }} · 已按货架由近及远 + 分格箱 LPN 自动排序
-            </span>
           </div>
-          <button v-if="curWave" class="btn sm" @click="notify(`已发送波次拣货路径单 ${curWave.waveNo} 至工位打印机（演示）`, 'ok')">
-            <Icon name="printer" />打印波次拣货单
-          </button>
-        </div>
-
-        <div v-if="curWave" class="route-stops">
-          <div
-            v-for="st in curWave.routeStops"
-            :key="st.seq + st.skuCode"
-            class="stop-chip"
-            :class="{ done: st.picked }"
-            @click="st.picked = !st.picked"
-          >
-            <span class="seq">{{ st.seq }}</span>
-            <div>
-              <b class="mono">库位 {{ st.loc }}</b> · <span class="mono">#{{ st.skuCode }}</span>
-              <div class="muted" style="font-size:11.5px">{{ st.model.slice(0, 24) }}（{{ st.orderNo }}）</div>
+          <div v-if="curWave" class="route-stops">
+            <div
+              v-for="st in curWave.routeStops"
+              :key="st.seq + st.skuCode"
+              class="stop-chip"
+              :class="{ done: st.picked }"
+              @click="st.picked = !st.picked"
+            >
+              <span class="seq">{{ st.seq }}</span>
+              <div>
+                <b class="mono">库位 {{ st.loc }}</b> · <span class="mono">#{{ st.skuCode }}</span>
+                <div class="muted" style="font-size:11.5px">{{ st.model.slice(0, 24) }}（{{ st.orderNo }}）</div>
+              </div>
+              <span class="tag" :class="st.picked ? 'grn' : 'acc'">{{ st.picked ? '✓ 已拣' : '点此拣出' }}</span>
             </div>
-            <span class="tag" :class="st.picked ? 'grn' : 'acc'">{{ st.picked ? '✓ 已拣' : '点此拣出' }}</span>
           </div>
+        </div>
+      </details>
+
+      <!-- 待打包与拦截置顶 -->
+      <section v-if="shownActiveOutbounds.length" class="grp">
+        <h2><i class="dot red"></i>待打包 / 拦截处理（点开按步骤扫码发货）<em>{{ shownActiveOutbounds.length }}</em></h2>
+        <div class="grid">
+          <article
+            v-for="o in shownActiveOutbounds"
+            :key="o.id"
+            class="gc"
+            :class="obLvl(o)"
+            tabindex="0"
+            @click="openObDrawer(o.id)"
+            @keydown.enter="openObDrawer(o.id)"
+          >
+            <div class="img">
+              <img v-if="obThumb(o)" :src="obThumb(o)" :alt="o.model" />
+              <div v-else class="noimg"><b>{{ obTag(o) }}</b></div>
+              <span class="badge" :class="obLvl(o)">{{ obTag(o) }}</span>
+              <span class="kind">{{ o.waveNo || '待打包' }}</span>
+              <span class="srcb">#{{ o.skuCode }} · {{ o.locationCode }}</span>
+            </div>
+            <div class="body">
+              <h3>{{ o.model }}</h3>
+              <p class="sub mono">{{ o.orderNo }} · {{ o.deadline }}</p>
+              <div class="sd-addr" style="margin-top:8px">
+                <b>{{ o.buyer }}</b>
+                <div class="addr-line">{{ o.receiverAddr || '按订单默认收货地址发出' }}</div>
+              </div>
+              <div class="why" :class="obLvl(o)">
+                <span>{{ obWhy(o) }}</span>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
-      <div class="cols-split">
-        <div class="ob-list">
+      <div v-else class="card" style="margin-top:20px;background:var(--grn-soft);border:1px solid #bfead3">
+        <b style="color:var(--grn-ink)">✓ 当前没有待打包或待归架的出库单</b>
+      </div>
+
+      <!-- 搜索时直出；平时安静折叠到底部 -->
+      <section v-if="kw.trim() && shownDoneOutbounds.length" class="grp">
+        <h2><i class="dot grn"></i>已出库 / 已归架<em>{{ shownDoneOutbounds.length }}</em></h2>
+        <div class="grid">
           <article
-            v-for="o in store.data.outbounds"
+            v-for="o in shownDoneOutbounds"
             :key="o.id"
-            class="ob-card"
-            :class="[obLvl(o), { sel: selOb?.id === o.id }]"
-            @click="selectOb(o.id)"
+            class="gc grn"
+            tabindex="0"
+            @click="openObDrawer(o.id)"
+            @keydown.enter="openObDrawer(o.id)"
           >
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <span class="tag" :class="obLvl(o)">{{ obTag(o) }}</span>
-              <span class="mono muted" style="font-size:12px">{{ o.orderNo }}</span>
+            <div class="img">
+              <img v-if="obThumb(o)" :src="obThumb(o)" :alt="o.model" />
+              <div v-else class="noimg"><b>{{ obTag(o) }}</b></div>
+              <span class="badge grn">{{ obTag(o) }}</span>
+              <span class="kind">{{ o.locationCode }}</span>
             </div>
-            <h3>{{ o.model }}</h3>
-            <p class="muted" style="font-size:12px;margin-top:4px">
-              <span v-if="o.waveNo" class="mono">[{{ o.waveNo }}] </span>{{ o.shop }} · {{ o.buyer }}
-            </p>
-            <div v-if="o.subOrderNos && o.subOrderNos.length > 1" style="margin-top:5px">
-              <span class="tag acc">合单共包裹：{{ o.subOrderNos.join(' + ') }}</span>
+            <div class="body">
+              <h3>{{ o.model }}</h3>
+              <p class="sub mono">{{ o.orderNo }} · {{ o.waybillNo || '已归架' }}</p>
+              <div class="why grn"><span>{{ obWhy(o) }}</span></div>
             </div>
-            <p class="why-box" :class="obLvl(o)" style="margin-top:8px;padding:6px 9px;font-size:12px">{{ obWhy(o) }}</p>
           </article>
         </div>
+      </section>
 
-        <section v-if="selOb" class="card ob-det">
-          <div class="ob-top">
-            <img :src="selOb.thumb" alt="" class="ob-thumb" />
-            <div style="flex:1;min-width:0">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <span class="badge-l" :class="obLvl(selOb)">{{ LV[obLvl(selOb)].icon }} {{ obTag(selOb) }}</span>
-                <span class="tag dark">锁定单件 {{ selOb.skuCode }}</span>
-                <span class="tag">原库位 {{ selOb.locationCode }}</span>
-                <span v-if="selOb.waveNo" class="tag acc">{{ selOb.waveNo }}</span>
+      <details v-else-if="!kw.trim() && shownDoneOutbounds.length" class="qfold">
+        <summary>
+          <span>✓ 已出库 / 已归架归档队列（{{ shownDoneOutbounds.length }} 单）· 平时不用管，搜索或点击展开</span>
+          <span class="tag grn">点击展开 ▾</span>
+        </summary>
+        <div class="qfold-body">
+          <div class="grid">
+            <article
+              v-for="o in shownDoneOutbounds"
+              :key="o.id"
+              class="gc grn"
+              tabindex="0"
+              @click="openObDrawer(o.id)"
+              @keydown.enter="openObDrawer(o.id)"
+            >
+              <div class="img">
+                <img v-if="obThumb(o)" :src="obThumb(o)" :alt="o.model" />
+                <div v-else class="noimg"><b>{{ obTag(o) }}</b></div>
+                <span class="badge grn">{{ obTag(o) }}</span>
+                <span class="kind">{{ o.locationCode }}</span>
               </div>
-              <h2 style="font-size:20px;margin:8px 0 4px">{{ selOb.model }}</h2>
-              <p class="muted" style="font-size:13px">
-                订单 {{ selOb.orderNo }}
-                <template v-if="selOb.subOrderNos?.length > 1">（含合单子单 {{ selOb.subOrderNos.join('、') }}）</template>
-                · 买家 {{ selOb.buyer }} · 时限：<b>{{ selOb.deadline }}</b>
-              </p>
-            </div>
+              <div class="body">
+                <h3>{{ o.model }}</h3>
+                <p class="sub mono">{{ o.orderNo }} · {{ o.waybillNo || '已归架' }}</p>
+                <div class="why grn"><span>{{ obWhy(o) }}</span></div>
+              </div>
+            </article>
           </div>
+        </div>
+      </details>
 
-          <!-- 🚨 拣货后紧急拦截红屏蜂鸣阻断 + 自动生成待归架单闭环 -->
-          <div
-            v-if="selOb.emergencyIntercept || selOb.addressChanged || selOb.status === 'BLOCKED_NEW_ISSUE'"
-            class="intercept-alarm"
-            :class="{ triggered: selOb.emergencyAlertTriggered }"
-          >
-            <div class="ia-head">
-              <div>
-                <span class="tag red">🚨 拣货后紧急拦截 · 严禁贴单出库</span>
-                <h3 style="margin:6px 0 3px;font-size:16.5px;color:#991b1b">
-                  订单 {{ selOb.orderNo }} 在拣出后触发平台退款/改址或新瑕疵拦截，电子面单通道已硬锁死！
-                </h3>
-                <p style="font-size:12.5px;color:#7f1d1d">
-                  拦截原因：{{ selOb.pausedReason || '买家在拣货完成后发起退单/改址申请' }} ·
-                  <b>防桌底积压黑货铁律：</b>被拦截实物严禁随手塞在打包台桌底，必须当场执行下方<b>「双扫码退回原货架」</b>才算销账！
-                </p>
+      <!-- 点击出库卡片 -> 分步抽屉 -->
+      <StepDrawer
+        :open="Boolean(selOb)"
+        :title="selOb?.model || ''"
+        :subtitle="selOb ? `${selOb.orderNo} · 货号 #${selOb.skuCode} · 库位 ${selOb.locationCode}` : ''"
+        :badge="selOb ? obTag(selOb) : ''"
+        :badge-cls="selOb ? obLvl(selOb) : 'acc'"
+        :thumb="selOb ? obThumb(selOb) : ''"
+        :steps="drawerSteps"
+        :active-step="drawerStep"
+        @close="selectedObId = ''"
+        @step="drawerStep = $event"
+      >
+        <template v-if="selOb">
+          <!-- 分支 A：拣后拦截件 -->
+          <template v-if="isIntercepted(selOb)">
+            <div v-if="drawerStep === 0" class="sd-card bad" :class="{ triggered: selOb.emergencyAlertTriggered }">
+              <b>第 1 步 · 拣后紧急拦截警报（严禁贴单发出）</b>
+              <p style="font-size:13px;color:#7f1d1d">
+                原因：{{ selOb.pausedReason || '买家在拣出后申请退款或改址' }}。电子面单已硬锁死，严禁放桌底不管！
+              </p>
+              <div class="sd-addr">
+                <b>收件人：{{ selOb.buyer }}</b>
+                <div>{{ selOb.receiverAddr || '地址已冻结' }}</div>
               </div>
-              <button class="btn bad sm" :disabled="locked" @click="doScanCode(selOb.skuCode)">
-                🚨 模拟打包台扫码触发红屏蜂鸣阻断
-              </button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn bad sm" :disabled="locked" @click="doScanCode(selOb.skuCode)">
+                  🚨 演示扫码触发红屏拦截
+                </button>
+                <button class="btn pri sm" @click="drawerStep = 1">下一步：双扫码退回原货架 →</button>
+              </div>
             </div>
 
-            <div class="ia-return-box">
-              <div style="font-size:13px;font-weight:700;color:#1e293b">
-                待归架任务单：请将实物 <code class="mono">#{{ selOb.skuCode }}</code> 退回原储位 <code class="mono">LOC-{{ selOb.returnShelfBin || selOb.locationCode }}</code>
-              </div>
-              <div class="ia-inputs">
+            <div v-else class="sd-card">
+              <b>第 2 步 · 双扫码将实物退回原储位 <code>LOC-{{ selOb.returnShelfBin || selOb.locationCode }}</code></b>
+              <p class="muted" style="font-size:12.5px">扫商品码 + 原货架库位码双核销账，立即释放可售库存。</p>
+              <div style="display:grid;gap:8px">
                 <input v-model="returnForm.scannedSku" class="inp mono" placeholder="① 扫被拦截商品码" />
                 <input v-model="returnForm.scannedBin" class="inp mono" :placeholder="`② 扫原货架库位码 LOC-${selOb.returnShelfBin || selOb.locationCode}`" />
-                <button class="btn sm" :disabled="locked" @click="prefillAndReturn(selOb)">⚡ 一键双扫码退回原货架并释放锁库</button>
-                <button class="btn sm pri" :disabled="locked" @click="submitReturnShelf(selOb)">核验双码归架</button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn pri" :disabled="locked" @click="prefillAndReturn(selOb)">⚡ 一键双扫码退回原货架</button>
+                <button class="btn" :disabled="locked" @click="submitReturnShelf(selOb)">核验手填双码归架</button>
               </div>
             </div>
-          </div>
+          </template>
 
-          <div v-else-if="selOb.status === 'RETURNED_TO_SHELF'" class="why-box grn" style="margin:14px 0">
-            <b>✓ 拣货后拦截件已完成双扫码归架闭环：</b>实物 <code>#{{ selOb.skuCode }}</code> 已退回原储位 <code>{{ selOb.returnShelfBin || selOb.locationCode }}</code>，锁库已自动释放恢复可售，零桌底积压！
-          </div>
-
-          <div v-else class="why-box amb" style="margin:14px 0">
-            <b>入库披露与买家确认状态：</b>{{ selOb.disclosedDefect }}（买家确认时间：{{ selOb.customerConfirmedAt }}）
-          </div>
-
-          <!-- 打包前发现新瑕疵或买家改址：一键暂停退回销售 -->
-          <div v-if="selOb.status !== 'SHIPPED' && selOb.status !== 'RETURNED_TO_SHELF'" class="pause-bar">
-            <div>
-              <b>打包前发现新增划痕 / 配件缺失 / 买家改地址？</b>
-              <p class="muted" style="font-size:12px">严禁按旧放行资格强发！暂停后自动撤销本次出库资格并推回销售 {{ selOb.salesOwner }} 重新与买家确认。</p>
-            </div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              <input v-model="pauseNote" placeholder="写明新问题或改址说明" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px;width:230px;font-size:12.5px" />
-              <button class="btn bad sm" :disabled="locked" @click="pauseOutboundForIssue(selOb, pauseNote || selOb.pausedReason || '出库前复核异常暂停')">暂停出库并退回销售重核</button>
+          <!-- 分支 B：已归档（已出库 / 拦截已归架 / 暂停退销售） -->
+          <div v-else-if="selOb.status === 'SHIPPED' || selOb.status === 'RETURNED_TO_SHELF' || selOb.status === 'PAUSED_TO_SALES'" class="sd-card ok">
+            <b>{{ obTag(selOb) }}</b>
+            <p class="muted" style="font-size:13px">{{ obWhy(selOb) }}</p>
+            <div class="sd-addr">
+              <b>{{ selOb.buyer }}</b>
+              <div>{{ selOb.receiverAddr || '标准收货地址' }}</div>
             </div>
           </div>
 
-          <div class="check-grid">
-            <!-- 升级：一机多码（主码 + #BAG附件袋 + #BOX原盒 + 原厂SN）逐一激光扫绿 -->
-            <div class="ck-box span2">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <h4>1 & 2. 一机多码齐套防漏发 · 激光逐一扫绿（主机码 + #BAG附件袋 + #BOX原盒 + 原厂SN）</h4>
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button class="btn sm pri" :disabled="locked || selOb.status === 'SHIPPED' || selOb.status === 'RETURNED_TO_SHELF'" @click="scanAllFourCodes(selOb)">
-                    ⚡ 模拟激光连扫四码全绿
-                  </button>
-                  <button class="btn sm" :disabled="locked || selOb.status === 'SHIPPED'" @click="doScanCode('910000000002')">
-                    模拟扫错隔壁同款（触发红闪蜂鸣）
-                  </button>
-                </div>
+          <!-- 分支 C：正常待出库 3 步流程 -->
+          <template v-else>
+            <!-- 第 1 步：一机多码激光扫绿 -->
+            <div v-if="drawerStep === 0" class="sd-card">
+              <div class="sd-acts">
+                <b>第 1 步 · 一机四码逐一扫绿（防漏发配件/防串件）</b>
+                <button class="btn sm pri" :disabled="locked" @click="scanAllFourCodes(selOb)">⚡ 连扫四码全绿</button>
               </div>
-
+              <div class="sd-addr">
+                <b>收件人：{{ selOb.buyer }}</b> · {{ selOb.carrier }}<br />
+                <span>{{ selOb.receiverAddr || '标准收货地址' }}</span>
+              </div>
               <div class="multicode-grid">
-                <div
-                  v-for="(chk, key) in activeScanChecks"
-                  :key="key"
-                  class="mc-pill"
-                  :class="{ ok: chk.scanned }"
-                >
+                <div v-for="(chk, key) in activeScanChecks" :key="key" class="mc-pill" :class="{ ok: chk.scanned }">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                    <span class="tag" :class="chk.scanned ? 'grn' : 'amb'">{{ chk.scanned ? '✓ 已扫绿' : '待扫码' }}</span>
-                    <span class="muted" style="font-size:11.5px">取件位：{{ chk.loc }}</span>
+                    <span class="tag" :class="chk.scanned ? 'grn' : 'amb'">{{ chk.scanned ? '✓ 已扫绿' : '待扫' }}</span>
+                    <span class="muted" style="font-size:11.5px">{{ fmtCodeLabel(chk.loc) }}</span>
                   </div>
                   <b style="font-size:13px">{{ chk.label }}</b>
-                  <code class="mono mc-code">{{ chk.code }}</code>
-                  <button
-                    v-if="!chk.scanned && selOb.status !== 'SHIPPED' && selOb.status !== 'RETURNED_TO_SHELF'"
-                    class="btn sm ghost"
-                    :disabled="locked"
-                    @click="doScanCode(chk.code)"
-                  >🔫 激光扫此码</button>
+                  <code class="mono mc-code">{{ fmtCodeLabel(chk.code) }}</code>
+                  <button v-if="!chk.scanned" class="btn sm ghost" :disabled="locked" @click="doScanCode(chk.code)">🔫 扫码</button>
                 </div>
               </div>
-
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <input
                   v-model="scanInput"
                   class="inp mono"
-                  style="flex:1;min-width:220px;min-height:34px;padding:6px 10px"
-                  placeholder="支持硬件激光扫码枪免聚焦直扫，或在此输入条码回车核验…"
+                  style="flex:1;min-width:180px"
+                  placeholder="扫码枪直扫或输码回车…"
                   @keydown.enter="doScanCode(scanInput)"
                 />
-                <button class="btn sm" :disabled="locked" @click="doScanCode(scanInput)">回车核验条码</button>
+                <button class="btn sm" :disabled="locked" @click="doScanCode('513211540026')">模拟扫错隔壁同款</button>
               </div>
-
-              <p v-if="selOb.scannedCode && !selOb.scanVerified && !isAllMultiScanned" class="why-box amb" style="margin-top:4px">
-                当前最近扫描：<code class="mono">{{ selOb.scannedCode }}</code> · 请把上方 4 项子母码与机身 SN 全部扫绿后方可解锁面单发货（硬防漏发电源线/附件袋与串件）！
-              </p>
-              <p v-else-if="selOb.scanVerified && isAllMultiScanned" class="why-box grn" style="margin-top:4px">
-                ✓ 主机码 + 编号附件袋 #BAG + 原盒/合单件 #BOX + 机身原厂 SN 四码核验 100% 齐套一致！
-              </p>
             </div>
 
-            <div class="ck-box">
-              <h4>3. 出库品相复核与封箱录像可读确认</h4>
-              <label><input type="checkbox" v-model="selOb.conditionRechecked" :disabled="selOb.status === 'SHIPPED' || selOb.status === 'RETURNED_TO_SHELF'" />当前外观与入库披露一致，无新增未确认磕碰</label>
-              <label><input type="checkbox" v-model="selOb.packVideoRecorded" :disabled="selOb.status === 'SHIPPED' || selOb.status === 'RETURNED_TO_SHELF'" />已全程录制气泡柱加固与封箱贴单视频</label>
-              <label><input type="checkbox" v-model="selOb.packVideoReadable" :disabled="selOb.status === 'SHIPPED' || selOb.status === 'RETURNED_TO_SHELF'" />已回放确认打包视频清晰可读（非黑屏坏片）</label>
+            <!-- 第 2 步：品相与封箱录像确认 -->
+            <div v-else-if="drawerStep === 1" class="sd-card">
+              <b>第 2 步 · 品相复核与封箱录像可读确认</b>
+              <p class="muted" style="font-size:12.5px">入库披露：{{ selOb.disclosedDefect }}（买家确认：{{ selOb.customerConfirmedAt }}）</p>
+              <label class="ck-row"><input type="checkbox" v-model="selOb.conditionRechecked" /><span>当前外观与入库披露一致，无新增未确认磕碰</span></label>
+              <label class="ck-row"><input type="checkbox" v-model="selOb.packVideoRecorded" /><span>已全程录制气泡柱加固与封箱贴单视频</span></label>
+              <label class="ck-row"><input type="checkbox" v-model="selOb.packVideoReadable" /><span>已回放确认打包视频清晰可读（非黑屏坏片）</span></label>
+
+              <details style="margin-top:4px">
+                <summary class="muted" style="font-size:12px;cursor:pointer">打包时发现新瑕疵或买家改址？点此暂停退回销售 ›</summary>
+                <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+                  <input v-model="pauseNote" class="inp" style="flex:1;min-width:180px" placeholder="写明新问题或改址说明" />
+                  <button class="btn bad sm" :disabled="locked" @click="doPauseForIssue(selOb)">暂停出库退回销售</button>
+                </div>
+              </details>
             </div>
 
-            <div class="ck-box">
-              <h4>4. 选用包材 · 打印热敏电子面单 · 揽收出库</h4>
-              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
-                <label style="display:grid;gap:4px;font-size:12px;font-weight:600;min-width:0">
-                  打包耗材型号（出库自动扣减）
-                  <select v-model="selOb.packMaterialCode" class="inp" style="min-height:32px;padding:4px 8px;font-size:12px;min-width:0" :disabled="selOb.status === 'SHIPPED'">
+            <!-- 第 3 步：选包材、打面单、放行发货 -->
+            <div v-else class="sd-card" :class="shipCheck.ok ? 'ok' : ''">
+              <b>第 3 步 · 选包材 · 打印电子面单 · 放行发货</b>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <label style="display:grid;gap:4px;font-size:12px;font-weight:600">
+                  打包耗材（自动扣减）
+                  <select v-model="selOb.packMaterialCode" class="inp">
                     <option v-for="pm in store.data.packingMaterials" :key="pm.code" :value="pm.code">
                       {{ pm.name.slice(0, 14) }}（余 {{ pm.stock }}{{ pm.unit }}）
                     </option>
                   </select>
                 </label>
-                <label style="display:grid;gap:4px;font-size:12px;font-weight:600;min-width:0">
+                <label style="display:grid;gap:4px;font-size:12px;font-weight:600">
                   快递电子运单号
-                  <input v-model="selOb.waybillNo" class="inp mono" style="min-height:32px;padding:4px 8px;font-size:12.5px;min-width:0" placeholder="打印面单自动取号" />
+                  <input v-model="selOb.waybillNo" class="inp mono" placeholder="点打印自动取号" />
                 </label>
               </div>
-
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px">
-                <button class="btn sm" :disabled="locked || selOb.addressChanged || selOb.emergencyIntercept || selOb.status === 'RETURNED_TO_SHELF'" @click="openWaybillPreview(selOb)">
-                  <Icon name="printer" />{{ selOb.waybillPrinted ? '预览重打热敏电子面单' : '取号并打印热敏电子面单' }}
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button class="btn" :disabled="locked" @click="openWaybillPreview(selOb)">
+                  <Icon name="printer" />{{ selOb.waybillPrinted ? '重打热敏面单' : '取号并打印热敏面单' }}
                 </button>
-                <span v-if="selOb.waybillPrinted" class="tag grn">✓ 三段码面单已就绪</span>
+                <span v-if="selOb.waybillPrinted" class="tag grn">✓ 面单已就绪</span>
               </div>
-
-              <div style="margin-top:6px">
-                <span v-if="selOb.status === 'SHIPPED'" class="tag grn">✓ 已完成齐套扫码出库 · 运单 {{ selOb.waybillNo }} 已回写店铺</span>
-                <span v-else-if="selOb.status === 'RETURNED_TO_SHELF'" class="tag grn">✓ 拦截件已双扫码退回原储位 {{ selOb.returnShelfBin || selOb.locationCode }}</span>
-                <Lock
-                  v-else
-                  :ok="shipCheck.ok"
-                  :reason="shipCheck.why"
-                  penalty="确认出库后自动扣减包材耗材、记录 WMS 出库流水，并将运单号同步回写订单聚合池与平台店铺。"
-                  @go="confirmShipOutbound(selOb)"
-                >确认四码齐套无误 · 放行发货出库</Lock>
-              </div>
+              <Lock
+                :ok="shipCheck.ok"
+                :reason="shipCheck.why"
+                penalty="确认出库后自动扣减包材、记入库出流水，并将运单号回写至发货订单。"
+                @go="doConfirmShip(selOb)"
+              >确认四码齐套 · 放行发货出库</Lock>
             </div>
+          </template>
+        </template>
+
+        <template v-if="selOb && selOb.status !== 'SHIPPED' && selOb.status !== 'RETURNED_TO_SHELF' && selOb.status !== 'PAUSED_TO_SALES'" #footer>
+          <button class="btn sm" :disabled="drawerStep === 0" @click="drawerStep--">← 上一步</button>
+          <div style="display:flex;gap:8px">
+            <button v-if="drawerStep < drawerSteps.length - 1" class="btn sm pri" @click="drawerStep++">下一步 →</button>
+            <button class="btn sm" @click="selectedObId = ''">先关掉</button>
           </div>
-        </section>
-      </div>
+        </template>
+      </StepDrawer>
     </template>
 
-    <!-- 二、同城自提五步接待 -->
-    <div v-else-if="tab === 'pickup'" class="pickup-wrap">
+    <!-- 二、同城自提接待 -->
+    <div v-else-if="tab === 'pickup'" class="pickup-wrap" style="margin-top:16px">
       <section v-for="p in store.data.pickups" :key="p.id" class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
           <div>
-            <span class="tag amb">同城自提预约 · 取货码 {{ p.pickupCode }}</span>
-            <h3 style="margin:6px 0 2px;font-size:19px">{{ p.model }}（货号 <code>{{ p.skuCode }}</code> · 库位 {{ p.locationCode }}）</h3>
+            <span class="tag amb">同城自提 · 取货码 {{ p.pickupCode }}</span>
+            <span class="tag acc" style="margin-left:6px">
+              {{ p.paymentMode === 'PREPAID_ONLINE' ? `线上已担保 ¥${p.amount || 699}` : (p.paidVerified ? `✓ 到店实收 ¥${p.amount}` : `到店应收 ¥${p.amount || 0}`) }}
+            </span>
+            <h3 style="margin:6px 0 2px;font-size:18px">{{ p.model }}（货号 <code>{{ p.skuCode }}</code> · 库位 {{ p.locationCode }}）</h3>
             <p class="muted" style="font-size:13px">{{ p.buyer }} · {{ p.appointment }} · 对接销售：{{ p.salesOwner }}</p>
           </div>
-          <div class="why-box amb">
-            <b>自提三条铁律：</b>① 客户严禁进仓库货架区；② 1楼接待区由客户自行验货，仓管绝不议价谈钱；③ 装车过半当场点确认收货。
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="why-box amb">客户禁入货架区 · 核清公司收款后扫码出库</div>
+            <button class="btn sm pri" @click="go('reception', p.id)">在「上门回收与自提」备货收款 ›</button>
           </div>
         </div>
-
         <div class="pkp-steps">
           <div v-for="(s, idx) in p.steps" :key="s.n" class="pkp-card" :class="{ done: s.done }">
             <div style="display:flex;justify-content:space-between;align-items:center">
@@ -296,8 +358,8 @@
             <p class="muted" style="font-size:12.5px">{{ s.desc }}</p>
             <Lock
               v-if="!s.done"
-              :ok="(idx === 0 || p.steps[idx - 1].done) && !locked"
-              :reason="locked ? '先做完练习' : `请先完成第 ${idx} 步「${p.steps[idx - 1]?.title}」`"
+              :ok="idx === 0 || p.steps[idx - 1].done"
+              :reason="`请先完成第 ${idx} 步`"
               kind="sm pri"
               @go="advancePickupStep(p, idx)"
             >完成此步</Lock>
@@ -306,8 +368,8 @@
       </section>
     </div>
 
-    <!-- 三、买家退回三代影像同屏比对与独立复验（G10） -->
-    <div v-else class="return-wrap">
+    <!-- 三、买家退回三代影像同屏比对与独立复验 -->
+    <div v-else class="return-wrap" style="margin-top:16px">
       <section v-for="r in store.data.returns" :key="r.id" class="card">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
           <div>
@@ -316,68 +378,53 @@
               <span class="tag">退回单 {{ r.returnNo }}</span>
               <span class="tag">原订单 {{ r.origOrderNo }}</span>
             </div>
-            <h2 style="font-size:20px;margin:8px 0 4px">{{ r.model }}（<code>{{ r.skuCode }}</code> · SN {{ r.sn }}）</h2>
-            <p class="muted" style="font-size:13px">买家退货理由：{{ r.buyerReason }} · 签收运单：{{ r.returnWaybill }}</p>
+            <h2 style="font-size:19px;margin:8px 0 4px">{{ r.model }}（<code>{{ r.skuCode }}</code> · SN {{ r.sn }}）</h2>
+            <p class="muted" style="font-size:13px">退货理由：{{ r.buyerReason }} · 签收运单：{{ r.returnWaybill }}</p>
           </div>
-          <span class="tag grn">机身 SN 三码核对一致（非调包件）</span>
+          <span class="tag grn">SN 三码核对一致</span>
         </div>
 
         <div class="gen3-grid">
-          <div class="gen-box">
-            <b>① 原入库全检影像（底档）</b>
-            <img :src="r.generationPhotos.inboundOrig" alt="原入库影像" />
-          </div>
-          <div class="gen-box">
-            <b>② 原发货封箱影像（出库前完好证明）</b>
-            <img :src="r.generationPhotos.outboundOrig" alt="原发货影像" />
-          </div>
-          <div class="gen-box">
-            <b>③ 本次买家退回拆封复验影像</b>
-            <img :src="r.generationPhotos.returnNow" alt="本次退回影像" />
-          </div>
+          <div class="gen-box"><b>① 原入库影像</b><img :src="r.generationPhotos.inboundOrig" alt="原入库影像" /></div>
+          <div class="gen-box"><b>② 原发货影像</b><img :src="r.generationPhotos.outboundOrig" alt="原发货影像" /></div>
+          <div class="gen-box"><b>③ 本次退回影像</b><img :src="r.generationPhotos.returnNow" alt="本次退回影像" /></div>
         </div>
 
         <div class="ret-form">
           <div class="rf-left">
             <label>
-              本次退回独立复验实测结论（必填，严禁照抄上次入库结论！）
-              <textarea v-model="retForm.summary" :disabled="r.recheckDone" placeholder="例如：本次退回实测音量开至85%以上确有低频共振杂音，且底部防滑脚垫少1颗；与原发货前状态存在差异，建议转入待修区检修，不直接恢复可售。"></textarea>
+              本次退回独立复验结论（必填）
+              <textarea v-model="retForm.summary" :disabled="r.recheckDone"></textarea>
             </label>
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
               <label style="display:flex;align-items:center;gap:6px;font-size:13px">
-                回库目标分位：
+                回库分位：
                 <select v-model="retForm.targetZone" :disabled="r.recheckDone" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px">
                   <option value="待修/送修中">待修/送修中（不可售）</option>
                   <option value="异常隔离（不可售）">异常隔离（不可售）</option>
-                  <option value="已复核可售">已复核可售（须确认全功能完好）</option>
+                  <option value="已复核可售">已复核可售（确认完好）</option>
                 </select>
               </label>
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
                 <input type="checkbox" v-model="retForm.needUpstreamClaim" :disabled="r.recheckDone" />
-                属原采购隐藏暗病，需单独推送原采购向卖家追偿（与买家售后分开结案 G10）
+                属原采购暗病需上游追偿
               </label>
             </div>
           </div>
-
           <div class="rf-right">
-            <div class="why-box amb" style="margin-bottom:10px">
-              <b>G10 双线独立结案说明：</b><br />
-              · 买家售后线：{{ r.customerAftersaleState }}<br />
-              · 原采购追偿线：{{ r.upstreamClaimState }}
-            </div>
-            <span v-if="r.recheckDone" class="tag grn">✓ 已归档至「{{ r.restockZone }}」：{{ r.recheckSummary }}</span>
+            <span v-if="r.recheckDone" class="tag grn">✓ 已归档至「{{ r.restockZone }}」</span>
             <Lock
               v-else
-              :ok="Boolean(retForm.summary.trim().length >= 6) && !locked"
-              :reason="locked ? '先做完 3 个练习' : '还没录入本次独立复验实测结论（至少 6 个字），退回件严禁免检或照抄原入库结论直接回架！'"
+              :ok="Boolean(retForm.summary.trim().length >= 6)"
+              reason="请填写至少 6 个字的独立复验实测结论"
               @go="submitCustomerReturnRecheck(r, retForm)"
-            >提交本次独立复验结论并分位回库</Lock>
+            >提交复验结论并分位回库</Lock>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- 100×150mm 标准热敏电子面单预览弹窗 -->
+    <!-- 热敏电子面单预览弹窗 -->
     <div v-if="waybillModalOb" class="mask" @click.self="waybillModalOb = null">
       <div class="modal" role="dialog" aria-label="热敏电子面单打印预览">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -397,22 +444,15 @@
           </div>
           <div class="wb-sec">
             <b>收：</b>{{ waybillModalOb.buyer }}<br />
-            <span>{{ waybillModalOb.receiverAddr || '深圳市演示区默认收货处' }}</span>
-          </div>
-          <div class="wb-sec">
-            <b>寄：</b>泛亚演示仓 WH01 · 深圳市演示区样本仓
+            <span>{{ waybillModalOb.receiverAddr || '广东省深圳市南山区标准收货地址' }}</span>
           </div>
           <div class="wb-sec" style="border-bottom:0">
-            <b>配货明细（核对防漏）：</b><br />
-            · 主单 {{ waybillModalOb.orderNo }}：#{{ waybillModalOb.skuCode }}（库位 {{ waybillModalOb.locationCode }}） + {{ waybillModalOb.bagCode }}<br />
-            <template v-if="waybillModalOb.extraItems?.length">
-              · 合单共发：{{ waybillModalOb.extraItems.map(x => `${x.orderNo} #${x.skuCode}(${x.locationCode})`).join('；') }}
-            </template>
+            <b>配货：</b>#{{ waybillModalOb.skuCode }}（{{ waybillModalOb.locationCode }}） + {{ waybillModalOb.bagCode }}
           </div>
         </div>
         <div class="mfoot">
           <button class="btn" @click="waybillModalOb = null">关闭预览</button>
-          <button class="btn pri" @click="waybillModalOb = null; notify('热敏打印机已吐纸 1 张（100×150mm），请贴于外箱正面！', 'ok')">
+          <button class="btn pri" @click="waybillModalOb = null; notify('热敏打印机已出纸（100×150mm）！', 'ok')">
             <Icon name="printer" />确认出纸打印
           </button>
         </div>
@@ -426,10 +466,11 @@ import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import Icon from '../components/Icon.vue'
 import Q from '../components/Q.vue'
 import Lock from '../components/Lock.vue'
+import StepDrawer from '../components/StepDrawer.vue'
+import { resolveProductThumb } from '../utils/galleryHelper.js'
 import { onGlobalBarcodeScan } from '../utils/scannerAudio.js'
 import {
   store,
-  LV,
   currentUser,
   go,
   openHelp,
@@ -441,16 +482,42 @@ import {
   printOutboundThermalWaybill,
   ensureOutboundScanChecks,
   scanOutboundMultiCode,
-  completeInterceptReturnToShelf
-} from '../store/warehouseStore.js'
+  completeInterceptReturnToShelf, fmtCodeLabel } from '../store/warehouseStore.js'
 
-const tab = ref(store.routeParam?.startsWith('RET-') ? 'return' : store.routeParam?.startsWith('PKP-') ? 'pickup' : 'ship')
-const selectedObId = ref(store.data.outbounds[0]?.id || '')
+const props = defineProps({ coreMode: { type: Boolean, default: false } })
+
+const tab = ref(
+  props.coreMode
+    ? (store.routeParam?.startsWith('RET-') ? 'return' : 'ship')
+    : (store.routeParam?.startsWith('RET-') ? 'return' : store.routeParam?.startsWith('PKP-') ? 'pickup' : 'ship')
+)
+const kw = ref('')
+const selectedObId = ref('')
+const drawerStep = ref(0)
 const selectedWaveNo = ref(store.data.pickingWaves?.[0]?.waveNo || '')
 const scanInput = ref('')
 const pauseNote = ref('')
 const waybillModalOb = ref(null)
 const returnForm = reactive({ scannedSku: '', scannedBin: '' })
+const locked = computed(() => false)
+
+const isIntercepted = (o) => Boolean(o && (o.emergencyIntercept || o.addressChanged || o.status === 'BLOCKED_NEW_ISSUE'))
+const isDoneOb = (o) => o.status === 'SHIPPED' || o.status === 'RETURNED_TO_SHELF' || o.status === 'PAUSED_TO_SALES'
+
+const activeOutbounds = computed(() => {
+  const list = (store.data.outbounds || []).filter(o => !isDoneOb(o))
+  return list.sort((a, b) => (isIntercepted(b) ? 1 : 0) - (isIntercepted(a) ? 1 : 0))
+})
+const doneOutbounds = computed(() => (store.data.outbounds || []).filter(isDoneOb))
+
+function matchKw(o) {
+  const q = kw.value.trim().toLowerCase()
+  if (!q) return true
+  return `${o.orderNo} ${o.skuCode} ${o.model} ${o.buyer} ${o.receiverAddr || ''} ${o.locationCode}`.toLowerCase().includes(q)
+}
+
+const shownActiveOutbounds = computed(() => activeOutbounds.value.filter(matchKw))
+const shownDoneOutbounds = computed(() => doneOutbounds.value.filter(matchKw))
 
 const curWave = computed(() =>
   (store.data.pickingWaves || []).find(w => w.waveNo === selectedWaveNo.value) || store.data.pickingWaves?.[0] || null
@@ -458,33 +525,53 @@ const curWave = computed(() =>
 
 watch(() => store.data.pickingWaves?.length, () => {
   if (store.data.pickingWaves?.length) selectedWaveNo.value = store.data.pickingWaves[0].waveNo
-  if (store.data.outbounds?.length) selectedObId.value = store.data.outbounds[0].id
 })
 
 watch(() => store.routeParam, (v) => {
   if (!v) return
   if (v.startsWith('RET-')) tab.value = 'return'
   else if (v.startsWith('PKP-')) tab.value = 'pickup'
-  else if (store.data.outbounds.some(o => o.id === v)) {
+  else if ((store.data.outbounds || []).some(o => o.id === v)) {
     tab.value = 'ship'
-    selectedObId.value = v
+    openObDrawer(v)
   }
-})
+}, { immediate: true })
 
-const selOb = computed(() => store.data.outbounds.find(o => o.id === selectedObId.value) || store.data.outbounds[0])
-const locked = computed(() => !currentUser.value.practiceDone)
-
+const selOb = computed(() =>
+  selectedObId.value ? (store.data.outbounds || []).find(o => o.id === selectedObId.value) || null : null
+)
 const activeScanChecks = computed(() => ensureOutboundScanChecks(selOb.value))
 const isAllMultiScanned = computed(() => {
   const chks = Object.values(activeScanChecks.value || {})
   return chks.length > 0 && chks.every(c => !c || c.scanned)
 })
 
-function selectOb(id) {
+const drawerSteps = computed(() => {
+  const o = selOb.value
+  if (!o || isDoneOb(o)) return []
+  if (isIntercepted(o)) {
+    return [
+      { key: 'alarm', label: '核对拦截警报', done: drawerStep.value > 0, locked: false },
+      { key: 'return', label: '双扫码回原货架', done: o.status === 'RETURNED_TO_SHELF', locked: false }
+    ]
+  }
+  return [
+    { key: 'scan', label: '一机四码扫绿', done: isAllMultiScanned.value && o.scanVerified, locked: false },
+    { key: 'video', label: '品相与封箱录像', done: Boolean(o.conditionRechecked && o.packVideoRecorded && o.packVideoReadable), locked: false },
+    { key: 'ship', label: '包材面单发货', done: o.status === 'SHIPPED', locked: false }
+  ]
+})
+
+function openObDrawer(id) {
   selectedObId.value = id
   scanInput.value = ''
   returnForm.scannedSku = ''
   returnForm.scannedBin = ''
+  drawerStep.value = 0
+}
+
+function obThumb(o) {
+  return o.thumb || resolveProductThumb(store.data, { skuCode: o.skuCode, model: o.model })
 }
 
 function doScanCode(code) {
@@ -502,6 +589,7 @@ function scanAllFourCodes(ob) {
       if (!ok) break
     }
   }
+  if (ob.scanVerified) drawerStep.value = 1
 }
 
 function prefillAndReturn(ob) {
@@ -509,283 +597,169 @@ function prefillAndReturn(ob) {
   const bin = ob.returnShelfBin || ob.locationCode || 'A-10'
   returnForm.scannedSku = ob.skuCode
   returnForm.scannedBin = `LOC-${bin}`
-  completeInterceptReturnToShelf(ob, returnForm)
+  if (completeInterceptReturnToShelf(ob, returnForm)) selectedObId.value = ''
 }
 
 function submitReturnShelf(ob) {
-  completeInterceptReturnToShelf(ob, returnForm)
+  if (completeInterceptReturnToShelf(ob, returnForm)) selectedObId.value = ''
+}
+
+function doPauseForIssue(ob) {
+  pauseOutboundForIssue(ob, pauseNote.value || ob.pausedReason || '出库前复核异常暂停')
+  selectedObId.value = ''
 }
 
 function openWaybillPreview(ob) {
-  if (printOutboundThermalWaybill(ob)) {
-    waybillModalOb.value = ob
-  }
+  if (printOutboundThermalWaybill(ob)) waybillModalOb.value = ob
+}
+
+function doConfirmShip(ob) {
+  confirmShipOutbound(ob)
+  if (ob.status === 'SHIPPED') selectedObId.value = ''
 }
 
 let offWedge = null
 onMounted(() => {
   offWedge = onGlobalBarcodeScan((code) => {
-    if (store.pdaOpen || store.route !== 'outbound' || tab.value !== 'ship') return
+    if (store.route !== 'outbound' || tab.value !== 'ship' || !selOb.value) return
     doScanCode(code)
   })
 })
-onBeforeUnmount(() => {
-  if (offWedge) offWedge()
-})
+onBeforeUnmount(() => { if (offWedge) offWedge() })
 
 function obLvl(o) {
-  if (o.status === 'SHIPPED' || o.status === 'RETURNED_TO_SHELF') return 'grn'
-  return 'red'
+  if (isDoneOb(o)) return 'grn'
+  return isIntercepted(o) ? 'red' : 'amb'
 }
 function obTag(o) {
-  if (o.status === 'SHIPPED') return '已出库回传'
-  if (o.status === 'RETURNED_TO_SHELF') return '拦截已归架'
+  if (o.status === 'SHIPPED') return '✓ 已出库'
+  if (o.status === 'RETURNED_TO_SHELF') return '✓ 拦截已归架'
   if (o.status === 'PAUSED_TO_SALES') return '已暂停退销售'
-  if (o.emergencyIntercept || o.status === 'BLOCKED_NEW_ISSUE' || o.addressChanged) return '🚨 拣后紧急拦截'
-  return '17:00 待四码复核'
+  if (isIntercepted(o)) return '🚨 拣后拦截'
+  return '待扫四码打包'
 }
 function obWhy(o) {
-  if (o.status === 'SHIPPED') return `已四码齐套出库 · 运单 ${o.waybillNo} 已回写店铺`
-  if (o.status === 'RETURNED_TO_SHELF') return `拦截件已双扫码退回原货架 ${o.returnShelfBin || o.locationCode} 并释放锁库`
-  if (o.status === 'PAUSED_TO_SALES') return `已撤销旧放行资格退回销售：${o.pausedReason}`
-  if (o.emergencyIntercept || o.addressChanged || o.status === 'BLOCKED_NEW_ISSUE') return o.pausedReason
-  return `待扫绿「主机码 + #BAG附件袋 + #BOX原盒 + 原厂SN」四码防漏防串`
+  if (o.status === 'SHIPPED') return `已四码出库 · 运单 ${o.waybillNo}`
+  if (o.status === 'RETURNED_TO_SHELF') return `已退回原货架 ${o.returnShelfBin || o.locationCode} 并释放锁库`
+  if (o.status === 'PAUSED_TO_SALES') return `已退回销售重核：${o.pausedReason}`
+  if (isIntercepted(o)) return o.pausedReason || '买家退款/改址拦截，点开退回货架 ›'
+  return '点开扫主机、配件袋、原盒与序列号四码发货 ›'
 }
 
 const shipCheck = computed(() => {
   const o = selOb.value
   if (!o) return { ok: false, why: '未选择订单' }
-  if (locked.value) return { ok: false, why: '先去「学」完成 3 个练习' }
-  if (o.status === 'RETURNED_TO_SHELF') return { ok: false, why: '该单已拦截归架结案' }
-  if (o.status === 'PAUSED_TO_SALES') return { ok: false, why: '已暂停出库并退回销售重核，等销售拿到买家新确认后再发' }
-  if (o.emergencyIntercept || o.addressChanged || o.status === 'BLOCKED_NEW_ISSUE') {
-    return { ok: false, why: '该订单已被紧急拦截锁定！严禁打单发货，请完成上方「双扫码退回原货架」' }
-  }
+  if (isIntercepted(o)) return { ok: false, why: '已被拦截锁定！请先完成双扫码退回原货架' }
   if (!isAllMultiScanned.value || !o.scanVerified) {
     const missing = Object.values(activeScanChecks.value || {}).filter(c => c && !c.scanned).map(c => c.label)
-    return {
-      ok: false,
-      why: `打包台四码齐套尚未扫完（还缺：${missing.join('、') || '主副码核验'}），防止漏发电源线/附件袋或串件！`
-    }
+    return { ok: false, why: `四码未扫完（缺：${missing.join('、') || '主副码'}）` }
   }
   const obSku = (store.data.skus || []).find(s => s.code === o.skuCode)
   if (obSku && obSku.hasLithiumBattery && obSku.sealBranch !== 'SEALED_NEW' && ((obSku.daysSincePowerOn || 0) >= 30 || obSku.powerOffVerified === false)) {
-    return {
-      ok: false,
-      why: `🔋 锂电防损硬拦截：本机距上次通电已 ${obSku.daysSincePowerOn} 天（或未核验关机），严禁盲发亏电黑屏机！请先去「锂电30天统筹」完成通电唤醒复测后再打包`
-    }
+    return { ok: false, why: `🔋 这台带锂电池（已 ${obSku.daysSincePowerOn} 天未通电或未关机），先充下电再发！` }
   }
   if (!o.conditionRechecked || !o.packVideoRecorded || !o.packVideoReadable) {
-    return { ok: false, why: '第 3 步还没勾完：请确认外观无新增问题、已录封箱视频并回放确认可读' }
+    return { ok: false, why: '第 2 步品相与封箱录像尚未确认完' }
   }
-  if (!o.waybillNo?.trim()) {
-    return { ok: false, why: '第 4 步还没取号打印快递电子运单号' }
-  }
+  if (!o.waybillNo?.trim()) return { ok: false, why: '请先取号打印电子运单' }
   return { ok: true, why: '' }
 })
 
 const retForm = reactive({
-  summary: '实测音量开至90%确有轻微低频共振，底部防滑脚垫少1颗；属售出期间损耗，转入待修区更换脚垫与检测单元。',
+  summary: '实测音量开至90%确有轻微低频共振，底部防滑脚垫少1颗；转入待修区检修。',
   targetZone: '待修/送修中',
   needUpstreamClaim: false
 })
 </script>
 
 <style scoped>
-.wave-panel {
+.wave-fold {
+  margin-top: 14px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 13px 16px;
-  margin-bottom: 14px;
+  border-radius: 10px;
+  overflow: hidden;
 }
-.wp-head {
+.wave-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 10px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 650;
 }
-.route-stops {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 11px;
-}
+.wave-fold > summary::-webkit-details-marker { display: none; }
+.wave-fold-body { padding: 12px 14px; border-top: 1px solid var(--line); background: var(--soft); }
+.route-stops { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .stop-chip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--soft);
-  border: 1px solid var(--line);
+  gap: 9px;
+  padding: 8px 10px;
   border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
   cursor: pointer;
-  font-size: 12.5px;
 }
-.stop-chip.done {
-  background: #f4fbf7;
-  border-color: #bfead3;
-}
-.stop-chip .seq {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+.stop-chip.done { background: #f2fbf6; border-color: #bfead3; }
+.seq {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   background: var(--acc);
   color: #fff;
+  font-weight: 800;
+  font-size: 12px;
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 12px;
+  flex: none;
 }
 .stop-chip.done .seq { background: var(--grn); }
-
-.ob-list { display: grid; gap: 10px; }
-.ob-card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--red);
-  border-radius: 10px;
-  padding: 13px 15px;
-  cursor: pointer;
-}
-.ob-card.grn { border-left-color: var(--grn); }
-.ob-card.sel { box-shadow: 0 0 0 2px var(--acc); background: #fafcff; }
-.ob-card h3 { font-size: 14.5px; margin-top: 6px; font-weight: 700; }
-
-.ob-top { display: flex; gap: 16px; align-items: center; }
-.ob-thumb { width: 120px; height: 90px; border-radius: 9px; object-fit: cover; border: 1px solid var(--line); flex: none; }
-
-.intercept-alarm {
-  margin: 14px 0;
-  padding: 14px 16px;
-  background: #fef2f2;
-  border: 2px solid #dc2626;
-  border-radius: 11px;
-  display: grid;
-  gap: 12px;
-}
-.intercept-alarm.triggered {
-  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.22);
-}
-.ia-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.ia-return-box {
-  background: #fff;
-  border: 1px solid #fecaca;
-  border-radius: 9px;
-  padding: 11px 13px;
-  display: grid;
-  gap: 9px;
-}
-.ia-inputs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.ia-inputs .inp {
-  min-height: 34px;
-  padding: 6px 10px;
-  font-size: 12.5px;
-  width: 205px;
-}
-
-.pause-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 11px 14px;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  margin-bottom: 14px;
-  font-size: 13px;
-}
-
-.check-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.ck-box { background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 13px 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.ck-box.span2 { grid-column: 1 / -1; }
-.ck-box h4 { font-size: 14px; margin-bottom: 2px; }
-.ck-box label { display: flex; align-items: flex-start; gap: 7px; font-size: 13px; cursor: pointer; line-height: 1.45; }
-
-.multicode-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
-}
-.mc-pill {
-  background: #fff;
-  border: 1.5px dashed #cbd5e1;
-  border-radius: 9px;
-  padding: 10px 11px;
-  display: grid;
-  gap: 5px;
-  align-content: start;
-  min-width: 0;
-}
-.mc-pill.ok {
-  background: #f0fdf4;
-  border: 1.5px solid #22c55e;
-}
-.mc-code {
+.addr-line {
+  margin-top: 2px;
+  color: var(--ink2);
   font-size: 12px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: #f1f5f9;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-
-.pkp-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.pkp-card { background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: grid; gap: 7px; align-content: start; font-size: 13px; }
-.pkp-card.done { background: #f4fbf7; border-color: #bfead3; }
-
-.gen3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.gen-box { background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 10px; display: grid; gap: 8px; font-size: 13px; }
-.gen-box img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; }
-
-.ret-form { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); align-items: start; }
-.rf-left { display: grid; gap: 10px; font-size: 13px; font-weight: 600; }
-.rf-left textarea { width: 100%; min-height: 82px; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; font-weight: 450; }
-
-.wb-sheet {
-  border: 2px solid #17233b;
+.multicode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mc-pill {
+  background: var(--panel);
+  border: 1.5px solid #f4c6c3;
   border-radius: 8px;
-  background: #fff;
-  overflow: hidden;
-  font-size: 12.5px;
-}
-.wb-row1 {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  border-bottom: 2px solid #17233b;
-  background: #f8fafc;
-}
-.wb-bar {
-  padding: 10px 12px;
-  text-align: center;
-  border-bottom: 1.5px solid #17233b;
+  padding: 9px 10px;
   display: grid;
-  justify-items: center;
   gap: 4px;
 }
-.wb-sec {
-  padding: 8px 12px;
-  border-bottom: 1px dashed #94a3b8;
-  line-height: 1.5;
+.mc-pill.ok { border-color: #bfead3; background: #f3fbf7; }
+.mc-code { font-size: 12px; color: var(--ink2); word-break: break-all; }
+.ck-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
 }
-@media (max-width: 1180px) {
-  .multicode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.pickup-wrap, .return-wrap { display: grid; gap: 16px; }
+.pkp-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.pkp-card { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.pkp-card.done { background: #f4fbf7; border-color: #bfead3; }
+.gen3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gen-box { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 6px; font-size: 12.5px; }
+.gen-box img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 7px; }
+.ret-form { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 14px; }
+.rf-left { display: grid; gap: 10px; }
+.rf-left textarea { width: 100%; min-height: 76px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
+.wb-sheet { border: 2px dashed #94a3b8; border-radius: 10px; padding: 12px 14px; background: #fff; font-size: 12.5px; }
+.wb-row1 { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111; padding-bottom: 6px; }
+.wb-bar { text-align: center; padding: 8px 0; border-bottom: 1px solid #cbd5e1; }
+.wb-sec { padding: 7px 0; border-bottom: 1px dashed #cbd5e1; line-height: 1.5; }
 </style>

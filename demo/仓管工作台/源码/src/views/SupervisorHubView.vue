@@ -2,16 +2,13 @@
   <div class="page">
     <header class="head">
       <div>
-        <div class="eyebrow">🧭 仓管主管专属总控端 · 五合一集中审批箱 · 五大硬死线实时督战 · 人效与三要素改派</div>
         <h1>主管审批与督战台<Q k="supervisor" /></h1>
-        <p class="sub">
-          把原本散落在 5 个业务菜单里的<b>特例审批、盲盘调账、留货放行、标准升版与新情况定规则</b>收拢一屏秒批；同屏盯死<b>站点10分钟召回、锂电30天通电关机、历史阻塞当日清零、17:00快件去留与波次出库</b>五大死线。
-        </p>
+        <p class="sub">五大硬死线实时督战 · 特例调账与留货一屏秒批（详情见「?」）</p>
       </div>
       <div class="acts">
         <span v-if="!isSupervisor" class="tag amb">当前为员工只读预览 · 点右上角切「周卫东」解锁审批</span>
         <button class="btn" @click="go('today')">切回工单队列视图 ›</button>
-        <button class="btn" @click="openHelp('supervisor')"><Icon name="help" />怎么用</button>
+        
       </div>
     </header>
 
@@ -289,8 +286,4 @@ function workerCount(uid, lvl) {
 .ac-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
 .wk-box { padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
 .gov-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--soft); border-radius: 7px; }
-@media (max-width: 1200px) {
-  .sup-radar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sup-main { grid-template-columns: 1fr; }
-}
 </style>

@@ -5,12 +5,28 @@ function toDataUri(svg) {
 }
 
 const PALETTES = {
-  monitor: { bg1: '#f1f5f9', bg2: '#e2e8f0', accent: '#1d4ed8', screen1: '#0f172a', screen2: '#1e3a8a' },
-  phone:   { bg1: '#f8fafc', bg2: '#e2e8f0', accent: '#334155', screen1: '#111827', screen2: '#312e81' },
-  audio:   { bg1: '#fafaf9', bg2: '#e7e5e4', accent: '#92400e', screen1: '#1c1917', screen2: '#44403c' },
-  dryer:   { bg1: '#fdf4ff', bg2: '#f3e8ff', accent: '#7e22ce', screen1: '#3b0764', screen2: '#6b21a8' },
-  mac:     { bg1: '#f8fafc', bg2: '#cbd5e1', accent: '#0f172a', screen1: '#334155', screen2: '#64748b' },
-  camera:  { bg1: '#f4f4f5', bg2: '#d4d4d8', accent: '#ea580c', screen1: '#18181b', screen2: '#27272a' }
+  monitor:   { bg1: '#f1f5f9', bg2: '#e2e8f0', accent: '#1d4ed8', screen1: '#0f172a', screen2: '#1e3a8a' },
+  phone:     { bg1: '#f8fafc', bg2: '#e2e8f0', accent: '#334155', screen1: '#111827', screen2: '#312e81' },
+  fold:      { bg1: '#eef2ff', bg2: '#c7d2fe', accent: '#4338ca', screen1: '#1e1b4b', screen2: '#312e81' },
+  tablet:    { bg1: '#f0f9ff', bg2: '#bae6fd', accent: '#0369a1', screen1: '#0c4a6e', screen2: '#1d4ed8' },
+  laptop:    { bg1: '#f8fafc', bg2: '#cbd5e1', accent: '#0f172a', screen1: '#0f172a', screen2: '#334155' },
+  desktop:   { bg1: '#f8fafc', bg2: '#cbd5e1', accent: '#0f172a', screen1: '#334155', screen2: '#64748b' },
+  mac:       { bg1: '#f8fafc', bg2: '#cbd5e1', accent: '#0f172a', screen1: '#334155', screen2: '#64748b' },
+  camera:    { bg1: '#f4f4f5', bg2: '#d4d4d8', accent: '#ea580c', screen1: '#18181b', screen2: '#27272a' },
+  lens:      { bg1: '#f4f4f5', bg2: '#e4e4e7', accent: '#dc2626', screen1: '#18181b', screen2: '#0f172a' },
+  drone:     { bg1: '#ecfeff', bg2: '#cffafe', accent: '#0891b2', screen1: '#164e63', screen2: '#0e7490' },
+  action:    { bg1: '#fff7ed', bg2: '#fed7aa', accent: '#ea580c', screen1: '#1c1917', screen2: '#431407' },
+  console:   { bg1: '#fef2f2', bg2: '#dbeafe', accent: '#e11d48', screen1: '#0f172a', screen2: '#1e293b' },
+  watch:     { bg1: '#f0fdf4', bg2: '#dcfce7', accent: '#15803d', screen1: '#052e16', screen2: '#14532d' },
+  band:      { bg1: '#f0fdfa', bg2: '#ccfbf1', accent: '#0d9488', screen1: '#134e4a', screen2: '#0f766e' },
+  earphone:  { bg1: '#f8fafc', bg2: '#e2e8f0', accent: '#2563eb', screen1: '#1e293b', screen2: '#334155' },
+  audio:     { bg1: '#fafaf9', bg2: '#e7e5e4', accent: '#92400e', screen1: '#1c1917', screen2: '#44403c' },
+  gpu:       { bg1: '#f5f3ff', bg2: '#ddd6fe', accent: '#6d28d9', screen1: '#1e1b4b', screen2: '#4c1d95' },
+  cpu:       { bg1: '#eff6ff', bg2: '#bfdbfe', accent: '#1d4ed8', screen1: '#1e3a8a', screen2: '#1d4ed8' },
+  projector: { bg1: '#fefce8', bg2: '#fef08a', accent: '#b45309', screen1: '#18181b', screen2: '#3f3f46' },
+  stylus:    { bg1: '#f8fafc', bg2: '#e2e8f0', accent: '#475569', screen1: '#334155', screen2: '#64748b' },
+  dryer:     { bg1: '#fdf4ff', bg2: '#f3e8ff', accent: '#7e22ce', screen1: '#3b0764', screen2: '#6b21a8' },
+  ereader:   { bg1: '#fafaf9', bg2: '#d6d3d1', accent: '#44403c', screen1: '#f5f5f4', screen2: '#e7e5e4' }
 }
 
 export function makeRealPhoto({ kind = 'monitor', code = 'SKU', model = '', badge = '本件实拍', defect = '' }) {
@@ -32,6 +48,26 @@ export function makeRealPhoto({ kind = 'monitor', code = 'SKU', model = '', badg
       <rect x="186" y="38" width="28" height="7" rx="3.5" fill="#020617"/>
       ${defect ? '<path d="M214 35 L196 68 L226 82 L188 118" stroke="#fca5a5" stroke-width="2.2" fill="none"/>' : ''}
     `
+  } else if (kind === 'fold') {
+    deviceSvg = `
+      <rect x="114" y="30" width="172" height="164" rx="14" fill="#1e293b" stroke="#6366f1" stroke-width="2.5"/>
+      <rect x="121" y="37" width="158" height="150" rx="10" fill="url(#scr)"/>
+      <line x1="200" y1="37" x2="200" y2="187" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3" opacity="0.65"/>
+      ${defect ? '<path d="M188 76 L212 96 L194 128" stroke="#fca5a5" stroke-width="2.5" fill="none"/>' : ''}
+    `
+  } else if (kind === 'tablet') {
+    deviceSvg = `
+      <rect x="106" y="32" width="188" height="154" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="114" y="40" width="172" height="138" rx="9" fill="url(#scr)"/>
+      <circle cx="200" cy="36" r="2.2" fill="#94a3b8"/>
+    `
+  } else if (kind === 'laptop') {
+    deviceSvg = `
+      <rect x="114" y="36" width="172" height="114" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+      <rect x="121" y="43" width="158" height="98" rx="4" fill="url(#scr)"/>
+      <path d="M92 150 L308 150 L328 182 L72 182 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+      <rect x="172" y="164" width="56" height="12" rx="3" fill="#94a3b8"/>
+    `
   } else if (kind === 'audio') {
     deviceSvg = `
       <rect x="98" y="54" width="204" height="118" rx="12" fill="#1c1917" stroke="#78716c" stroke-width="3"/>
@@ -51,6 +87,94 @@ export function makeRealPhoto({ kind = 'monitor', code = 'SKU', model = '', badg
       <rect x="148" y="48" width="56" height="22" rx="5" fill="#27272a"/>
       <circle cx="204" cy="120" r="38" fill="#09090b" stroke="#ea580c" stroke-width="3"/>
       <circle cx="204" cy="120" r="22" fill="#1e293b"/>
+    `
+  } else if (kind === 'lens') {
+    deviceSvg = `
+      <rect x="148" y="34" width="104" height="154" rx="12" fill="#18181b" stroke="#52525b" stroke-width="2.5"/>
+      <rect x="148" y="62" width="104" height="8" fill="#ea580c"/>
+      <rect x="148" y="86" width="104" height="44" fill="#27272a" stroke="#71717a"/>
+      <ellipse cx="200" cy="40" rx="44" ry="10" fill="#0284c7" opacity="0.48"/>
+    `
+  } else if (kind === 'drone') {
+    deviceSvg = `
+      <line x1="110" y1="68" x2="290" y2="162" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+      <line x1="290" y1="68" x2="110" y2="162" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="110" cy="68" r="24" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <circle cx="290" cy="68" r="24" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <circle cx="110" cy="162" r="24" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <circle cx="290" cy="162" r="24" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <rect x="174" y="82" width="52" height="66" rx="14" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+      <circle cx="200" cy="146" r="11" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+    `
+  } else if (kind === 'action') {
+    deviceSvg = `
+      <rect x="178" y="76" width="44" height="114" rx="10" fill="#18181b" stroke="#52525b" stroke-width="2"/>
+      <rect x="170" y="34" width="60" height="46" rx="10" fill="#27272a" stroke="#ea580c" stroke-width="2"/>
+      <circle cx="200" cy="56" r="15" fill="#09090b" stroke="#38bdf8" stroke-width="2"/>
+      <rect x="186" y="96" width="28" height="36" rx="4" fill="#38bdf8" opacity="0.8"/>
+    `
+  } else if (kind === 'console') {
+    deviceSvg = `
+      <rect x="88" y="64" width="36" height="106" rx="16" fill="#06b6d4"/>
+      <rect x="276" y="64" width="36" height="106" rx="16" fill="#f43f5e"/>
+      <rect x="122" y="62" width="156" height="110" rx="4" fill="#0f172a"/>
+      <rect x="130" y="70" width="140" height="94" rx="2" fill="url(#scr)"/>
+      <circle cx="106" cy="96" r="8" fill="#1e293b"/>
+      <circle cx="294" cy="134" r="8" fill="#1e293b"/>
+    `
+  } else if (kind === 'watch') {
+    deviceSvg = `
+      <rect x="172" y="24" width="56" height="186" rx="14" fill="#334155"/>
+      <rect x="150" y="60" width="100" height="114" rx="24" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
+      <rect x="158" y="68" width="84" height="98" rx="18" fill="url(#scr)"/>
+      <rect x="250" y="94" width="8" height="22" rx="3" fill="#94a3b8"/>
+    `
+  } else if (kind === 'band') {
+    deviceSvg = `
+      <rect x="176" y="20" width="48" height="194" rx="22" fill="#0f172a"/>
+      <rect x="180" y="54" width="40" height="124" rx="18" fill="#1e293b" stroke="#14b8a6" stroke-width="2.5"/>
+      <text x="200" y="114" text-anchor="middle" fill="#2dd4bf" font-family="monospace" font-size="16" font-weight="800">09:41</text>
+    `
+  } else if (kind === 'earphone') {
+    deviceSvg = `
+      <rect x="142" y="62" width="116" height="108" rx="28" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+      <line x1="142" y1="100" x2="258" y2="100" stroke="#cbd5e1" stroke-width="2"/>
+      <circle cx="200" cy="116" r="5" fill="#22c55e"/>
+    `
+  } else if (kind === 'gpu') {
+    deviceSvg = `
+      <rect x="76" y="64" width="248" height="96" rx="8" fill="#1e1b4b" stroke="#6d28d9" stroke-width="2.5"/>
+      <circle cx="130" cy="112" r="28" fill="#312e81" stroke="#a78bfa" stroke-width="2"/>
+      <circle cx="200" cy="112" r="28" fill="#312e81" stroke="#a78bfa" stroke-width="2"/>
+      <circle cx="270" cy="112" r="28" fill="#312e81" stroke="#a78bfa" stroke-width="2"/>
+      <rect x="116" y="160" width="128" height="12" rx="2" fill="#eab308"/>
+    `
+  } else if (kind === 'cpu') {
+    deviceSvg = `
+      <rect x="132" y="50" width="136" height="136" rx="10" fill="#1d4ed8" stroke="#60a5fa" stroke-width="3"/>
+      <rect x="150" y="68" width="100" height="100" rx="8" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+      <text x="200" y="122" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="15" font-weight="800">CPU i7</text>
+    `
+  } else if (kind === 'projector') {
+    deviceSvg = `
+      <rect x="122" y="58" width="156" height="118" rx="16" fill="#27272a" stroke="#71717a" stroke-width="2.5"/>
+      <circle cx="174" cy="108" r="30" fill="#09090b" stroke="#f59e0b" stroke-width="3"/>
+      <circle cx="174" cy="108" r="16" fill="#38bdf8" opacity="0.65"/>
+      <rect x="218" y="84" width="40" height="60" rx="4" fill="#3f3f46"/>
+    `
+  } else if (kind === 'stylus') {
+    deviceSvg = `
+      <rect x="78" y="106" width="236" height="18" rx="9" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+      <polygon points="314,106 338,115 314,124" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+    `
+  } else if (kind === 'ereader') {
+    deviceSvg = `
+      <rect x="126" y="34" width="148" height="168" rx="12" fill="#292524" stroke="#57534e" stroke-width="2"/>
+      <rect x="136" y="44" width="110" height="148" rx="4" fill="#f5f5f4"/>
+      <line x1="148" y1="68" x2="232" y2="68" stroke="#78716c" stroke-width="2.5"/>
+      <line x1="148" y1="88" x2="226" y2="88" stroke="#a8a29e" stroke-width="2"/>
+      <line x1="148" y1="106" x2="218" y2="106" stroke="#a8a29e" stroke-width="2"/>
+      <line x1="148" y1="124" x2="228" y2="124" stroke="#a8a29e" stroke-width="2"/>
     `
   } else {
     deviceSvg = `
@@ -75,11 +199,6 @@ export function makeRealPhoto({ kind = 'monitor', code = 'SKU', model = '', badg
       <rect width="400" height="240" fill="url(#bg)"/>
       <path d="M0 198 L400 198 L400 240 L0 240 Z" fill="#cbd5e1" opacity="0.45"/>
       ${deviceSvg}
-      <rect x="14" y="14" width="92" height="24" rx="5" fill="#0f172a" opacity="0.82"/>
-      <text x="60" y="30" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="600">${badge}</text>
-      <rect x="14" y="206" width="372" height="24" rx="5" fill="#ffffff" opacity="0.92"/>
-      <text x="24" y="222" fill="#0f172a" font-family="monospace" font-size="11" font-weight="700">#${code}</text>
-      <text x="376" y="222" text-anchor="end" fill="#475569" font-family="sans-serif" font-size="11">${model}</text>
     </svg>
   `)
 }
@@ -94,10 +213,10 @@ export function makeLocationPhoto({ loc = 'A-02', code = 'SKU', bag = '' }) {
       <rect x="354" y="24" width="12" height="196" fill="#334155"/>
       <rect x="64" y="62" width="136" height="106" rx="6" fill="#d97706" opacity="0.22" stroke="#b45309" stroke-width="2"/>
       <text x="132" y="112" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="12" font-weight="700">${code}</text>
-      <text x="132" y="132" text-anchor="middle" fill="#92400e" font-family="sans-serif" font-size="11">主机箱体 · RFID已绑</text>
+      <text x="132" y="132" text-anchor="middle" fill="#92400e" font-family="sans-serif" font-size="11">主机箱体 · 感应贴已绑</text>
       ${bag ? `
       <rect x="218" y="88" width="118" height="80" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
-      <text x="277" y="122" text-anchor="middle" fill="#1e3a8a" font-family="monospace" font-size="12" font-weight="700">${bag}</text>
+      <text x="277" y="122" text-anchor="middle" fill="#1e3a8a" font-family="monospace" font-size="12" font-weight="700">${String(bag).replace(/#BAG/g, " 配件袋").replace(/#BOX/g, " 原盒")}</text>
       <text x="277" y="142" text-anchor="middle" fill="#1d4ed8" font-family="sans-serif" font-size="11">专用编号附件袋</text>
       ` : ''}
       <rect x="130" y="170" width="140" height="36" rx="5" fill="#1d4ed8"/>
@@ -121,7 +240,7 @@ export function makeDefectPhoto({ title = '实测瑕疵特写', ts = '00:01:38',
   `)
 }
 
-export function makeUnboxFrame({ code = 'SKU', waybill = 'DEMO-SF-002', recording = true, stage = '拆封前外包装与打码面单核验' }) {
+export function makeUnboxFrame({ code = 'SKU', waybill = 'SF1420998123', recording = true, stage = '拆封前外包装与打码面单核验' }) {
   return toDataUri(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260">
       <rect width="480" height="260" fill="#0f172a"/>

@@ -1,28 +1,30 @@
 <template>
-  <div class="page">
+  <div class="page" @click="hdrMoreOpen = false; rowMoreCode = ''">
     <header class="head">
       <div>
-        <div class="eyebrow">日常标准化 WMS · 四态平衡总账与全链路台账</div>
         <h1>库存总账与流水<Q k="ledger" /></h1>
-        <p class="sub">
-          补齐标准 WMS 表格台账能力：<b>SPU 标准型号库存平衡表</b>、<b>SKU 一物一码明细与改码级联留痕</b>、<b>不可篡改出入库/移库流水账</b>以及<b>包材耗材安全库存预警</b>。
-        </p>
+        <p class="sub">标准型号汇总表、一物一码明细、改码流水与包材耗材预警</p>
       </div>
       <div class="acts">
-        <button class="btn" @click="exportMovementsCsv">
-          <Icon name="download" />导出出入库流水 CSV
+        <button class="btn pri" @click="exportMovementsCsv">
+          <Icon name="download" />导出出入库流水
         </button>
-        <button class="btn" @click="go('gallery', 'all')">
-          <Icon name="grid" />切到视觉画廊视图 ›
-        </button>
-        <button class="btn" @click="openHelp('ledger')"><Icon name="help" />怎么用</button>
+        <div class="more-wrap" @click.stop>
+          <button class="more-btn" :class="{ on: hdrMoreOpen }" aria-label="更多操作" @click="hdrMoreOpen = !hdrMoreOpen">
+            <Icon name="more" />
+          </button>
+          <div v-if="hdrMoreOpen" class="more-pop">
+            <button @click="hdrMoreOpen = false; go('gallery', 'all')"><Icon name="grid" />切到库存实物画廊</button>
+            <button @click="hdrMoreOpen = false; openHelp('ledger')"><Icon name="help" />查看本页操作帮助</button>
+          </div>
+        </div>
       </div>
     </header>
 
     <!-- 顶部 WMS 库存四态恒等式指标条 -->
-    <section class="eq-strip" aria-label="WMS库存恒等式汇总">
+    <section class="eq-strip" aria-label="库存四态统计汇总">
       <div class="eq-box main">
-        <span>在库实物总计（SKU单件）</span>
+        <span>在库实物总计（一台一码单件）</span>
         <b>{{ inStockSkus.length }} <small>台</small></b>
         <small>在库总成本 ¥{{ totalStockValue.toLocaleString() }}</small>
       </div>
@@ -56,10 +58,10 @@
     <div class="bar-row">
       <div class="seg">
         <button :class="{ on: tab === 'spu' }" @click="tab = 'spu'">
-          1. SPU 标准型号汇总账<em>{{ spuRows.length }}</em>
+          1. 标准型号汇总账<em>{{ spuRows.length }}</em>
         </button>
         <button :class="{ on: tab === 'sku' }" @click="tab = 'sku'">
-          2. SKU 一物一码明细表<em>{{ store.data.skus.length }}</em>
+          2. 一物一码明细表<em>{{ store.data.skus.length }}</em>
         </button>
         <button :class="{ on: tab === 'mov' }" @click="tab = 'mov'">
           3. 标准出入库与移库流水<em>{{ store.data.stockMovements.length }}</em>
@@ -79,40 +81,46 @@
           <option value="仓内移库调拨">仓内移库调拨</option>
           <option value="取消锁库释放">取消锁库释放</option>
         </select>
-        <input v-model="kw" class="inp" style="width:260px" placeholder="搜 SPU / 货号 / 型号 / 库位 / 单号…" />
+        <input v-model="kw" class="inp" style="width:260px" placeholder="搜型号 / 货号 / 库位 / 单号…" />
       </div>
     </div>
 
-    <!-- ============ Tab 1：SPU 标准型号库存汇总账 ============ -->
+    <!-- ============ Tab 1：标准型号库存汇总账 ============ -->
     <div v-if="tab === 'spu'">
-      <!-- 未挂接 SPU 标准字典的历史野生单件治理提醒（对齐 SpuCatalog.vue unmapped） -->
-      <div v-if="unmappedSkus.length" class="unmap-banner">
+      <details v-if="unmappedSkus.length" class="compact-fold">
+      <summary>
+        <span>⚠ 有 {{ unmappedSkus.length }} 件单件尚未绑定标准型号（点开一键补绑）</span>
+        <span class="muted">展开补绑 ▾</span>
+      </summary>
+      <div class="cf-body"><div v-if="unmappedSkus.length" class="unmap-banner">
         <div>
-          <b style="color:var(--amb-ink)">! 发现 {{ unmappedSkus.length }} 件历史在库单件尚未绑定标准 SPU 商品编码</b>
+          <b style="color:var(--amb-ink)">! 发现 {{ unmappedSkus.length }} 件历史在库单件尚未绑定标准型号</b>
           <p class="muted" style="font-size:12.5px;margin-top:2px">
-            未绑定 SPU 将导致销售多店通卖库存无法自动汇总匹配。请核对品牌与规格尾缀后当场补绑：
+            未绑定标准型号将导致销售多店通卖库存无法自动汇总匹配。请核对品牌与规格尾缀后当场补绑：
           </p>
         </div>
         <div v-for="u in unmappedSkus" :key="u.code" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span class="tag dark">#{{ u.code }} · {{ u.brand }} {{ u.model }}（{{ u.location }}）</span>
           <select v-model="spuBindPick[u.code]" class="inp" style="min-height:32px;padding:4px 8px;font-size:12.5px">
-            <option value="">-- 选择同品牌标准 SPU --</option>
+            <option value="">-- 选择同品牌标准型号 --</option>
             <option v-for="sp in store.data.spuCatalog" :key="sp.spuCode" :value="sp.spuCode">
-              {{ sp.spuCode }} · {{ sp.brand }} {{ sp.model }} ({{ sp.spec.slice(0, 18) }})
+              {{ fmtCodeLabel(sp.spuCode) }} · {{ sp.brand }} {{ sp.model }} ({{ sp.spec.slice(0, 18) }})
             </option>
           </select>
           <button class="btn sm pri" :disabled="!spuBindPick[u.code] || locked" @click="bindSkuToSpu(u, spuBindPick[u.code])">
-            确认防呆绑定 SPU
+            确认绑定标准型号
           </button>
         </div>
       </div>
+      </div>
+      </details>
 
       <section class="card" style="padding:0;overflow:hidden">
         <div class="tblwrap">
           <table class="tbl">
             <thead>
               <tr>
-                <th>SPU 标准编码</th>
+                <th>标准型号编码</th>
                 <th>品牌 · 标准型号 · 关键规格</th>
                 <th>品类</th>
                 <th>在库总数</th>
@@ -126,7 +134,7 @@
             </thead>
             <tbody>
               <tr v-for="r in filteredSpuRows" :key="r.spuCode">
-                <td class="mono"><b>{{ r.spuCode }}</b></td>
+                <td class="mono"><b>{{ fmtCodeLabel(r.spuCode) }}</b></td>
                 <td>
                   <b>{{ r.brand }} {{ r.model }}</b>
                   <div class="muted" style="font-size:12px">{{ r.spec }}</div>
@@ -158,15 +166,15 @@
           <thead>
             <tr>
               <th style="width:68px">实拍</th>
-              <th>唯一货号 (SKU) / SN</th>
-              <th>品牌型号 · SPU编码</th>
+              <th>唯一货号 / 序列号</th>
+              <th>品牌型号 · 标准编码</th>
               <th>成色档位</th>
-              <th>WMS 库位</th>
+              <th>货架库位</th>
               <th>库存状态</th>
               <th>编号附件袋 / 原盒</th>
               <th>采购成本(只读)</th>
               <th>库龄</th>
-              <th style="width:210px">操作（档案 / 改货号 / 打标）</th>
+              <th style="width:130px">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -182,8 +190,8 @@
               <td>
                 <div style="font-weight:650">{{ s.brand }} {{ s.model }}</div>
                 <div style="margin-top:3px">
-                  <code v-if="s.spuCode">{{ s.spuCode }}</code>
-                  <span v-else class="tag amb">未绑SPU</span>
+                  <code v-if="s.spuCode">{{ fmtCodeLabel(s.spuCode) }}</code>
+                  <span v-else class="tag amb">未绑型号</span>
                 </div>
               </td>
               <td><span class="tag">{{ s.conditionGrade || '标准成色' }}</span></td>
@@ -194,18 +202,25 @@
                 </span>
               </td>
               <td style="font-size:12px">
-                <div>{{ s.bagCode || '-' }}</div>
-                <div class="muted">{{ s.boxCode || s.boxStatus }}</div>
+                <div>{{ s.bagCode ? fmtCodeLabel(s.bagCode) : '-' }}</div>
+                <div class="muted">{{ s.boxCode ? fmtCodeLabel(s.boxCode) : s.boxStatus }}</div>
               </td>
               <td class="mono"><b>¥{{ s.cost }}</b></td>
               <td>
                 <span class="tag" :class="ageOf(s.ageDays).lvl">{{ s.ageDays }}天</span>
               </td>
               <td>
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
-                  <button class="btn sm" @click="openItemDetail(s.code)">档案</button>
-                  <button class="btn sm" :disabled="s.zone === '已出库在途' || locked" @click="openRecode(s)">改货号</button>
-                  <button class="btn sm" @click="notify(`已重打单件 #${s.code} 一物一码热敏贴纸（演示）`, 'ok')">打标</button>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <button class="btn sm pri" @click="openItemDetail(s.code)">档案</button>
+                  <div class="more-wrap" @click.stop>
+                    <button class="more-btn sm" :class="{ on: rowMoreCode === s.code }" aria-label="更多行操作" @click="rowMoreCode = rowMoreCode === s.code ? '' : s.code">
+                      <Icon name="more" />
+                    </button>
+                    <div v-if="rowMoreCode === s.code" class="more-pop" style="min-width:168px">
+                      <button :disabled="s.zone === '已出库在途' || locked" @click="rowMoreCode = ''; openRecode(s)">修改单件货号</button>
+                      <button @click="rowMoreCode = ''; notify(`已重打单件 #${s.code} 一物一码贴纸（演示）`, 'ok')">重打机身贴纸</button>
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>
@@ -233,16 +248,16 @@
           </thead>
           <tbody>
             <tr v-for="m in filteredMovements" :key="m.movNo">
-              <td class="mono"><b>{{ m.movNo }}</b></td>
+              <td class="mono"><b>{{ fmtCodeLabel(m.movNo) }}</b></td>
               <td class="mono muted">{{ m.time }}</td>
               <td>
                 <span class="tag" :class="movTagCls(m.type)">{{ m.type }}</span>
               </td>
               <td class="mono"><b>{{ m.skuCode }}</b></td>
               <td>{{ m.model }}</td>
-              <td class="mono">{{ m.fromLoc }} → <b>{{ m.toLoc }}</b></td>
+              <td class="mono">{{ fmtCodeLabel(m.fromLoc) }} → <b>{{ fmtCodeLabel(m.toLoc) }}</b></td>
               <td><b>{{ m.qtyDelta }}</b></td>
-              <td class="mono muted" style="font-size:12px">{{ m.refNo }}</td>
+              <td class="mono muted" style="font-size:12px">{{ fmtCodeLabel(m.refNo) }}</td>
               <td>{{ m.operator }}</td>
             </tr>
           </tbody>
@@ -329,16 +344,17 @@ import {
   notify,
   bindSkuToSpu,
   recodePhysicalSku,
-  restockPackingMaterial
-} from '../store/warehouseStore.js'
+  restockPackingMaterial, fmtCodeLabel } from '../store/warehouseStore.js'
 
+const rowMoreCode = ref('')
+const hdrMoreOpen = ref(false)
 const tab = ref('spu')
 const kw = ref('')
 const movTypeFlt = ref('ALL')
-const spuBindPick = reactive({ '910000000009': 'SPU-AOC-Q24G41ZE' })
+const spuBindPick = reactive({ '513211540310': 'SPU-AOC-Q24G41ZE' })
 const recodeTarget = ref(null)
 const recodeForm = reactive({ newCode: '', reason: '' })
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 
 const inStockSkus = computed(() => (store.data.skus || []).filter(s => s.zone !== '已出库在途'))
 const saleableCount = computed(() => inStockSkus.value.filter(s => s.zone === '已复核可售').length)
@@ -429,28 +445,28 @@ function exportMovementsCsv() {
   const blob = new Blob(['\uFEFF' + headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `泛亚WMS出入库与移库流水_${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = `泛亚仓库出入库与移库流水_${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
   URL.revokeObjectURL(a.href)
-  notify('已导出标准 WMS 出入库与移库流水 CSV！', 'ok')
+  notify('已导出仓库出入库与移库流水表格！', 'ok')
 }
 </script>
 
 <style scoped>
 .eq-strip {
   display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin: 16px 0;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+  flex-wrap: nowrap;
 }
 .eq-box {
   flex: 1;
-  min-width: 175px;
+  min-width: 140px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 11px 14px;
+  border-radius: 9px;
+  padding: 7px 11px;
 }
 .eq-box.main { border-left: 4px solid var(--ink); }
 .eq-box.grn { border-left: 4px solid var(--grn); }
@@ -458,18 +474,18 @@ function exportMovementsCsv() {
 .eq-box.amb { border-left: 4px solid var(--amb); }
 .eq-box.red { border-left: 4px solid var(--red); }
 .eq-box span { display: block; font-size: 12px; color: var(--mute); font-weight: 600; }
-.eq-box b { display: block; font-size: 22px; margin: 2px 0; }
+.eq-box b { display: block; font-size: 16.5px; margin: 1px 0; }
 .eq-box b small { font-size: 12.5px; font-weight: 500; color: var(--mute); }
-.eq-box > small { color: var(--mute); font-size: 11.5px; }
+.eq-box > small { display: none; }
 .eq-op { display: grid; place-items: center; font-size: 20px; font-weight: 800; color: var(--mute); padding: 0 2px; }
 
 .bar-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .unmap-banner {
   background: var(--amb-soft);

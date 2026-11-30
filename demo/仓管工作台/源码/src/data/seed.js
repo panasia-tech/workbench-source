@@ -1,84 +1,76 @@
 import { makeRealPhoto, makeLocationPhoto, makeDefectPhoto, makeUnboxFrame, makeSliceFrame } from './mediaSvg.js'
+import { AIHUISHOU_TREES } from './aihuishouTrees.js'
 
 export const ACCOUNTS = [
   { id: 'linqg', name: '林强国', avatar: '林', role: 'WAREHOUSE', roleLabel: '仓管业务员（主力岗）', shift: '白班 · 验货1号台', practiceDone: true },
   { id: 'zhaojg', name: '赵建国', avatar: '赵', role: 'WAREHOUSE', roleLabel: '仓管业务员（协同/复核）', shift: '白班 · 出库盘点岗', practiceDone: true },
-  { id: 'admin', name: '周卫东', avatar: '周', role: 'SUPERVISOR', roleLabel: '仓管主管（集中审批/督战）', shift: '全仓值班主管', practiceDone: true },
+  { id: 'admin', name: '周卫东', avatar: '周', role: 'SUPERVISOR', roleLabel: '仓库主管（值班协调）', shift: '全仓值班主管', practiceDone: true },
   { id: 'boss', name: '陈总', avatar: '陈', role: 'BOSS', roleLabel: '老板（库存资金与资损风控舱）', shift: '经营总控视角', practiceDone: true },
-  { id: 'newbie', name: '陈新宇', avatar: '新', role: 'NEWBIE', roleLabel: '新入职仓管（首日演练门禁）', shift: '首日实操考核中', practiceDone: false }
+  { id: 'newbie', name: '陈新宇', avatar: '新', role: 'NEWBIE', roleLabel: '新入职仓管（直接上岗 · 沙盒选修）', shift: '白班 · 验货台', practiceDone: true }
 ]
 
-export const STANDARD_TEMPLATES = [
-  {
-    id: 'STD-PHONE',
-    category: '智能手机',
-    version: 'v2.4',
-    source: '爱回收采集映射 · 主管已核准生效',
-    updatedAt: '2026-11-10',
-    videoTitle: '手机拆封前起录与14项全检实操（03:40）',
-    items: [
-      { code: 'P01', group: '身份与包装', name: '外包装封口、快递面单与原单一致', tip: '拆封前先对焦面单3秒再动刀' },
-      { code: 'P02', group: '身份与包装', name: 'IMEI / 序列号与机身设置、卡托三码合一', tip: '拨号 *#06# 与关于本机同拍入镜' },
-      { code: 'P03', group: '外观成色', name: '外屏玻璃完整性、划痕与碎裂检查', tip: '侧光45°拍清细微裂纹；即使碎屏也必须继续后续安全功能项' },
-      { code: 'P04', group: '外观成色', name: '中框磕碰、背板裂纹与镜头玻璃检查', tip: '四角逐一入镜停留1秒' },
-      { code: 'P05', group: '核心功能', name: '纯白/纯黑/RGB坏点、绿线、烧屏老化测试', tip: '最高亮度下全屏纯色切换' },
-      { code: 'P06', group: '核心功能', name: '全屏触控划线、面容/指纹解锁与原彩显示', tip: '拖动图标走满边缘四角' },
-      { code: 'P07', group: '核心功能', name: '前后摄像头对焦、变焦、录像收音与闪光灯', tip: '测试1x/3x/5x切换有无黑斑抖动' },
-      { code: 'P08', group: '核心功能', name: '扬声器、听筒、麦克风、Wi-Fi、蓝牙与插卡信号', tip: '外放测试最大音量无破音' },
-      { code: 'P09', group: '电池与尾插', name: '电池健康度、循环次数、有线/无线充电功率', tip: '接入功率计拍清握手电流' },
-      { code: 'P10', group: '账号与配件', name: 'ID账号已退出无隐藏锁、原盒与数据线清点', tip: '抹掉还原前确认查找我的iPhone已关' }
-    ]
-  },
-  {
-    id: 'STD-MON',
-    category: '显示器',
-    version: 'v2.3',
-    source: '爱回收+内部显示器SOP · 主管已核准生效',
-    updatedAt: '2026-11-09',
-    videoTitle: '显示器铭牌核验、纯色测坏点与编号附件袋绑定（04:15）',
-    items: [
-      { code: 'M01', group: '身份与包装', name: '外箱泡沫内衬完整性与机身背部铭牌SN核对', tip: '原盒若完好需同步登记独立原盒台账' },
-      { code: 'M02', group: '身份与包装', name: '实际尺寸、分辨率、刷新率面板型号核实', tip: '进工程菜单或系统显示设置实拍刷新率' },
-      { code: 'M03', group: '屏幕素质', name: '纯色测试画面：亮暗坏点、彩点、漏光与压伤斑', tip: '注意：坏点用纯色屏拍验货证据，不能拿壁纸展示图代替' },
-      { code: 'M04', group: '外观成色', name: '屏幕内外边框、背壳划痕与支架卡扣完好度', tip: '拍清边框四角与VESA螺孔' },
-      { code: 'M05', group: '接口与按键', name: 'HDMI / DP / Type-C 全接口点亮与OSD摇杆按键', tip: '每个视频口实插信号源确认画面与音频' },
-      { code: 'M06', group: '配件绑定', name: '原装电源适配器规格匹配、DP/HDMI线、底座装入编号附件袋', tip: '袋外贴主件SKU+清单数量，主件记录附件袋号' }
-    ]
-  },
-  {
-    id: 'STD-AUDIO',
-    category: '蓝牙/智能音响',
-    version: 'v2.1',
-    source: 'BOOKOFF/爱回收音频检测映射 · 主管已核准生效',
-    updatedAt: '2026-11-08',
-    videoTitle: '音响外观网罩瑕疵记录与本体声学全检（02:55）',
-    items: [
-      { code: 'A01', group: '身份核验', name: '底部防伪铭牌序列号、电源规格与防拆封签', tip: '马歇尔等重点拍底部激光标与App连机识别' },
-      { code: 'A02', group: '外观成色', name: '金属网罩凹陷、蒙皮磨损、铜质拨杆氧化情况', tip: '网罩凹损仍必须测完所有发声与旋钮功能！' },
-      { code: 'A03', group: '声学功能', name: '蓝牙配对稳定性、AUX/RCA有线输入切换', tip: '距离5米无遮挡连续播放测试断连' },
-      { code: 'A04', group: '声学功能', name: '低音/高音扫频无破音共振、实体旋钮阻尼与指示灯', tip: '20Hz-200Hz低频测试箱体有无异响' },
-      { code: 'A05', group: '电源与配件', name: '电源线/充电口接触稳固、内置电池续航抽测', tip: '便携款拔电播放15分钟看掉电比例' }
-    ]
-  },
-  {
-    id: 'STD-CAM',
-    category: '微单相机/镜头',
-    version: 'v1.9',
-    source: '爱回收影像类目标准 · 主管已核准生效',
-    updatedAt: '2026-11-06',
-    videoTitle: '微单快门数读取、CMOS传感器检视与缺配件挂起规范（03:50）',
-    items: [
-      { code: 'C01', group: '身份与快门', name: '底壳序列号、机械快门次数读取与卡口磨损', tip: '上传原始RAW/JPG校核快门数' },
-      { code: 'C02', group: '传感器与取景', name: 'CMOS表面划痕/霉点/坏点、EVF与翻转屏显示', tip: 'F16小光圈拍白墙检视灰尘黑点' },
-      { code: 'C03', group: '防抖与卡口联动', name: '装测试镜头测自动对焦、机身五轴防抖与光圈触点', tip: '现场缺对应卡口测试镜时选「当前无法测试」并填补测人，严禁写通过' },
-      { code: 'C04', group: '存储与接口', name: '双卡槽读写、热靴闪光同步、HDMI/Type-C供电口', tip: '双槽均插卡实拍回放' }
-    ]
+const LEGACY_TEMPLATE_ITEMS = {
+  'STD-PHONE': [
+    { code: 'P01', group: '身份与包装', name: '外包装封口、快递面单与原单一致', tip: '拆封前先对焦面单3秒再动刀' },
+    { code: 'P02', group: '身份与包装', name: 'IMEI / 序列号与机身设置、卡托三码合一', tip: '拨号 *#06# 与关于本机同拍入镜' },
+    { code: 'P03', group: '外观成色', name: '外屏玻璃完整性、划痕与碎裂检查', tip: '侧光45°拍清细微裂纹；即使碎屏也必须继续后续安全功能项' },
+    { code: 'P04', group: '外观成色', name: '中框磕碰、背板裂纹与镜头玻璃检查', tip: '四角逐一入镜停留1秒' },
+    { code: 'P05', group: '核心功能', name: '纯白/纯黑/RGB坏点、绿线、烧屏老化测试', tip: '最高亮度下全屏纯色切换' },
+    { code: 'P06', group: '核心功能', name: '全屏触控划线、面容/指纹解锁与原彩显示', tip: '拖动图标走满边缘四角' },
+    { code: 'P07', group: '核心功能', name: '前后摄像头对焦、变焦、录像收音与闪光灯', tip: '测试1x/3x/5x切换有无黑斑抖动' },
+    { code: 'P08', group: '核心功能', name: '扬声器、听筒、麦克风、Wi-Fi、蓝牙与插卡信号', tip: '外放测试最大音量无破音' },
+    { code: 'P09', group: '电池与尾插', name: '电池健康度、循环次数、有线/无线充电功率', tip: '接入功率计拍清握手电流' },
+    { code: 'P10', group: '账号与配件', name: 'ID账号已退出无隐藏锁、原盒与数据线清点', tip: '抹掉还原前确认查找我的iPhone已关' }
+  ],
+  'STD-MON': [
+    { code: 'M01', group: '身份与包装', name: '外箱泡沫内衬完整性与机身背部铭牌SN核对', tip: '原盒若完好需同步登记独立原盒台账' },
+    { code: 'M02', group: '身份与包装', name: '实际尺寸、分辨率、刷新率面板型号核实', tip: '进工程菜单或系统显示设置实拍刷新率' },
+    { code: 'M03', group: '屏幕素质', name: '纯色测试画面：亮暗坏点、彩点、漏光与压伤斑', tip: '注意：坏点用纯色屏拍验货证据，不能拿壁纸展示图代替' },
+    { code: 'M04', group: '外观成色', name: '屏幕内外边框、背壳划痕与支架卡扣完好度', tip: '拍清边框四角与VESA螺孔' },
+    { code: 'M05', group: '接口与按键', name: 'HDMI / DP / Type-C 全接口点亮与OSD摇杆按键', tip: '每个视频口实插信号源确认画面与音频' },
+    { code: 'M06', group: '配件绑定', name: '原装电源适配器规格匹配、DP/HDMI线、底座装入编号附件袋', tip: '袋外贴主件货号+清单数量，主件记录附件袋号' }
+  ],
+  'STD-AUDIO': [
+    { code: 'A01', group: '身份核验', name: '底部防伪铭牌序列号、电源规格与防拆封签', tip: '马歇尔等重点拍底部激光标与App连机识别' },
+    { code: 'A02', group: '外观成色', name: '金属网罩凹陷、蒙皮磨损、铜质拨杆氧化情况', tip: '网罩凹损仍必须测完所有发声与旋钮功能！' },
+    { code: 'A03', group: '声学功能', name: '蓝牙配对稳定性、AUX/RCA有线输入切换', tip: '距离5米无遮挡连续播放测试断连' },
+    { code: 'A04', group: '声学功能', name: '低音/高音扫频无破音共振、实体旋钮阻尼与指示灯', tip: '20Hz-200Hz低频测试箱体有无异响' },
+    { code: 'A05', group: '电源与配件', name: '电源线/充电口接触稳固、内置电池续航抽测', tip: '便携款拔电播放15分钟看掉电比例' }
+  ],
+  'STD-CAM': [
+    { code: 'C01', group: '身份与快门', name: '底壳序列号、机械快门次数读取与卡口磨损', tip: '上传原始RAW/JPG校核快门数' },
+    { code: 'C02', group: '传感器与取景', name: 'CMOS表面划痕/霉点/坏点、EVF与翻转屏显示', tip: 'F16小光圈拍白墙检视灰尘黑点' },
+    { code: 'C03', group: '防抖与卡口联动', name: '装测试镜头测自动对焦、机身五轴防抖与光圈触点', tip: '现场缺对应卡口测试镜时选「当前无法测试」并填补测人，严禁写通过' },
+    { code: 'C04', group: '存储与接口', name: '双卡槽读写、热靴闪光同步、HDMI/Type-C供电口', tip: '双槽均插卡实拍回放' }
+  ]
+}
+
+export const STANDARD_TEMPLATES = Object.values(AIHUISHOU_TREES).map((tree, idx) => {
+  const steps = [tree.entryStep, ...(tree.usedSteps || [])].filter(Boolean)
+  const derivedItems = steps.map((st, sIdx) => ({
+    code: `${tree.stdId.slice(4, 6)}${String(sIdx + 1).padStart(2, '0')}`,
+    group: st.title.replace(/^\d+\.\s*/, ''),
+    name: st.options.map(o => o.label).slice(0, 3).join(' / '),
+    tip: st.options[0]?.proofPrompt || '点选成色后上传对应位置实拍图'
+  }))
+  return {
+    id: tree.stdId,
+    category: tree.category,
+    groupId: tree.groupId,
+    groupName: tree.groupName,
+    kind: tree.kind,
+    version: tree.version,
+    source: `m.aihuishou.com 实采映射 (${tree.crawledMeta?.primarySampledModel || tree.category}) · 已转仓管验货口径`,
+    updatedAt: tree.crawledMeta?.collectedAt || '2026-11-27',
+    videoTitle: `${tree.category} 步入式验货与传凭证规范 (${String(2 + (idx % 3)).padStart(2, '0')}:${String(15 + (idx * 7) % 40).padStart(2, '0')})`,
+    items: LEGACY_TEMPLATE_ITEMS[tree.stdId] || derivedItems
   }
-]
+})
 
 export function createInitialState() {
   return {
-    version: 'wh-stitch-20261118-v7',
+    version: 'wh-stitch-20261127-v13-ahs-real',
+    tutorialVerifications: {},
     practiceProgress: {
       newbie: { case1: false, case2: false, case3: false },
       linqg: { case1: true, case2: true, case3: true },
@@ -100,7 +92,7 @@ export function createInitialState() {
       left: 52,
       from: '销售接待台 · 陈小满（闲鱼 · 果果数码严选）',
       peer: '赵建国',
-      skuCode: '910000000008-B',
+      skuCode: '513211540233-B',
       title: '买家正在问 A-02 飞利浦 27M2N5510P 右边框细痕亮屏明不明显，请补拍 1 张通电侧角特写回传接待台',
       takenBy: ''
     },
@@ -135,8 +127,8 @@ export function createInitialState() {
         t: '今天 09:35',
         kind: 'bug',
         page: '批次盘点',
-        title: 'B区曲面显示器金属支架遮挡 RFID 时希望能一键切条码框',
-        text: 'UHF 手持机扫不到抗金属签时，要在电脑端快速登记条码复核回执。',
+        title: 'B区曲面显示器金属支架遮挡感应贴时希望能一键切条码框',
+        text: '桌面感应读卡器扫不到抗金属签时，要在电脑端快速登记条码复核回执。',
         status: '待评审'
       }
     ],
@@ -147,15 +139,15 @@ export function createInitialState() {
         urgency: 'red',
         category: '锂电池30天通电关机统筹',
         title: '🔋 锂电池商品满30天必通电+彻底关机：MacBook Pro 14(32天)与小米14 Pro(33天)濒临亏电饿死',
-        skuCode: '910000000015 等',
+        skuCode: '513211880316 等',
         refNo: 'BAT-30D-ROUND',
         assignee: 'linqg',
         assigneeName: '林强国',
         status: '执行中',
         deadline: '今日必补电至55%并彻底关机归架',
-        summary: '2台内置锂电高值机距上次通电已超30天（其中1台合盖休眠未真关机仅余9%电量），须扫码移至WIP-CHARGE-01防爆车补电至50%-65%，并强制核验彻底关机后归架重置30天周期。',
+        summary: '2台内置锂电高值机距上次通电已超30天（其中1台合盖休眠未真关机仅余9%电量），须扫码移至4号防爆补电车补电至50%-65%，并强制核验彻底关机后归架重置30天周期。',
         route: 'battery',
-        targetId: '910000000015',
+        targetId: '513211880316',
         evidence: '',
         handoffHistory: []
       },
@@ -163,8 +155,8 @@ export function createInitialState() {
         id: 'TSK-898',
         urgency: 'red',
         category: '快递驻点协调与10分钟召回',
-        title: '🚨 顺丰站点 DEMO-SF-004 议妥留货10分钟紧急召回（防打款后卖家操控退回）+ 早班10票100分钟全检拒签',
-        skuCode: '910000000019',
+        title: '🚨 顺丰站点 SF1426610392 议妥留货10分钟紧急召回（防打款后卖家操控退回）+ 早班10票100分钟全检拒签',
+        skuCode: '513211880622',
         refNo: 'RCL-261117-01 / CBAT-261117-01',
         assignee: 'linqg',
         assigneeName: '林强国',
@@ -180,7 +172,7 @@ export function createInitialState() {
         id: 'TSK-899',
         urgency: 'red',
         category: '历史库存阻塞当日清零',
-        title: '历史存量阻塞 Gallery 清零：4件缺爱回收全检/缺完整视频/缺实拍图致客服卖不了',
+        title: '历史库存阻塞清零：4件缺完整验货、实测视频或实拍图致客服卖不了',
         skuCode: 'OLD-540881 等',
         refNo: 'LEGACY-WASH-TODAY',
         assignee: 'linqg',
@@ -197,14 +189,14 @@ export function createInitialState() {
         id: 'TSK-900',
         urgency: 'red',
         category: '订单抓取与聚合',
-        title: '多店铺新付款单巡检：1单漏抓补入 · 1单待选SKU · 2单同买家可合单省运费',
+        title: '多店铺新付款单巡检：1单漏抓补入 · 1单待选单件货号 · 2单同买家可合单省运费',
         skuCode: '多店铺订单池',
-        refNo: 'DEMO-XY-029+042 / 046 / 052',
+        refNo: 'XY20261114041+042 / 046 / 052',
         assignee: 'linqg',
         assigneeName: '林强国',
         status: '执行中',
         deadline: '今日 15:30 波次截单前',
-        summary: '果果数码严选同买家演示买家03连拍显示器+支架2单可合并包裹共顺丰单；泛亚二店RPA检出1笔漏抓待补入池；小满店1笔通卖链接待绑定一物一码SKU后下发拣货波次。',
+        summary: '果果数码严选同买家林哲连拍显示器+支架2单可合并包裹共顺丰单；泛亚二店自动巡检出1笔漏抓待补入池；小满店1笔通卖链接待绑定单件货号后下发拣货波次。',
         route: 'orders',
         targetId: '',
         evidence: '',
@@ -215,7 +207,7 @@ export function createInitialState() {
         urgency: 'red',
         category: '10分钟异常响应',
         title: '货不对版首轮三路响应 · 创维 F27G30F 实收 24G30F',
-        skuCode: '910000000014',
+        skuCode: '513211880308',
         refNo: 'ANO-2601 / PO-20261114-08',
         assignee: 'linqg',
         assigneeName: '林强国',
@@ -232,7 +224,7 @@ export function createInitialState() {
         urgency: 'red',
         category: '到货坏货全检',
         title: 'iPhone 15 Pro 256G 外屏碎裂 · 须按 v2.4 完成剩余适用项全检',
-        skuCode: '910000000012',
+        skuCode: '513211880105',
         refNo: 'INSP-261101 / PO-20261114-03',
         assignee: 'linqg',
         assigneeName: '林强国',
@@ -249,8 +241,8 @@ export function createInitialState() {
         urgency: 'red',
         category: '17:00发货双复核',
         title: '飞利浦 27M2N5510P 顺丰锁单拣货齐套与防串件出库',
-        skuCode: '910000000008-B',
-        refNo: 'OUT-260901 / DEMO-XY-027',
+        skuCode: '513211540233-B',
+        refNo: 'OUT-260901 / XY20261114019',
         assignee: 'linqg',
         assigneeName: '林强国',
         status: '待接收',
@@ -266,7 +258,7 @@ export function createInitialState() {
         urgency: 'red',
         category: '议价留货放行复核',
         title: 'Mac mini M4 议价减 ¥260 改留货 · 待核4项反悔防呆锁',
-        skuCode: '910000000016',
+        skuCode: '513211880412',
         refNo: 'ANO-2602 / PO-20261113-19',
         assignee: 'admin',
         assigneeName: '周卫东',
@@ -283,7 +275,7 @@ export function createInitialState() {
         urgency: 'amb',
         category: '图片自动派单',
         title: '飞利浦 27M2N5500 缺库位图补拍 + 壁纸轮播10秒切片',
-        skuCode: '910000000002',
+        skuCode: '513211540026',
         refNo: 'IMG-2601',
         assignee: 'linqg',
         assigneeName: '林强国',
@@ -291,7 +283,7 @@ export function createInitialState() {
         deadline: '库龄 13 天 · 自动派发无日上限',
         summary: 'A-04 库位缺库位实拍图（严禁拿实拍图顶替）；并需切出3个闲鱼号互不雷同展示图。',
         route: 'media',
-        targetId: '910000000002',
+        targetId: '513211540026',
         evidence: '',
         handoffHistory: []
       },
@@ -300,8 +292,8 @@ export function createInitialState() {
         urgency: 'amb',
         category: '客户退回独立复验',
         title: '小米 小爱音箱 Pro 买家退回 · 三代影像比对独立复验',
-        skuCode: '910000000017',
-        refNo: 'RET-260501 / DEMO-XY-022',
+        skuCode: '513211880518',
+        refNo: 'RET-260501 / XY20261108044',
         assignee: 'zhaojg',
         assigneeName: '赵建国',
         status: '执行中',
@@ -317,7 +309,7 @@ export function createInitialState() {
         urgency: 'blue',
         category: '等待外部回执',
         title: 'HKC CG271QK 拒签已签收 · 等待采购核销 ¥35 运费差额',
-        skuCode: '910000000007',
+        skuCode: '513211540186',
         refNo: 'ANO-2603 / PO-20261110-11',
         assignee: 'linqg',
         assigneeName: '林强国',
@@ -333,36 +325,37 @@ export function createInitialState() {
         id: 'TSK-908',
         urgency: 'amb',
         category: '到货签收与上架',
-        title: '采购在途 DEMO-SF-017 顺丰到件签收 + AOC 24G10ZNE 全检完毕扫码上架 A-06',
-        skuCode: '910000000004',
-        refNo: 'ADEMO-SN-017261114-01 / ADEMO-SN-017261114-02',
+        title: '采购在途 SF1429980112 顺丰到件签收 + AOC 24G10ZNE 全检完毕扫码上架 A-06',
+        skuCode: '513211540040',
+        refNo: 'ASN-261114-01 / ASN-261114-02',
         assignee: 'zhaojg',
         assigneeName: '赵建国',
         status: '待接收',
         deadline: '今日 16:30 前入位',
-        summary: '门口顺丰到件需核对手机后4位8836签收；已过检显示器 #910000000004 待核对 SPU 标准型号、打一物一码标并扫码入 A-06 库位。',
+        summary: '门口顺丰到件需核对手机后4位8836签收；已过检显示器 #513211540040 待核对标准型号、打一物一码标并扫码入 A-06 库位。',
         route: 'asn',
-        targetId: 'ADEMO-SN-017261114-02',
+        targetId: 'ASN-261114-02',
         evidence: '',
         handoffHistory: []
       }
     ],
 
-    // 2. 收货开箱与全检队列 (WH01, WH03, WH04, WH05, G04)
+    // 2. 收货开箱与全检队列 (WH01, WH03, WH04, WH05, G04 · 全量对齐爱回收真实步骤与真实图片)
     inspections: [
       {
         id: 'INSP-261101',
         orderNo: 'PO-20261114-03',
-        skuCode: '910000000012',
+        skuCode: '513211880105',
         brand: 'Apple',
         model: 'iPhone 15 Pro 256G 原色钛金属',
         kind: 'phone',
         standardId: 'STD-PHONE',
-        standardVer: 'v2.4',
-        waybill: 'DEMO-SF-006',
+        ahsProductId: 121436,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1428890105',
         purchaser: '李明（采购一组）',
         declaredPrice: 4450,
-        declaredSpec: '国行 256G · 卖家报95新屏幕仅细微划痕 · 电池91% · 单机无盒',
+        declaredSpec: '国行 256G · 爱回收 11步单选+16项多选实采流程（零报价 · 传凭证）',
         recall24h: false,
         cameraChecked: true,
         recordingStarted: true,
@@ -376,47 +369,48 @@ export function createInitialState() {
         boxCode: '',
         locationCode: 'C-01-隔离格',
         targetZone: '异常隔离（不可售）',
-        unboxPreview: makeUnboxFrame({ code: '910000000012', waybill: 'DEMO-SF-006', recording: true, stage: '已起录 · 拆封检出右上角外屏碎裂（00:01:15）' }),
-        realPhotos: [makeRealPhoto({ kind: 'phone', code: '910000000012', model: 'iPhone 15 Pro 256G', badge: '本件实拍 #1', defect: 'crack' })],
-        defectPhotos: [makeDefectPhoto({ title: '外屏右上角蛛网碎裂', ts: '00:01:15', code: '910000000012', detail: '卖家报细痕，实测玻璃碎裂' })],
-        locationPhotos: [makeLocationPhoto({ loc: 'C-01-隔离格', code: '910000000012' })],
+        unboxPreview: './media/aihuishou/2124086084353283317.png',
+        realPhotos: ['./media/aihuishou/2124086084353283317.png'],
+        defectPhotos: [],
+        locationPhotos: [],
         results: {
           P01: { status: 'PASS', note: '顺丰封口完好，面单一致' },
           P02: { status: 'PASS', note: 'SN: G6TZ90105X 三码一致' },
-          P03: { status: 'FAIL', note: '右上角外屏碎裂约2.2cm，已拍微距证据', videoTs: '00:01:15' },
-          P04: { status: 'PASS', note: '钛金属边框无磕碰' },
-          P05: { status: 'PASS', note: '内屏OLED无漏液绿线，仅外屏玻璃碎' },
-          P06: { status: 'PASS', note: '全屏触控正常，FaceID录入解锁正常' },
-          P07: { status: 'UNSET', note: '' },
-          P08: { status: 'UNSET', note: '' },
-          P09: { status: 'UNSET', note: '' },
-          P10: { status: 'UNSET', note: '' }
+          P03: { status: 'FAIL', note: '右上角外屏碎裂约2.2cm，已拍微距证据', videoTs: '00:01:15' }
         },
         ahsAnswers: {
-          usage_mode: { val: 'USED_OK', note: '开机正常进桌面，无ID锁' },
-          channel_ver: { val: 'CN_RETAIL', note: 'MTQ83CH/A 大陆国行' },
-          storage_match: { val: 'SPEC_MATCH', note: '256G 原色钛金属一致' },
-          battery_health: { val: 'BAT_85_94', note: '实读电池健康度 91%' },
-          body_grade: { val: 'BODY_CRACK', note: '右上角外屏玻璃蛛网碎裂2.2cm（卖家仅报细痕），仍须继续测完屏幕/相机/功能！', videoTs: '00:01:15' },
-          screen_display: { val: 'DISP_PERFECT', note: '内屏OLED显示无漏液绿线，全屏触控正常' }
+          usage_mode: {
+            val: 'USED_OK',
+            note: '开机正常进桌面，展开爱回收全部 11 步实采流程',
+            confirmed: true,
+            proofs: [{ id: 'prf_101_1', label: '面单封口与亮屏桌面', url: './media/aihuishou/2124086084353283317.png', ts: '13:48:30', isDefect: false }]
+          },
+          p_315: {
+            val: 'opt_3987',
+            note: '256G 与采购单申报总容量一致',
+            confirmed: true,
+            proofs: [{ id: 'prf_101_2', label: '关于本机总容量256G', url: './media/aihuishou/2124086084353283317.png', ts: '13:48:52', isDefect: false }]
+          }
         },
         ahsMultiFaults: [],
+        ahsMultiProofs: {},
         ahsMultiConfirmed: false,
         submitted: false
       },
       {
         id: 'INSP-261102',
         orderNo: 'PO-20261114-05',
-        skuCode: '910000000013',
+        skuCode: '513211880219',
         brand: 'Marshall',
-        model: 'Stanmore III 家用蓝牙音响 黑色',
+        model: '马歇尔 STANMORE III 家用蓝牙音响',
         kind: 'audio',
         standardId: 'STD-AUDIO',
-        standardVer: 'v2.1',
+        ahsProductId: 115005,
+        standardVer: 'v3.4-AHS实采全量',
         waybill: 'JDVA29910219',
         purchaser: '王芳（采购二组）',
         declaredPrice: 1280,
-        declaredSpec: '国行箱说全 · 卖家称外观98新无磕碰 · 功能全好',
+        declaredSpec: '国行箱说全 · 爱回收智能音箱实采流程 · 功能全好',
         recall24h: false,
         cameraChecked: false,
         recordingStarted: false,
@@ -430,88 +424,76 @@ export function createInitialState() {
         boxCode: 'BOX-STAN3-01',
         locationCode: 'B-02',
         targetZone: '待议价（不可售）',
-        unboxPreview: makeUnboxFrame({ code: '910000000013', waybill: 'JDVA29910219', recording: false, stage: '拆封前待检查镜头与开启录制' }),
-        realPhotos: [makeRealPhoto({ kind: 'audio', code: '910000000013', model: 'Marshall Stanmore III', badge: '本件实拍 #1', defect: 'dent' })],
-        defectPhotos: [makeDefectPhoto({ title: '正面金属网罩右下凹陷', ts: '00:01:46', code: '910000000013', detail: '约1.5cm凹痕，掉漆' })],
+        unboxPreview: './media/aihuishou/1087745194762280243.png',
+        realPhotos: ['./media/aihuishou/1087745194762280243.png'],
+        defectPhotos: [],
         locationPhotos: [],
-        results: {
-          A01: { status: 'UNSET', note: '' },
-          A02: { status: 'UNSET', note: '' },
-          A03: { status: 'UNSET', note: '' },
-          A04: { status: 'UNSET', note: '' },
-          A05: { status: 'UNSET', note: '' }
-        },
+        results: {},
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
         submitted: false
       },
       {
         id: 'INSP-261103',
         orderNo: 'PO-20261114-09',
-        skuCode: '910000000004',
-        brand: 'AOC',
-        model: '24G10ZNE 24英寸 240Hz 电竞显示器',
+        skuCode: '513211540040',
+        brand: 'LG / AOC',
+        model: 'LG 27GP850 27英寸 2K 电竞显示器（含 AOC 24G10ZNE 对照）',
         kind: 'monitor',
         standardId: 'STD-MON',
-        standardVer: 'v2.3',
-        waybill: 'DEMO-SF-007',
+        ahsProductId: 53605,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1429910040',
         purchaser: '李明（采购一组）',
         declaredPrice: 520,
-        declaredSpec: '24寸 1080P 240Hz · 完美屏无坏点 · 含原装电源+DP线+原盒',
+        declaredSpec: '27寸 2K NanoIPS · 完美屏无坏点 · 含原装电源+DP线+原盒',
         recall24h: false,
         cameraChecked: true,
         recordingStarted: true,
         recordingStartedAt: '13:20:05',
-        recordingFinished: true,
+        recordingFinished: false,
         playbackVerified: true,
         interruptGap: '',
         needsSupervisorReview: false,
         bagCode: 'BAG-A06-01',
         hasOriginalBox: true,
-        boxCode: 'BOX-AOC24-09',
+        boxCode: 'BOX-MON27-09',
         locationCode: 'A-06',
         targetZone: '已复核可售',
-        unboxPreview: makeUnboxFrame({ code: '910000000004', waybill: 'DEMO-SF-007', recording: true, stage: '全程录像已校验可读 · 6项全通' }),
-        realPhotos: [makeRealPhoto({ kind: 'monitor', code: '910000000004', model: 'AOC 24G10ZNE 240Hz', badge: '本件实拍 #1' })],
+        unboxPreview: './media/aihuishou/6124101572999549157.png',
+        realPhotos: ['./media/aihuishou/6124101572999549157.png'],
         defectPhotos: [],
-        locationPhotos: [makeLocationPhoto({ loc: 'A-06', code: '910000000004', bag: 'BAG-A06-01' })],
-        results: {
-          M01: { status: 'PASS', note: '外箱泡沫完好，SN一致' },
-          M02: { status: 'PASS', note: '实测 1920×1080 @ 240Hz 正常' },
-          M03: { status: 'PASS', note: '五色纯屏测试 0亮暗点、无压伤' },
-          M04: { status: 'PASS', note: '边框背壳98新无明显划痕' },
-          M05: { status: 'PASS', note: 'HDMI×2 + DP×1 + 音频口全通' },
-          M06: { status: 'PASS', note: '19V适配器+DP线+底座已封入 BAG-A06-01' }
-        },
+        locationPhotos: [],
+        results: {},
         ahsAnswers: {
-          usage_mode: { val: 'USED_OK', note: '正常点亮' },
-          frame_back: { val: 'SHELL_OK', note: '外壳完好' },
-          stand_base: { val: 'STAND_OK', note: '支架完好' },
-          panel_surface: { val: 'SURF_OK', note: '表面完好' },
-          panel_display: { val: 'MON_DISP_OK', note: '0坏点240Hz稳定' },
-          accessories_kit: { val: 'ACC_FULL', note: '配件齐全已入袋' },
-          orig_box: { val: 'PACK_ORIG', note: '有完好原盒' }
+          usage_mode: { val: 'USED_OK', note: '通电亮屏正常，展开显示器全部实采检查项', confirmed: true, proofs: [{ id: 'prf_103_0', label: '通电正面实拍', url: './media/aihuishou/6124101572999549157.png', ts: '13:20:40', isDefect: false }] }
         },
         ahsMultiFaults: [],
-        ahsMultiConfirmed: true,
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
         submitted: false
       },
       {
         id: 'INSP-261104',
         orderNo: 'PO-20261114-12',
-        skuCode: '910000000019',
+        skuCode: '513211880622',
         brand: 'Sony',
-        model: 'Alpha 7 IV (A7M4) 全画幅微单单机身',
+        model: '索尼 ILCE-7M4 (A7M4) 全画幅微单单机身',
         kind: 'camera',
         standardId: 'STD-CAM',
-        standardVer: 'v1.9',
-        waybill: 'DEMO-SF-014',
+        ahsProductId: 77087,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1429910622',
         purchaser: '张敏（采购一组）',
         declaredPrice: 9800,
-        declaredSpec: '国行单机身 · 快门 1.2 万次 · 无霉无修 · 含原电1块',
+        declaredSpec: '国行单机身 · 爱回收 8步单选+7项多选实采流程（含CMOS/快门核对）',
         recall24h: true,
         cameraChecked: true,
         recordingStarted: true,
         recordingStartedAt: '11:10:00',
-        recordingFinished: true,
+        recordingFinished: false,
         playbackVerified: true,
         interruptGap: '00:02:10–00:02:28 高拍仪USB重连中断18秒，已补拍卡口连贯特写',
         needsSupervisorReview: true,
@@ -520,39 +502,34 @@ export function createInitialState() {
         boxCode: '',
         locationCode: 'D-01-待补测区',
         targetZone: '待补证/待补测',
-        unboxPreview: makeUnboxFrame({ code: '910000000019', waybill: 'DEMO-SF-014', recording: true, stage: '含18秒中断缺口记录 · 待FE镜头补测防抖' }),
-        realPhotos: [makeRealPhoto({ kind: 'camera', code: '910000000019', model: 'Sony A7M4 单机身', badge: '本件实拍 #1' })],
+        unboxPreview: './media/aihuishou/607642516116836941.png',
+        realPhotos: ['./media/aihuishou/607642516116836941.png'],
         defectPhotos: [],
-        locationPhotos: [makeLocationPhoto({ loc: 'D-01-待补测区', code: '910000000019', bag: 'BAG-D01-02' })],
-        results: {
-          C01: { status: 'PASS', note: '快门实读 12,184 次，底壳SN一致' },
-          C02: { status: 'PASS', note: 'CMOS干净无划痕坏点，EVF正常' },
-          C03: { status: 'UNABLE', note: '仓内FE测试镜今日借出未归还', unableReason: '缺索尼FE卡口标准测试镜头', unableOwner: '赵建国（今日17:30前归还镜头补测）' },
-          C04: { status: 'PASS', note: 'CFexpress-A / SD 双卡槽读写及Type-C正常' }
-        },
+        locationPhotos: [],
+        results: {},
         ahsAnswers: {
-          usage_mode: { val: 'USED_OK', note: '快门 12,184 次' },
-          cam_body: { val: 'CM_BODY_OK', note: '机身蒙皮完好' },
-          cam_cmos: { val: 'CM_CMOS_OK', note: 'F16白墙检视干净' },
-          cam_mount: { val: 'UNABLE', unableReason: '仓内索尼FE标准测试镜头借出未还', unableOwner: '赵建国 今日17:30前补测' }
+          usage_mode: { val: 'USED_OK', note: '微单相机正常开机，展开爱回收 8 步核验', confirmed: true, proofs: [{ id: 'prf_104_1', label: 'SN与相机正面照', url: './media/aihuishou/607642516116836941.png', ts: '11:11:10', isDefect: false }] },
+          p_1176: { val: 'opt_5426', note: '开机后机身指示灯与菜单正常进入', confirmed: true, proofs: [{ id: 'prf_104_2', label: '开机进入菜单', url: './media/aihuishou/607642516116836941.png', ts: '11:11:30', isDefect: false }] }
         },
         ahsMultiFaults: [],
-        ahsMultiConfirmed: true,
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
         submitted: false
       },
       {
         id: 'INSP-261105',
         orderNo: 'PO-20261116-01',
-        skuCode: '910000000023',
+        skuCode: '513211880955',
         brand: 'Apple',
-        model: 'iPhone 16 Pro 256G 沙漠色钛金属（原封未拆）',
+        model: '苹果 iPhone 16 Pro 256G（原封未拆）',
         kind: 'phone',
         standardId: 'STD-PHONE',
-        standardVer: 'v3.0-AHS',
-        waybill: 'DEMO-SF-021',
+        ahsProductId: 161414,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1430110955',
         purchaser: '李明（采购一组）',
         declaredPrice: 6680,
-        declaredSpec: '大陆国行原封未激活 · 256G 沙漠钛 · 严禁混用二手机模板草率放行，须走未拆封防后封核验分支',
+        declaredSpec: '大陆国行原封未激活 · 256G 沙漠钛 · 走未拆封防后封分支',
         recall24h: false,
         cameraChecked: true,
         recordingStarted: true,
@@ -563,22 +540,24 @@ export function createInitialState() {
         needsSupervisorReview: false,
         bagCode: '',
         hasOriginalBox: true,
-        boxCode: '910000000023#BOX',
+        boxCode: '513211880955#BOX',
         locationCode: 'A-11',
         targetZone: '已复核可售',
-        unboxPreview: makeUnboxFrame({ code: '910000000023', waybill: 'DEMO-SF-021', recording: true, stage: '原厂拉链封条UV紫外灯+电子秤克重防后封核验中' }),
-        realPhotos: [makeRealPhoto({ kind: 'phone', code: '910000000023', model: 'iPhone 16 Pro 原封盒六面', badge: '原封六面实拍' })],
+        unboxPreview: './media/aihuishou/4878787165003963435.png',
+        realPhotos: ['./media/aihuishou/4878787165003963435.png'],
         defectPhotos: [],
-        locationPhotos: [makeLocationPhoto({ loc: 'A-11', code: '910000000023', bag: '原封整盒' })],
+        locationPhotos: [],
         results: {},
         ahsAnswers: {
-          usage_mode: { val: 'SEALED_NEW', note: '原厂上下撕拉封条未开启' },
-          seal_strip: { val: 'SEAL_ORIG', note: 'UV灯查纤维防伪正常，无吹风二次胶痕' },
-          seal_sn: { val: 'SN_UNACTIVATED', note: '官网核验未激活，国行 M 开头' },
-          seal_weight: { val: 'WEIGHT_OK', note: '实称 386.4g 符合官方标称' },
-          seal_box: { val: 'BOX_PERFECT', note: '八角尖尖无压痕' }
+          usage_mode: { val: 'SEALED_NEW', note: '原厂上下撕拉封条未开启', confirmed: true, proofs: [{ id: 'prf_105_1', label: '未拆封外盒特写', url: './media/aihuishou/4878787165003963435.png', ts: '14:02:30', isDefect: false }] },
+          sealed_p_315: { val: 'opt_3987', note: '盒背标签总容量 256G', confirmed: true, proofs: [{ id: 'prf_105_2', label: '256G贴纸实拍', url: './media/aihuishou/4878787165003963435.png', ts: '14:03:00', isDefect: false }] },
+          sealed_p_314: { val: 'opt_2014', note: '大陆国行 CH/A', confirmed: true, proofs: [{ id: 'prf_105_3', label: '盒背国行3C标签照', url: './media/aihuishou/4878787165003963435.png', ts: '14:03:20', isDefect: false }] },
+          sealed_p_456: { val: 'opt_33734', note: '配色标核对一致', confirmed: true, proofs: [{ id: 'prf_105_4', label: '盒侧颜色标', url: './media/aihuishou/4878787165003963435.png', ts: '14:03:50', isDefect: false }] },
+          sealed_p_333: { val: 'opt_12479', note: '官网查询未激活', confirmed: true, proofs: [{ id: 'prf_105_5', label: '未激活查询图', url: './media/aihuishou/4878787165003963435.png', ts: '14:04:05', isDefect: false }] },
+          sealed_uv_weight: { val: 'SEAL_OK', note: 'UV封条无后封且整盒实称386.4g', confirmed: true, proofs: [{ id: 'prf_105_6', label: 'UV封条与克重图', url: './media/aihuishou/4878787165003963435.png', ts: '14:04:15', isDefect: false }] }
         },
         ahsMultiFaults: [],
+        ahsMultiProofs: {},
         ahsMultiConfirmed: true,
         submitted: false
       },
@@ -590,11 +569,12 @@ export function createInitialState() {
         model: 'G25H4 24.5英寸 240Hz 电竞显示器（历史存量补全检）',
         kind: 'monitor',
         standardId: 'STD-MON',
-        standardVer: 'v3.0-AHS',
+        ahsProductId: 53605,
+        standardVer: 'v3.4-AHS实采全量',
         waybill: '历史400票存量清零批次',
         purchaser: '历史存量结转（老库仅记型号，缺逐项结论）',
         declaredPrice: 480,
-        declaredSpec: '老系统转入仅写「HKC 24.5寸二手」，缺屏幕/接口/按键分级验货报告与完整视频，客服无法开卖',
+        declaredSpec: '老系统转入仅写「HKC 24.5寸二手」，须按爱回收显示器 7步+1项补齐分级验货与实拍图',
         recall24h: true,
         cameraChecked: true,
         recordingStarted: true,
@@ -608,22 +588,167 @@ export function createInitialState() {
         boxCode: 'OLD-540881#BOX',
         locationCode: 'A-08',
         targetZone: '已复核可售',
-        unboxPreview: makeUnboxFrame({ code: 'OLD-540881', waybill: '历史库存补检实录', recording: true, stage: '对照爱回收式分级问卷补检：检出屏幕划痕+按键接口异常共2项明显瑕疵' }),
-        realPhotos: [makeRealPhoto({ kind: 'monitor', code: 'OLD-540881', model: 'HKC G25H4 240Hz', badge: '历史补拍实拍' })],
-        defectPhotos: [makeDefectPhoto({ title: '屏幕防眩涂层划痕 + OSD按键偏硬', ts: '00:01:28', code: 'OLD-540881', detail: '共2项明显瑕疵已结构化入档' })],
-        locationPhotos: [makeLocationPhoto({ loc: 'A-08', code: 'OLD-540881', bag: 'OLD-540881#BAG' })],
+        unboxPreview: './media/aihuishou/6124101572999549157.png',
+        realPhotos: ['./media/aihuishou/6124101572999549157.png'],
+        defectPhotos: [],
+        locationPhotos: [],
         results: {},
-        ahsAnswers: {
-          usage_mode: { val: 'USED_OK', note: '通电正常进入OSD' },
-          frame_back: { val: 'SHELL_OK', note: '背壳完好' },
-          stand_base: { val: 'STAND_OK', note: '原装升降支架稳固' },
-          panel_surface: { val: 'SURF_SCRATCH', note: '右下侧防眩光涂层有 1.5cm 划痕', videoTs: '00:01:28' },
-          panel_display: { val: 'MON_DISP_OK', note: '五色纯屏0坏点，240Hz正常' },
-          accessories_kit: { val: 'ACC_FULL', note: '原装适配器+DP线装入 #BAG' },
-          orig_box: { val: 'PACK_ORIG', note: '有原包装盒已打 #BOX 副码' }
-        },
-        ahsMultiFaults: ['M_BTN_PORT'],
-        ahsMultiConfirmed: true,
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
+        submitted: false
+      },
+      {
+        id: 'INSP-261107',
+        orderNo: 'PO-20261124-18',
+        skuCode: '513211890401',
+        brand: 'DJI',
+        model: '大疆 Mini 4 Pro (RC 2 带屏三电畅飞包)',
+        kind: 'drone',
+        standardId: 'STD-DRONE',
+        ahsProductId: 124550,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1430880401',
+        purchaser: '李明（采购一组）',
+        declaredPrice: 4680,
+        declaredSpec: '国行三电畅飞版 · 爱回收无人机 12步单选+5项多选全检（含三轴云台与实名解绑）',
+        recall24h: false,
+        cameraChecked: false,
+        recordingStarted: false,
+        recordingStartedAt: '',
+        recordingFinished: false,
+        playbackVerified: false,
+        interruptGap: '',
+        needsSupervisorReview: false,
+        bagCode: '',
+        hasOriginalBox: true,
+        boxCode: '',
+        locationCode: 'A-19',
+        targetZone: '已复核可售',
+        unboxPreview: './media/aihuishou/846332935117270855.png',
+        realPhotos: ['./media/aihuishou/846332935117270855.png'],
+        defectPhotos: [],
+        locationPhotos: [],
+        results: {},
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
+        submitted: false
+      },
+      {
+        id: 'INSP-261108',
+        orderNo: 'PO-20261124-21',
+        skuCode: '513211890402',
+        brand: 'Nintendo',
+        model: '任天堂 Switch OLED款（白色全套）',
+        kind: 'console',
+        standardId: 'STD-CONSOLE',
+        ahsProductId: 66583,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'JDVA30190402',
+        purchaser: '王芳（采购二组）',
+        declaredPrice: 1320,
+        declaredSpec: '白色全套 · 爱回收游戏机 7步单选+11项多选实采流程（含Joy-Con手柄与底座）',
+        recall24h: false,
+        cameraChecked: false,
+        recordingStarted: false,
+        recordingStartedAt: '',
+        recordingFinished: false,
+        playbackVerified: false,
+        interruptGap: '',
+        needsSupervisorReview: false,
+        bagCode: '',
+        hasOriginalBox: true,
+        boxCode: '',
+        locationCode: 'A-20',
+        targetZone: '已复核可售',
+        unboxPreview: './media/aihuishou/4630318675407313469.png',
+        realPhotos: ['./media/aihuishou/4630318675407313469.png'],
+        defectPhotos: [],
+        locationPhotos: [],
+        results: {},
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
+        submitted: false
+      },
+      {
+        id: 'INSP-261109',
+        orderNo: 'PO-20261124-25',
+        skuCode: '513211890403',
+        brand: 'Apple',
+        model: '苹果 MacBook Pro 23年 14寸 银色',
+        kind: 'laptop',
+        standardId: 'STD-LAPTOP',
+        ahsProductId: 113951,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1430880403',
+        purchaser: '张敏（采购一组）',
+        declaredPrice: 7850,
+        declaredSpec: '国行 14寸 · 爱回收笔记本 10步单选+16项多选实采流程（内存/芯片/硬盘/电池）',
+        recall24h: false,
+        cameraChecked: false,
+        recordingStarted: false,
+        recordingStartedAt: '',
+        recordingFinished: false,
+        playbackVerified: false,
+        interruptGap: '',
+        needsSupervisorReview: false,
+        bagCode: '',
+        hasOriginalBox: true,
+        boxCode: '',
+        locationCode: 'A-09',
+        targetZone: '已复核可售',
+        unboxPreview: './media/aihuishou/5667106054507728260.png',
+        realPhotos: ['./media/aihuishou/5667106054507728260.png'],
+        defectPhotos: [],
+        locationPhotos: [],
+        results: {},
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
+        submitted: false
+      },
+      {
+        id: 'INSP-261110',
+        orderNo: 'PO-20261124-28',
+        skuCode: '513211890404',
+        brand: 'Colorful',
+        model: '七彩虹 iGame GeForce RTX 4070 Ultra W OC',
+        kind: 'gpu',
+        standardId: 'STD-GPU',
+        ahsProductId: 128737,
+        standardVer: 'v3.4-AHS实采全量',
+        waybill: 'SF1430880404',
+        purchaser: '张敏（采购一组）',
+        declaredPrice: 3150,
+        declaredSpec: '三风扇白卡 · 原盒SN合一 · 爱回收显卡 4步实采验货（包装/成色/烤机运行）',
+        recall24h: false,
+        cameraChecked: false,
+        recordingStarted: false,
+        recordingStartedAt: '',
+        recordingFinished: false,
+        playbackVerified: false,
+        interruptGap: '',
+        needsSupervisorReview: false,
+        bagCode: '',
+        hasOriginalBox: true,
+        boxCode: '',
+        locationCode: 'D-04',
+        targetZone: '已复核可售',
+        unboxPreview: './media/aihuishou/2937740506973198354.png',
+        realPhotos: ['./media/aihuishou/2937740506973198354.png'],
+        defectPhotos: [],
+        locationPhotos: [],
+        results: {},
+        ahsAnswers: {},
+        ahsMultiFaults: [],
+        ahsMultiProofs: {},
+        ahsMultiConfirmed: false,
         submitted: false
       }
     ],
@@ -633,11 +758,11 @@ export function createInitialState() {
       {
         id: 'ANO-2601',
         type: 'GOODS_DIFF',
-        skuCode: '910000000014',
+        skuCode: '513211880308',
         orderNo: 'PO-20261114-08',
         title: '创维 F27G30F 27寸 → 实收错发成 24G30F 24寸（货不对版）',
         purchaser: '张敏',
-        carrier: '顺丰速运 · DEMO-SF-005',
+        carrier: '顺丰速运 · SF1427710308',
         targetStation: '深圳华强北营业部（原发件网点）',
         firstFoundAt: '2026-11-14 13:53:40',
         remainingSec: 402, // 06:42 实时倒计时，重试通知不重置
@@ -669,7 +794,7 @@ export function createInitialState() {
       {
         id: 'ANO-2602',
         type: 'KEEP_NEGOTIATED',
-        skuCode: '910000000016',
+        skuCode: '513211880412',
         orderNo: 'PO-20261113-19',
         title: 'Apple Mac mini M4 16/256G · 底壳磕碰议价减 ¥260 改为留货',
         purchaser: '李明',
@@ -709,11 +834,11 @@ export function createInitialState() {
       {
         id: 'ANO-2603',
         type: 'REFUND_DIFF',
-        skuCode: '910000000007',
+        skuCode: '513211540186',
         orderNo: 'PO-20261110-11',
         title: 'HKC CG271QK 27英寸显示器 · 背光暗带拒签已退回，差 ¥35 运费未结清',
         purchaser: '王芳',
-        carrier: '顺丰速运 · DEMO-SF-003',
+        carrier: '顺丰速运 · SF1425500186',
         targetStation: '广州天河石牌网点',
         firstFoundAt: '2026-11-10 10:22:15',
         remainingSec: 0,
@@ -745,7 +870,7 @@ export function createInitialState() {
       {
         id: 'ANO-2604',
         type: 'DEVICE_ONLY',
-        skuCode: '910000000019',
+        skuCode: '513211880622',
         orderNo: 'PO-20261114-12',
         title: '二号台高拍仪 USB 重连中断 18 秒（纯设备/影像缺口 · 严禁发采购退款）',
         purchaser: '张敏（无需退货退款）',
@@ -773,19 +898,19 @@ export function createInitialState() {
       {
         id: 'OUT-260901',
         waveNo: 'WAVE-20261114-01',
-        orderNo: 'DEMO-XY-027',
-        subOrderNos: ['DEMO-XY-027'],
+        orderNo: 'XY20261114019',
+        subOrderNos: ['XY20261114019'],
         shop: '闲鱼 · 果果数码严选',
-        buyer: '演示买家04（深圳南山 · （演示号码已隐藏））',
-        receiverAddr: '深圳市演示区样本路04号',
+        buyer: '小林（深圳南山 · 135****8810）',
+        receiverAddr: '广东省深圳市南山区沙河西路深南花园B座1802',
         carrier: '顺丰速运 · 标快陆运',
         routeCode: '755-WD-02',
         salesOwner: '陈小满',
         deadline: '今日 17:00 前顺丰揽收',
         overdue: false,
-        skuCode: '910000000008-B',
+        skuCode: '513211540233-B',
         extraItems: [],
-        sn: 'DEMO-SN-016',
+        sn: 'PH27M2N-99233B',
         model: '飞利浦 27M2N5510P 27英寸 2K 180Hz 显示器',
         locationCode: 'A-02',
         bagCode: 'BAG-A02-01（原装电源+DP1.4线+升降底座）',
@@ -797,10 +922,10 @@ export function createInitialState() {
         customerConfirmedAt: '2026-11-14 11:42',
         addressChanged: false,
         scanChecks: {
-          host: { code: '910000000008-B', label: '主机一物一码', loc: 'A-02', scanned: false },
-          bag: { code: '910000000008-B#BAG', label: '附件袋副码（原装电源+DP1.4线+底座）', loc: 'LPN-BOX-01', scanned: false },
-          box: { code: '910000000008-B#BOX', label: '独立原盒副码（BOX-27M2N-03）', loc: 'E-01', scanned: false },
-          sn: { code: 'DEMO-SN-016', label: '机身背部原厂 SN', loc: '背部铭牌', scanned: false }
+          host: { code: '513211540233-B', label: '主机一物一码', loc: 'A-02', scanned: false },
+          bag: { code: '513211540233-B#BAG', label: '附件袋副码（原装电源+DP1.4线+底座）', loc: 'LPN-BOX-01', scanned: false },
+          box: { code: '513211540233-B#BOX', label: '独立原盒副码（BOX-27M2N-03）', loc: 'E-01', scanned: false },
+          sn: { code: 'PH27M2N-99233B', label: '机身背部原厂 SN', loc: '背部铭牌', scanned: false }
         },
         kitHostChecked: false,
         kitBagChecked: false,
@@ -810,27 +935,27 @@ export function createInitialState() {
         conditionRechecked: false,
         packVideoRecorded: false,
         packVideoReadable: false,
-        waybillNo: 'DEMO-SF-019',
+        waybillNo: 'SF1430089211',
         status: 'PENDING_SHIP',
         pausedReason: '',
-        thumb: makeRealPhoto({ kind: 'monitor', code: '910000000008-B', model: '飞利浦 27M2N5510P', badge: '锁单待发' })
+        thumb: makeRealPhoto({ kind: 'monitor', code: '513211540233-B', model: '飞利浦 27M2N5510P', badge: '锁单待发' })
       },
       {
         id: 'OUT-260902',
         waveNo: 'WAVE-20261114-01',
-        orderNo: 'DEMO-XY-025',
-        subOrderNos: ['DEMO-XY-025'],
+        orderNo: 'XY20261114006',
+        subOrderNos: ['XY20261114006'],
         shop: '闲鱼 · 小满3C优品',
-        buyer: '演示买家05（杭州余杭 → 刚申请改发宁波！）',
-        receiverAddr: '宁波市演示区样本路05号（待销售与买家二次核实）',
+        buyer: '老周（杭州余杭 → 刚申请改发宁波！）',
+        receiverAddr: '浙江省宁波市鄞州区天童南路666号（待销售与买家二次核实）',
         carrier: '顺丰速运 · 特快',
         routeCode: '574-YZ-09',
         salesOwner: '周小北',
         deadline: '已触发异常拦截',
         overdue: true,
-        skuCode: '910000000010',
+        skuCode: '513211549229',
         extraItems: [],
-        sn: 'DEMO-SN-009',
+        sn: 'DY-HT01-49229',
         model: '戴森 HT01 Airstrait 吹风直发器',
         locationCode: 'A-10',
         bagCode: 'BAG-A10-02（防滑隔热垫）',
@@ -846,14 +971,14 @@ export function createInitialState() {
         returnShelfBin: 'A-10',
         returnedToShelf: false,
         scanChecks: {
-          host: { code: '910000000010', label: '主机一物一码', loc: 'A-10', scanned: false },
-          bag: { code: '910000000010#BAG', label: '附件袋副码（防滑隔热垫）', loc: 'LPN-BOX-02', scanned: false },
-          sn: { code: 'DEMO-SN-009', label: '机身原厂 SN', loc: '手柄铭牌', scanned: false }
+          host: { code: '513211549229', label: '主机一物一码', loc: 'A-10', scanned: false },
+          bag: { code: '513211549229#BAG', label: '附件袋副码（防滑隔热垫）', loc: 'LPN-BOX-02', scanned: false },
+          sn: { code: 'DY-HT01-49229', label: '机身原厂 SN', loc: '手柄铭牌', scanned: false }
         },
         kitHostChecked: true,
         kitBagChecked: true,
         kitBoxChecked: true,
-        scannedCode: '910000000010',
+        scannedCode: '513211549229',
         scanVerified: true,
         conditionRechecked: false,
         packVideoRecorded: false,
@@ -861,14 +986,15 @@ export function createInitialState() {
         waybillNo: '',
         status: 'BLOCKED_NEW_ISSUE',
         pausedReason: '打包前复核发现出风口新增细裂纹，且平台监测到买家修改收货地址，待暂停回退销售重新确认',
-        thumb: makeRealPhoto({ kind: 'dryer', code: '910000000010', model: '戴森 HT01 电吹风', badge: '新增问题待暂停' })
+        thumb: makeRealPhoto({ kind: 'dryer', code: '513211549229', model: '戴森 HT01 电吹风', badge: '新增问题待暂停' })
       }
     ],
 
     pickups: [
       {
         id: 'PKP-2601',
-        orderNo: 'DEMO-XY-028',
+        salesOrderNo: 'XY20261114031',
+        orderNo: 'XY20261114031',
         buyer: '王先生（同城货拉拉自提）',
         pickupCode: 'ZT-8842',
         appointment: '今日 15:30 · 1楼独立自提接待区',
@@ -876,14 +1002,154 @@ export function createInitialState() {
         model: 'AOC C27G3Z 27英寸 240Hz 曲面显示器',
         locationCode: 'B-03',
         salesOwner: '陈小满',
+        amount: 699,
+        paymentMode: 'PREPAID_ONLINE', // PREPAID_ONLINE | PAY_ON_PICKUP
+        paymentMethod: '闲鱼线上担保付款',
+        paymentReceiptNo: 'XY-PREPAID-8842',
+        status: 'ACTIVE', // WAIT_SALES_ORDER | ACTIVE | RELEASED
+        prepared: false,
+        customerInspected: false,
+        paidVerified: false,
+        released: false,
         currentStep: 1,
         steps: [
           { n: 1, title: '核验取货码与订单身份', desc: '前台核对 ZT-8842 与订单尾号，严禁带客户进入库区货架', done: true },
           { n: 2, title: '移交专用接待区出示实物', desc: '仓管从 B-03 取出主机与 BAG-B03-01 附件袋放到接待台通电', done: false },
           { n: 3, title: '客户对照墙面指引自行验货', desc: '仓管只陪同不代验、绝不议价谈钱；价格疑问一律转销售陈小满', done: false },
-          { n: 4, title: '自然协助搬运装车', desc: '客户认可后协助搬上门口车辆，动作连贯留存交接监控', done: false },
-          { n: 5, title: '装车过半切单当场点确认收货', desc: '核验平台「买家已确认收货」真实回执后放行结单', done: false }
+          { n: 4, title: '确认线上/到店收款核销', desc: '核实线上实付或到店扫码实收金额与销售单 ¥699 完全一致', done: false },
+          { n: 5, title: '扫码出库并搬运装车', desc: '扫码核销库存、核验买家确认收货后搬运交接', done: false }
         ]
+      },
+      {
+        id: 'PKP-2602',
+        salesOrderNo: 'SO-ZT-261124-02',
+        orderNo: 'SO-ZT-261124-02',
+        buyer: '周先生（138****4419）',
+        pickupCode: 'ZT-9015',
+        appointment: '今日 16:00 · 1楼自提接待台',
+        skuCode: '513211880901',
+        model: 'Apple iPhone 15 Pro 256G 黑色钛金属',
+        locationCode: 'A-11',
+        salesOwner: '陈小满',
+        amount: 4899,
+        paymentMode: 'PAY_ON_PICKUP',
+        paymentMethod: '',
+        paymentReceiptNo: '',
+        status: 'ACTIVE',
+        prepared: false,
+        customerInspected: false,
+        paidVerified: false,
+        released: false,
+        currentStep: 1,
+        steps: [
+          { n: 1, title: '核单备货出库区', desc: '按销售自提单 SO-ZT-261124-02 从 A-11 备好主机及编号配件袋', done: false },
+          { n: 2, title: '1楼接待区现场验货', desc: '客户到店自验屏幕、面容与成色，价格争议转销售陈小满', done: false },
+          { n: 3, title: '仓管核验对公收款 ¥4,899', desc: '出示公司对公收款码，实收金额与销售锁定价一分不差方可解锁', done: false },
+          { n: 4, title: '扫码放行出库', desc: '扫 #513211880901 核销库存流水后当面交接', done: false }
+        ]
+      },
+      {
+        id: 'PKP-2603',
+        salesOrderNo: 'SO-ZT-261124-03',
+        orderNo: 'SO-ZT-261124-03',
+        buyer: '李女士（139****7732）',
+        pickupCode: 'ZT-9028',
+        appointment: '客人已到 1 楼接待台',
+        skuCode: '513211540029',
+        model: '飞利浦 27M2N5500 27英寸 NanoIPS 显示器',
+        locationCode: 'A-04',
+        salesOwner: '周小北',
+        amount: 669,
+        paymentMode: 'PAY_ON_PICKUP',
+        paymentMethod: '',
+        paymentReceiptNo: '',
+        status: 'ACTIVE',
+        prepared: true,
+        customerInspected: true,
+        paidVerified: false,
+        released: false,
+        currentStep: 3,
+        steps: [
+          { n: 1, title: '核单备货出库区', desc: '已从 A-04 备出主机与原装 DP 线配件袋', done: true },
+          { n: 2, title: '1楼接待区现场验货', desc: '李女士已现场通电亮屏试机完毕，确认收货', done: true },
+          { n: 3, title: '仓管核验对公收款 ¥669', desc: '待客人扫公司收款码实付 ¥669，核对无误后放行', done: false },
+          { n: 4, title: '扫码放行出库', desc: '收款核销后扫 #513211540029 扣减库存', done: false }
+        ]
+      }
+    ],
+
+    walkinRecycles: [
+      {
+        id: 'WR-261124-01',
+        sourceType: 'PO_SCHEDULED',
+        poNo: 'PO-WI-261124-01',
+        purchaser: '李明',
+        guestName: '张先生',
+        guestPhone: '137****6620',
+        brand: 'Apple',
+        model: 'MacBook Air M2 13寸 16+256G 午夜色',
+        declaredRefMax: 4600,
+        sn: '',
+        idLast4: '',
+        idVerified: false,
+        inspectDone: false,
+        grade: '',
+        inspectSummary: '',
+        quotedPrice: 0,
+        companyPaidVerified: false,
+        paymentReceiptNo: '',
+        skuCode: '',
+        putawayBin: '',
+        status: 'WAIT_REGISTER', // WAIT_REGISTER | WAIT_INSPECT | WAIT_QUOTE_PAY | WAIT_PUTAWAY | STOCKED | CANCELLED_RETURNED
+        createdAt: '今日 14:50'
+      },
+      {
+        id: 'WR-261124-02',
+        sourceType: 'WALKIN_DIRECT',
+        poNo: 'PO-WI-261124-02',
+        purchaser: '王芳',
+        guestName: '吴女士',
+        guestPhone: '135****8104',
+        brand: 'Sony',
+        model: 'ZV-E10 微单套机 (16-50mm)',
+        declaredRefMax: 3400,
+        sn: 'SN-ZVE10-88412',
+        idLast4: '4829',
+        idVerified: true,
+        inspectDone: true,
+        grade: '95新轻微痕迹',
+        inspectSummary: '高拍仪全程实测：快门 1,820 次、CMOS 无坏点、对焦与录像正常，原装电池+肩带齐套',
+        quotedPrice: 0,
+        companyPaidVerified: false,
+        paymentReceiptNo: '',
+        skuCode: '',
+        putawayBin: '',
+        status: 'WAIT_QUOTE_PAY',
+        createdAt: '今日 14:15'
+      },
+      {
+        id: 'WR-261124-03',
+        sourceType: 'PO_SCHEDULED',
+        poNo: 'PO-WI-261124-00',
+        purchaser: '李明',
+        guestName: '林先生',
+        guestPhone: '136****2019',
+        brand: 'Apple',
+        model: 'iPhone 15 128G 蓝色 国行',
+        declaredRefMax: 3350,
+        sn: 'SN-IP15-20194',
+        idLast4: '103X',
+        idVerified: true,
+        inspectDone: true,
+        grade: '95新轻微痕迹',
+        inspectSummary: '全检无修无拆、爱思全绿、电池健康度 97%',
+        quotedPrice: 3200,
+        companyPaidVerified: true,
+        paymentReceiptNo: 'ALIPAY-CORP-202611240018',
+        skuCode: '513211881203',
+        putawayBin: 'A-09',
+        status: 'STOCKED',
+        createdAt: '今日 11:20'
       }
     ],
 
@@ -891,18 +1157,18 @@ export function createInitialState() {
       {
         id: 'RET-260501',
         returnNo: 'RT-20261114-01',
-        origOrderNo: 'DEMO-XY-022',
-        skuCode: '910000000017',
-        sn: 'DEMO-SN-019',
+        origOrderNo: 'XY20261108044',
+        skuCode: '513211880518',
+        sn: 'XM-PRO-80518',
         model: '小米 小爱音箱 Pro 黑色红外版',
         buyerReason: '买家称低音开到80%以上有共振杂音，申请七天退货',
         salesOwner: '周小北',
-        returnWaybill: 'DEMO-YT-036（今日 11:20 仓管已签收拆封录像）',
+        returnWaybill: 'YT8839201518（今日 11:20 仓管已签收拆封录像）',
         snMatched: true,
         generationPhotos: {
-          inboundOrig: makeRealPhoto({ kind: 'audio', code: '910000000017', model: '10-29 原入库全检：正常无杂音', badge: '① 原入库影像' }),
-          outboundOrig: makeUnboxFrame({ code: '910000000017', waybill: 'DEMO-SF-001', recording: true, stage: '② 11-08 原发货打包影像：防震完好' }),
-          returnNow: makeDefectPhoto({ title: '③ 本次退回开箱复验（11-14）', ts: '00:02:05', code: '910000000017', detail: '实测90%音量确有轻微共振，底部脚垫少1颗' })
+          inboundOrig: makeRealPhoto({ kind: 'audio', code: '513211880518', model: '10-29 原入库全检：正常无杂音', badge: '① 原入库影像' }),
+          outboundOrig: makeUnboxFrame({ code: '513211880518', waybill: 'SF1419920518', recording: true, stage: '② 11-08 原发货打包影像：防震完好' }),
+          returnNow: makeDefectPhoto({ title: '③ 本次退回开箱复验（11-14）', ts: '00:02:05', code: '513211880518', detail: '实测90%音量确有轻微共振，底部脚垫少1颗' })
         },
         recheckDone: false,
         recheckSummary: '',
@@ -916,8 +1182,8 @@ export function createInitialState() {
     // 5. 在库实物与分位保管台账 (G03, G07 + SPU标准挂接 + 四级WMS库位 + 附件袋/原盒独立售/送修/老系统匹配)
     skus: [
       {
-        code: '910000000008-B',
-        sn: 'DEMO-SN-016',
+        code: '513211540233-B',
+        sn: 'PH27M2N-99233B',
         spuCode: 'SPU-PHL-27M2N5510P',
         conditionGrade: '95新·微瑕已披露',
         brand: '飞利浦',
@@ -935,14 +1201,14 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 1,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000008-B', model: '飞利浦 27M2N5510P', badge: '本件实拍 ×3' }),
-        locThumb: makeLocationPhoto({ loc: 'A-02', code: '910000000008-B', bag: 'BAG-A02-01' }),
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211540233-B', model: '飞利浦 27M2N5510P', badge: '本件实拍 ×3' }),
+        locThumb: makeLocationPhoto({ loc: 'A-02', code: '513211540233-B', bag: 'BAG-A02-01' }),
         defectNote: '右边框中段1处细微擦痕（已披露）',
-        history: ['11-03 到货全检通过入 A-02，绑定 BAG-A02-01', '11-14 11:42 销售订单 DEMO-XY-027 锁单待发']
+        history: ['11-03 到货全检通过入 A-02，绑定 BAG-A02-01', '11-14 11:42 销售订单 XY20261114019 锁单待发']
       },
       {
-        code: '910000000002',
-        sn: 'DEMO-SN-014',
+        code: '513211540026',
+        sn: 'PH27M2N-540026',
         spuCode: 'SPU-PHL-27M2N5500',
         conditionGrade: '98新·准新',
         brand: '飞利浦',
@@ -960,14 +1226,14 @@ export function createInitialState() {
         realImgCount: 2,
         locImgCount: 0, // 故意缺库位图！
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000002', model: '飞利浦 27M2N5500', badge: '本件实拍 ×2' }),
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211540026', model: '飞利浦 27M2N5500', badge: '本件实拍 ×2' }),
         locThumb: '',
         defectNote: '无功能外观瑕疵；缺库位图已自动派仓管补拍',
         history: ['11-01 全检入库 A-04，原盒登记 BOX-27M2N55-01', '11-11 巡检识别缺库位实拍图，自动派发林强国']
       },
       {
-        code: '910000000003',
-        sn: 'DEMO-SN-015',
+        code: '513211540029',
+        sn: 'PH27M2N-540029',
         spuCode: 'SPU-PHL-27M2N5500',
         conditionGrade: '98新·准新',
         brand: '飞利浦',
@@ -985,14 +1251,14 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000003', model: '飞利浦 27M2N5500 #2', badge: '本件实拍 ×3' }),
-        locThumb: makeLocationPhoto({ loc: 'A-05', code: '910000000003', bag: 'BAG-A05-02' }),
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211540029', model: '飞利浦 27M2N5500 #2', badge: '本件实拍 ×3' }),
+        locThumb: makeLocationPhoto({ loc: 'A-05', code: '513211540029', bag: 'BAG-A05-02' }),
         defectNote: '全检完美屏 · 三图齐全可优先配货',
         history: ['11-07 全检通过扫码上架入 A-05（先进先出候选）']
       },
       {
-        code: '910000000005',
-        sn: 'DEMO-SN-001',
+        code: '513211540045',
+        sn: 'AOC-24G10-0045',
         spuCode: 'SPU-AOC-24G10ZNE',
         conditionGrade: '98新·准新',
         brand: 'AOC',
@@ -1010,14 +1276,14 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000005', model: 'AOC 24G10ZNE 240Hz', badge: '锁单待合单' }),
-        locThumb: makeLocationPhoto({ loc: 'A-05', code: '910000000005', bag: 'BAG-A05-01' }),
-        defectNote: '全检完美屏 · 买家演示买家03同址连拍待合单发货',
-        history: ['11-09 全检入库 A-05', '11-14 13:46 订单 DEMO-XY-029 锁单待合单']
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211540045', model: 'AOC 24G10ZNE 240Hz', badge: '锁单待合单' }),
+        locThumb: makeLocationPhoto({ loc: 'A-05', code: '513211540045', bag: 'BAG-A05-01' }),
+        defectNote: '全检完美屏 · 买家林哲同址连拍待合单发货',
+        history: ['11-09 全检入库 A-05', '11-14 13:46 订单 XY20261114041 锁单待合单']
       },
       {
-        code: '910000000024',
-        sn: 'DEMO-SN-013',
+        code: '513211990102',
+        sn: 'NBF80-990102',
         spuCode: 'SPU-ACC-NBF80',
         conditionGrade: '全新配件',
         brand: 'NB',
@@ -1035,14 +1301,14 @@ export function createInitialState() {
         realImgCount: 2,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000024', model: 'NB F80 支架套装', badge: '同客加购锁单' }),
-        locThumb: makeLocationPhoto({ loc: 'E-03', code: '910000000024', bag: 'BAG-E03-01' }),
-        defectNote: '全新标品配件 · 与 DEMO-XY-029 同买家同地址可合并发货',
-        history: ['11-10 采购入库 E-03 标品配件架', '11-14 13:48 订单 DEMO-XY-030 锁单待合单']
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211990102', model: 'NB F80 支架套装', badge: '同客加购锁单' }),
+        locThumb: makeLocationPhoto({ loc: 'E-03', code: '513211990102', bag: 'BAG-E03-01' }),
+        defectNote: '全新标品配件 · 与 XY20261114041 同买家同地址可合并发货',
+        history: ['11-10 采购入库 E-03 标品配件架', '11-14 13:48 订单 XY20261114042 锁单待合单']
       },
       {
-        code: '910000000022',
-        sn: 'DEMO-SN-005',
+        code: '513211880901',
+        sn: 'APL-15P-880901',
         spuCode: 'SPU-APL-IP15P-256',
         conditionGrade: '95新·全原无修',
         brand: 'Apple',
@@ -1060,8 +1326,8 @@ export function createInitialState() {
         realImgCount: 4,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'phone', code: '910000000022', model: 'iPhone 15 Pro 256G', badge: '本件实拍 ×4' }),
-        locThumb: makeLocationPhoto({ loc: 'A-11', code: '910000000022', bag: 'BAG-A11-01' }),
+        realThumb: makeRealPhoto({ kind: 'phone', code: '513211880901', model: 'iPhone 15 Pro 256G', badge: '本件实拍 ×4' }),
+        locThumb: makeLocationPhoto({ loc: 'A-11', code: '513211880901', bag: 'BAG-A11-01' }),
         hasLithiumBattery: true,
         daysSincePowerOn: 6,
         lastPowerOnAt: '2026-11-12 15:20',
@@ -1072,8 +1338,8 @@ export function createInitialState() {
         history: ['11-08 10项全检通过入库 A-11 高值手机架', '11-12 通电补至58%并长按彻底关机归位']
       },
       {
-        code: '910000000010',
-        sn: 'DEMO-SN-009',
+        code: '513211549229',
+        sn: 'DY-HT01-49229',
         spuCode: 'SPU-DYS-HT01',
         conditionGrade: '9成新·滞销期',
         brand: '戴森',
@@ -1091,14 +1357,14 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 1,
-        realThumb: makeRealPhoto({ kind: 'dryer', code: '910000000010', model: '戴森 HT01 电吹风', badge: '本件实拍 ×3' }),
-        locThumb: makeLocationPhoto({ loc: 'A-10', code: '910000000010', bag: 'BAG-A10-02' }),
+        realThumb: makeRealPhoto({ kind: 'dryer', code: '513211549229', model: '戴森 HT01 电吹风', badge: '本件实拍 ×3' }),
+        locThumb: makeLocationPhoto({ loc: 'A-10', code: '513211549229', bag: 'BAG-A10-02' }),
         defectNote: '库龄满 29 天滞销预警（G07）；当前出库前发现导流片微裂待重核',
         history: ['10-16 全检入库 A-10，原采购成本 ¥1,100（只读真源）', '11-13 库龄超 28 天触发 G07 滞销复盘预警']
       },
       {
-        code: '910000000009',
-        sn: 'DEMO-SN-004',
+        code: '513211540310',
+        sn: 'AOC-Q24G41-0310',
         spuCode: '', // 历史迁移未挂接SPU标准编码，供总账演示一键SPU防呆挂接！
         conditionGrade: '95新·待补实拍',
         brand: 'AOC',
@@ -1117,7 +1383,7 @@ export function createInitialState() {
         locImgCount: 1,
         defectImgCount: 0,
         realThumb: '',
-        locThumb: makeLocationPhoto({ loc: 'A-08', code: '910000000009', bag: 'BAG-A08-01' }),
+        locThumb: makeLocationPhoto({ loc: 'A-08', code: '513211540310', bag: 'BAG-A08-01' }),
         legacySource: true,
         inspectComplete: true,
         fullVideoReady: false,
@@ -1127,12 +1393,12 @@ export function createInitialState() {
         bagBin: '',
         boxSubCode: '',
         boxBin: '',
-        defectNote: '【客服禁售阻塞】缺本件实拍图 + 缺完整通电视频 + 尚未绑定标准 SPU 字典',
-        history: ['10-26 历史迁移入库 A-08，老系统图已隔离不用，待现场新拍实拍图、补录实测视频并补绑SPU']
+        defectNote: '【客服禁售阻塞】缺本件实拍图 + 缺完整通电视频 + 尚未绑定标准型号',
+        history: ['10-26 历史迁移入库 A-08，老系统图已隔离不用，待现场新拍实拍图、补录实测视频并补绑标准型号']
       },
       {
-        code: '910000000016',
-        sn: 'DEMO-SN-012',
+        code: '513211880412',
+        sn: 'MAC-M4-880412',
         spuCode: 'SPU-APL-MM4-16256',
         conditionGrade: '95新·议价隔离',
         brand: 'Apple',
@@ -1150,14 +1416,14 @@ export function createInitialState() {
         realImgCount: 4,
         locImgCount: 1,
         defectImgCount: 2,
-        realThumb: makeRealPhoto({ kind: 'mac', code: '910000000016', model: 'Mac mini M4 16/256', badge: '异常隔离中' }),
-        locThumb: makeLocationPhoto({ loc: 'D-03', code: '910000000016', bag: 'BAG-D03-02' }),
+        realThumb: makeRealPhoto({ kind: 'mac', code: '513211880412', model: 'Mac mini M4 16/256', badge: '异常隔离中' }),
+        locThumb: makeLocationPhoto({ loc: 'D-03', code: '513211880412', bag: 'BAG-D03-02' }),
         defectNote: '底壳磕碰2mm，议价减¥260留货审批中，主管放行前严禁上架/出库',
         history: ['11-13 验货发现底壳磕碰转入 D-03 异常隔离锁柜', '11-14 采购提交¥260退差回执，待主管放行解除隔离']
       },
       {
-        code: '910000000021',
-        sn: 'DEMO-SN-002',
+        code: '513211880709',
+        sn: 'AOC-27G10E-0709',
         spuCode: 'SPU-AOC-27G10E',
         conditionGrade: '修回待复检',
         brand: 'AOC',
@@ -1177,14 +1443,14 @@ export function createInitialState() {
         defectImgCount: 1,
         repairCost: 65,
         repairNote: '外修更换高压电容费用¥65已交财务，今日修回仓内，尚未完成复检点亮（G04-03：未复检严禁恢复可售）',
-        realThumb: makeRealPhoto({ kind: 'monitor', code: '910000000021', model: 'AOC 27G10E（修回待复检）', badge: '修回待复检' }),
-        locThumb: makeLocationPhoto({ loc: 'D-02', code: '910000000021', bag: 'BAG-D02-03' }),
+        realThumb: makeRealPhoto({ kind: 'monitor', code: '513211880709', model: 'AOC 27G10E（修回待复检）', badge: '修回待复检' }),
+        locThumb: makeLocationPhoto({ loc: 'D-02', code: '513211880709', bag: 'BAG-D02-03' }),
         defectNote: '修回待复检通过后方可重核成本与销售披露',
         history: ['11-08 高压板不亮登记送修，随附电源线交华强维修点', '11-14 10:15 修回入 D-02，待仓管复检受影响功能']
       },
       {
         code: 'HZKKDN00010',
-        sn: 'DEMO-SN-003',
+        sn: 'AOC-C27G3Z-0010',
         spuCode: 'SPU-AOC-C27G3Z',
         conditionGrade: '98新·准新',
         brand: 'AOC',
@@ -1217,7 +1483,7 @@ export function createInitialState() {
       },
       {
         code: 'OLD-540881',
-        sn: 'DEMO-SN-010',
+        sn: 'HKC-G25H4-0881',
         spuCode: 'SPU-HKC-G25H4',
         conditionGrade: '历史结转·待补全检与视频',
         brand: 'HKC',
@@ -1231,7 +1497,7 @@ export function createInitialState() {
         inspectId: 'INSP-261106',
         bagCode: 'BAG-OLD-881',
         boxCode: 'BOX-HKC25-01',
-        boxStatus: '原盒未贴#BOX副码',
+        boxStatus: '原盒未贴原盒副码',
         legacySource: true,
         inspectComplete: false,
         fullVideoReady: false,
@@ -1244,14 +1510,14 @@ export function createInitialState() {
         realImgCount: 2,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'monitor', code: 'OLD-540881', model: 'HKC G25H4（历史存量）', badge: '缺全检+缺视频' }),
+        realThumb: './media/aihuishou/6124101572999549157.png',
         locThumb: makeLocationPhoto({ loc: 'A-08', code: 'OLD-540881', bag: 'BAG-OLD-881' }),
         defectNote: '【客服禁售阻塞】老系统转入仅记型号，缺爱回收式8步分级验货结论、无完整通电实测视频、附件袋与原盒未打子母副码',
         history: ['10-21 老系统入账仅填「HKC二手显示器」', '11-16 纳入今日历史库存阻塞清零队列（当日必清）']
       },
       {
         code: 'OLD-880192',
-        sn: 'DEMO-SN-020',
+        sn: 'XM14P-880192',
         spuCode: '',
         conditionGrade: '历史结转·三缺阻塞+锂电超期',
         brand: '小米',
@@ -1290,8 +1556,8 @@ export function createInitialState() {
         history: ['10-16 历史混批400票盘出单机，已33天未通电养护，亟待防爆台补电关机并补检补拍']
       },
       {
-        code: '910000000015',
-        sn: 'DEMO-SN-007',
+        code: '513211880316',
+        sn: 'APL-MBP14-80316',
         spuCode: 'SPU-APL-MBP14-M3P',
         conditionGrade: '98新·超30天待补电',
         brand: 'Apple',
@@ -1303,8 +1569,8 @@ export function createInitialState() {
         cost: 8650,
         purchaseOrder: 'PO-20261017-05',
         inspectId: 'INSP-260920',
-        bagCode: '910000000015#BAG',
-        boxCode: '910000000015#BOX',
+        bagCode: '513211880316#BAG',
+        boxCode: '513211880316#BOX',
         boxStatus: '原盒同码在库',
         inspectComplete: true,
         fullVideoReady: true,
@@ -1313,8 +1579,8 @@ export function createInitialState() {
         realImgCount: 4,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'mac', code: '910000000015', model: 'MacBook Pro 14 M3 Pro', badge: '锂电32天待补电' }),
-        locThumb: makeLocationPhoto({ loc: 'B-02', code: '910000000015', bag: '910000000015#BAG' }),
+        realThumb: makeRealPhoto({ kind: 'mac', code: '513211880316', model: 'MacBook Pro 14 M3 Pro', badge: '锂电32天待补电' }),
+        locThumb: makeLocationPhoto({ loc: 'B-02', code: '513211880316', bag: '513211880316#BAG' }),
         hasLithiumBattery: true,
         daysSincePowerOn: 32,
         lastPowerOnAt: '2026-10-17 16:40',
@@ -1325,8 +1591,8 @@ export function createInitialState() {
         history: ['10-17 全检入库 B-02，当时仅合盖待机未彻底关机', '11-18 触发 30 天锂电超期红灯保护锁']
       },
       {
-        code: '910000000018',
-        sn: 'DEMO-SN-018',
+        code: '513211880552',
+        sn: 'SNY-XM5-80552',
         spuCode: 'SPU-SNY-WH1000XM5',
         conditionGrade: '98新·准新',
         brand: 'Sony',
@@ -1338,8 +1604,8 @@ export function createInitialState() {
         cost: 1280,
         purchaseOrder: 'PO-20261022-11',
         inspectId: 'INSP-260955',
-        bagCode: '910000000018#BAG',
-        boxCode: '910000000018#BOX',
+        bagCode: '513211880552#BAG',
+        boxCode: '513211880552#BOX',
         boxStatus: '收纳盒+原彩盒齐套',
         inspectComplete: true,
         fullVideoReady: true,
@@ -1348,8 +1614,8 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'audio', code: '910000000018', model: 'Sony WH-1000XM5', badge: '27天临期补电' }),
-        locThumb: makeLocationPhoto({ loc: 'A-09', code: '910000000018', bag: '910000000018#BAG' }),
+        realThumb: makeRealPhoto({ kind: 'audio', code: '513211880552', model: 'Sony WH-1000XM5', badge: '27天临期补电' }),
+        locThumb: makeLocationPhoto({ loc: 'A-09', code: '513211880552', bag: '513211880552#BAG' }),
         hasLithiumBattery: true,
         daysSincePowerOn: 27,
         lastPowerOnAt: '2026-10-22 14:10',
@@ -1360,8 +1626,8 @@ export function createInitialState() {
         history: ['10-22 全检入库 A-09 并长按电源键关机存放']
       },
       {
-        code: '910000000023',
-        sn: 'DEMO-SN-006',
+        code: '513211880955',
+        sn: 'APL-16P-80955',
         spuCode: 'SPU-APL-IP16P-256',
         conditionGrade: '全新原封未拆封',
         brand: 'Apple',
@@ -1373,8 +1639,8 @@ export function createInitialState() {
         cost: 6980,
         purchaseOrder: 'PO-20261018-01',
         inspectId: 'INSP-261105',
-        bagCode: '910000000023#BAG',
-        boxCode: '910000000023#BOX',
+        bagCode: '513211880955#BAG',
+        boxCode: '513211880955#BOX',
         boxStatus: '全新原厂上下拉条封口完好',
         sealBranch: 'SEALED_NEW',
         inspectComplete: true,
@@ -1384,8 +1650,8 @@ export function createInitialState() {
         realImgCount: 3,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'phone', code: '910000000023', model: 'iPhone 16 Pro 原封未拆', badge: '原封禁拆封充电' }),
-        locThumb: makeLocationPhoto({ loc: 'A-11', code: '910000000023', bag: '原厂原封盒' }),
+        realThumb: './media/aihuishou/4878787165003963435.png',
+        locThumb: makeLocationPhoto({ loc: 'A-11', code: '513211880955', bag: '原厂原封盒' }),
         hasLithiumBattery: true,
         daysSincePowerOn: 31,
         lastPowerOnAt: '出厂原封未激活',
@@ -1397,8 +1663,8 @@ export function createInitialState() {
         history: ['10-18 走原封防后封分支核验入库 A-11，严禁私拆原厂封条']
       },
       {
-        code: '910000000020',
-        sn: 'DEMO-SN-008',
+        code: '513211880688',
+        sn: 'DJI-OP3-80688',
         spuCode: 'SPU-DJI-OP3',
         conditionGrade: '99新·充新',
         brand: 'DJI 大疆',
@@ -1410,8 +1676,8 @@ export function createInitialState() {
         cost: 2950,
         purchaseOrder: 'PO-20261104-09',
         inspectId: 'INSP-261040',
-        bagCode: '910000000020#BAG',
-        boxCode: '910000000020#BOX',
+        bagCode: '513211880688#BAG',
+        boxCode: '513211880688#BOX',
         boxStatus: '全能套包在库',
         inspectComplete: true,
         fullVideoReady: true,
@@ -1420,8 +1686,8 @@ export function createInitialState() {
         realImgCount: 4,
         locImgCount: 1,
         defectImgCount: 0,
-        realThumb: makeRealPhoto({ kind: 'camera', code: '910000000020', model: 'DJI Osmo Pocket 3', badge: '60%半电关机健康' }),
-        locThumb: makeLocationPhoto({ loc: 'A-09', code: '910000000020', bag: '910000000020#BAG' }),
+        realThumb: makeRealPhoto({ kind: 'camera', code: '513211880688', model: 'DJI Osmo Pocket 3', badge: '60%半电关机健康' }),
+        locThumb: makeLocationPhoto({ loc: 'A-09', code: '513211880688', bag: '513211880688#BAG' }),
         hasLithiumBattery: true,
         daysSincePowerOn: 14,
         lastPowerOnAt: '2026-11-04 17:00',
@@ -1435,25 +1701,25 @@ export function createInitialState() {
 
     // 独立包装原盒与0元赠品附属台账 (员工手册 §入库分位保管)
     auxiliaryLedger: [
-      { id: 'BOX-27M2N55-01', type: '独立原盒', name: '飞利浦 27M2N5500 原装彩盒+全套保丽龙内衬', hostSku: '910000000002', loc: 'E-01', price: 35, qty: 1, status: '在库可独立售' },
-      { id: 'BOX-STAN3-01', type: '独立原盒', name: 'Marshall Stanmore III 原装外箱+防伪内衬', hostSku: '910000000013', loc: 'E-01', price: 50, qty: 1, status: '随主件待定' },
+      { id: 'BOX-27M2N55-01', type: '独立原盒', name: '飞利浦 27M2N5500 原装彩盒+全套保丽龙内衬', hostSku: '513211540026', loc: 'E-01', price: 35, qty: 1, status: '在库可独立售' },
+      { id: 'BOX-STAN3-01', type: '独立原盒', name: 'Marshall Stanmore III 原装外箱+防伪内衬', hostSku: '513211880219', loc: 'E-01', price: 50, qty: 1, status: '随主件待定' },
       { id: 'GIFT-HDMI-01', type: '0元赠品', name: '绿联 HDMI 2.0 高清线 1.5米（随单附赠品）', hostSku: '批次采购赠品', loc: 'E-05', price: 0, qty: 18, status: '在库（领出必关联订单）' },
       { id: 'ASSET-CAM-01', type: '仓内自用资产', name: '海康威视 4K 工位顶拍高拍仪 #1号台', hostSku: '公司固定资产', loc: '验货1号工位', price: 480, qty: 1, status: '在用正常' }
     ],
 
     // 老系统快照核对兜底（仅核对，转入库强制现场重拍实拍图）
     legacySnapshots: [
-      { goodsNo: 'OLD-2025-8831', model: 'HKC G24H1 24英寸 165Hz 显示器', sn: 'DEMO-SN-011', oldLoc: '老仓2排3层', cost: 430, converted: false }
+      { goodsNo: 'OLD-2025-8831', model: 'HKC G24H1 24英寸 165Hz 显示器', sn: 'HKC24H1-8831', oldLoc: '老仓2排3层', cost: 430, converted: false }
     ],
 
     // 6. 补图自动队列与显示器10秒切片台 (WH09 + 11-11会议新规)
     mediaTasks: [
-      { id: 'IMG-2601', skuCode: '910000000009', model: 'AOC Q24G41ZE 24英寸 2K 显示器', location: 'A-08', ageDays: 19, missingType: '缺本件实拍图', assignee: 'linqg', assigneeName: '林强国', done: false },
-      { id: 'IMG-2602', skuCode: '910000000002', model: '飞利浦 27M2N5500 27英寸显示器', location: 'A-04', ageDays: 13, missingType: '缺库位实拍图', assignee: 'linqg', assigneeName: '林强国', done: false }
+      { id: 'IMG-2601', skuCode: '513211540310', model: 'AOC Q24G41ZE 24英寸 2K 显示器', location: 'A-08', ageDays: 19, missingType: '缺本件实拍图', assignee: 'linqg', assigneeName: '林强国', done: false },
+      { id: 'IMG-2602', skuCode: '513211540026', model: '飞利浦 27M2N5500 27英寸显示器', location: 'A-04', ageDays: 13, missingType: '缺库位实拍图', assignee: 'linqg', assigneeName: '林强国', done: false }
     ],
 
     sliceWorkbench: {
-      skuCode: '910000000002',
+      skuCode: '513211540026',
       model: '飞利浦 27M2N5500 27英寸 NanoIPS 显示器',
       videoName: 'IMG_540026_手机实拍10秒轮播原片.mp4（时长 10.4s · 抽帧 104 候选图，以下为关键帧代表）',
       wallpaperMode: 'aurora',
@@ -1481,9 +1747,9 @@ export function createInitialState() {
       executor: '赵建国',
       reviewer: '周卫东（仓管主管）',
       readerPrecheck: {
-        deviceModel: 'iData 50 UHF RFID 手持终端 #PDA-02',
-        battery: '92%',
-        network: '内网 Wi-Fi 正常',
+        deviceModel: '桌面感应读卡器 #WH-CHK-01 + 免驱激光扫码枪',
+        battery: '100%（桌面直连供电）',
+        network: '内网固定有线正常',
         tagSampleRead: true,
         fallbackNote: '如遇金属背板屏蔽无法读取，转摄像头拍标签微距留证并人工核查'
       },
@@ -1493,12 +1759,12 @@ export function createInitialState() {
       discrepancies: [
         {
           id: 'DIFF-01',
-          skuCode: '910000000002',
+          skuCode: '513211540026',
           model: '飞利浦 27M2N5500 显示器',
           type: '库位串位',
           bookVal: '库位 A-04',
           actualVal: '实扫位于 A-05（附件袋仍在 A-04）',
-          evidence: 'RFID 原始日志 #LOG-9921 + 现场层板照',
+          evidence: '感应读卡原始日志 #LOG-9921 + 现场层板照',
           proposal: '将主机归位回 A-04 并补拍同框库位图，无需调减库存',
           approved: false,
           approvedBy: ''
@@ -1507,11 +1773,11 @@ export function createInitialState() {
           id: 'DIFF-02',
           skuCode: 'HZKKDN00010',
           model: 'AOC C27G3Z 27英寸曲面屏',
-          type: 'RFID标签无法读取',
+          type: '感应标签无法读取',
           bookVal: '库位 B-03（锁单自提）',
-          actualVal: '金属支架遮挡致UHF漏读，现场扫码枪复核实物在位',
+          actualVal: '金属支架遮挡致感应漏读，现场扫码枪复核实物在位',
           evidence: '破损/遮挡标签微距照 #TAG-0010.jpg',
-          proposal: '重贴抗金属RFID标签并绑定原单件号，账实一致结项',
+          proposal: '重贴抗金属感应贴并绑定原单件号，账实一致结项',
           approved: true,
           approvedBy: '周卫东 11:30'
         },
@@ -1523,7 +1789,7 @@ export function createInitialState() {
           bookVal: '账面 18 条',
           actualVal: '实点 17 条（少 1 条）',
           evidence: 'E-05 赠品盒清点照 + 昨日出库打包录像回查',
-          proposal: '回查昨日 DEMO-XY-023 随箱附赠未点领出，补绑订单后调减1条',
+          proposal: '回查昨日 XY20261113088 随箱附赠未点领出，补绑订单后调减1条',
           approved: false,
           approvedBy: ''
         }
@@ -1559,35 +1825,35 @@ export function createInitialState() {
 
     // ============ 9. 标准化 WMS 底座：多店铺抓单通道与订单聚合池 ============
     saleShops: [
-      { code: 'SHOP-01', label: '果果数码严选', platform: '闲鱼 · 闲管家 Webhook', account: 'tb_guoguo_3c', status: 'ONLINE', lastSyncAt: '14:15:02', todayGrabbed: 4, shipRegion: '广东深圳龙华' },
-      { code: 'SHOP-02', label: '小满3C优品', platform: '闲鱼 · 闲管家 Webhook', account: 'tb_xiaoman_3c', status: 'ONLINE', lastSyncAt: '14:14:48', todayGrabbed: 2, shipRegion: '广东深圳龙华' },
-      { code: 'SHOP-03', label: '泛亚严选二店', platform: '闲鱼 · AdsPower RPA巡检', account: 'tb_panasia_02', status: 'DELAY_WARN', lastSyncAt: '13:56:10（延迟19分钟 · 发现1单漏抓）', todayGrabbed: 1, shipRegion: '广东深圳龙华' },
-      { code: 'SHOP-04', label: '泛亚转转严选店', platform: '转转开放平台 API', account: 'zz_panasia_pro', status: 'ONLINE', lastSyncAt: '14:14:30', todayGrabbed: 1, shipRegion: '广东深圳龙华' },
-      { code: 'SHOP-05', label: '同城自提与私域专营', platform: '手工导单 / 取货码核销', account: 'demo_private_shop', status: 'ONLINE', lastSyncAt: '14:10:00', todayGrabbed: 1, shipRegion: '深圳1楼接待台' }
+      { code: 'SHOP-01', label: '果果数码严选', platform: '闲鱼 · 闲管家直连', account: 'tb_guoguo_3c', status: 'ONLINE', lastSyncAt: '14:15:02', todayGrabbed: 4, shipRegion: '广东深圳龙华' },
+      { code: 'SHOP-02', label: '小满3C优品', platform: '闲鱼 · 闲管家直连', account: 'tb_xiaoman_3c', status: 'ONLINE', lastSyncAt: '14:14:48', todayGrabbed: 2, shipRegion: '广东深圳龙华' },
+      { code: 'SHOP-03', label: '泛亚严选二店', platform: '闲鱼 · 自动巡检', account: 'tb_panasia_02', status: 'DELAY_WARN', lastSyncAt: '13:56:10（延迟19分钟 · 发现1单漏抓）', todayGrabbed: 1, shipRegion: '广东深圳龙华' },
+      { code: 'SHOP-04', label: '泛亚转转严选店', platform: '转转官方同步', account: 'zz_panasia_pro', status: 'ONLINE', lastSyncAt: '14:14:30', todayGrabbed: 1, shipRegion: '广东深圳龙华' },
+      { code: 'SHOP-05', label: '同城自提与私域专营', platform: '手工导单 / 取货码核销', account: 'wx_direct_sz', status: 'ONLINE', lastSyncAt: '14:10:00', todayGrabbed: 1, shipRegion: '深圳1楼接待台' }
     ],
 
     salesOrderPool: [
       {
         id: 'ORD-261114-01',
-        externalOrderNo: 'DEMO-XY-032',
+        externalOrderNo: 'XY20261114052',
         shopCode: 'SHOP-03',
         shopName: '泛亚严选二店',
-        platform: '闲鱼 · RPA快照巡检',
-        captureSource: 'RPA页面巡检发现漏抓（闲管家未推送）',
+        platform: '闲鱼 · 自动页面巡检',
+        captureSource: '页面巡检发现漏抓（闲管家未推送）',
         aggState: 'CAPTURE_MISSED', // CAPTURE_MISSED | UNMATCHED_SKU | MERGEABLE | READY_WAVE | HOLD_INTERCEPT | IN_WAVE | SHIPPED_SYNC | CANCELLED
-        buyerName: '演示买家01',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '广州市演示区样本路01号',
+        buyerName: '赵晨',
+        buyerPhone: '139****2081',
+        receiverAddr: '广东省广州市天河区体育西路103号维多利广场A座1204',
         mergeGroupKey: 'zhaochen_gz_1392081',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-032'],
+        subOrderNos: ['XY20261114052'],
         paidAt: '14:12:08',
         amount: 4899,
         salesOwner: '陈小满',
         xgjProductId: 'XGJ-991052',
         spuCode: 'SPU-APL-IP15P-256',
         itemTitle: 'Apple iPhone 15 Pro 256G 黑色钛金属 95新全原无修',
-        skuCode: '910000000022',
+        skuCode: '513211880901',
         locationCode: 'A-11',
         carrier: '顺丰速运 · 特快保价',
         waybillNo: '',
@@ -1599,18 +1865,18 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-02',
-        externalOrderNo: 'DEMO-XY-031',
+        externalOrderNo: 'XY20261114046',
         shopCode: 'SHOP-02',
         shopName: '小满3C优品',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单',
         aggState: 'UNMATCHED_SKU',
-        buyerName: '演示买家02',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '上海市演示区样本路02号',
+        buyerName: '陈嘉豪',
+        buyerPhone: '186****5109',
+        receiverAddr: '上海市浦东新区张江高科技园区科苑路88号德国中心2楼',
         mergeGroupKey: 'chenjh_sh_1865109',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-031'],
+        subOrderNos: ['XY20261114046'],
         paidAt: '14:05:33',
         amount: 669,
         salesOwner: '周小北',
@@ -1629,25 +1895,25 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-03',
-        externalOrderNo: 'DEMO-XY-029',
+        externalOrderNo: 'XY20261114041',
         shopCode: 'SHOP-01',
         shopName: '果果数码严选',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单',
         aggState: 'MERGEABLE',
-        buyerName: '演示买家03',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '深圳市演示区样本路03号',
+        buyerName: '林哲',
+        buyerPhone: '138****6621',
+        receiverAddr: '广东省深圳市南山区粤海街道科技园科苑路15号讯美科技广场3号楼',
         mergeGroupKey: 'linzhe_sz_1386621',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-029'],
+        subOrderNos: ['XY20261114041'],
         paidAt: '13:46:10',
         amount: 569,
         salesOwner: '陈小满',
         xgjProductId: 'XGJ-660045',
         spuCode: 'SPU-AOC-24G10ZNE',
         itemTitle: 'AOC 24G10ZNE 24英寸 240Hz 电竞显示器',
-        skuCode: '910000000005',
+        skuCode: '513211540045',
         locationCode: 'A-05',
         carrier: '顺丰速运 · 同城急送',
         waybillNo: '',
@@ -1659,25 +1925,25 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-04',
-        externalOrderNo: 'DEMO-XY-030',
+        externalOrderNo: 'XY20261114042',
         shopCode: 'SHOP-01',
         shopName: '果果数码严选',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单（同买家2分钟内加购第2单）',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单（同买家2分钟内加购第2单）',
         aggState: 'MERGEABLE',
-        buyerName: '演示买家03',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '深圳市演示区样本路03号',
+        buyerName: '林哲',
+        buyerPhone: '138****6621',
+        receiverAddr: '广东省深圳市南山区粤海街道科技园科苑路15号讯美科技广场3号楼',
         mergeGroupKey: 'linzhe_sz_1386621',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-030'],
+        subOrderNos: ['XY20261114042'],
         paidAt: '13:48:52',
         amount: 79,
         salesOwner: '陈小满',
         xgjProductId: 'XGJ-660102',
         spuCode: 'SPU-ACC-NBF80',
         itemTitle: 'NB F80 气压伸缩显示器支架 + DP1.4高速线套装',
-        skuCode: '910000000024',
+        skuCode: '513211990102',
         locationCode: 'E-03',
         carrier: '顺丰速运 · 同城急送',
         waybillNo: '',
@@ -1689,28 +1955,28 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-05',
-        externalOrderNo: 'DEMO-XY-027',
+        externalOrderNo: 'XY20261114019',
         shopCode: 'SHOP-01',
         shopName: '果果数码严选',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单',
         aggState: 'IN_WAVE',
-        buyerName: '演示买家04',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '深圳市演示区样本路04号',
+        buyerName: '小林',
+        buyerPhone: '135****8810',
+        receiverAddr: '广东省深圳市南山区沙河西路深南花园B座1802',
         mergeGroupKey: 'xiaolin_sz_1358810',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-027'],
+        subOrderNos: ['XY20261114019'],
         paidAt: '11:42:15',
         amount: 729,
         salesOwner: '陈小满',
         xgjProductId: 'XGJ-550233',
         spuCode: 'SPU-PHL-27M2N5510P',
         itemTitle: '飞利浦 27M2N5510P 27英寸 2K 180Hz 升降显示器',
-        skuCode: '910000000008-B',
+        skuCode: '513211540233-B',
         locationCode: 'A-02',
         carrier: '顺丰速运 · 标快陆运',
-        waybillNo: 'DEMO-SF-019',
+        waybillNo: 'SF1430089211',
         waveNo: 'WAVE-20261114-01',
         holdType: '',
         holdReason: '',
@@ -1719,25 +1985,25 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-06',
-        externalOrderNo: 'DEMO-XY-025',
+        externalOrderNo: 'XY20261114006',
         shopCode: 'SHOP-02',
         shopName: '小满3C优品',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单',
         aggState: 'HOLD_INTERCEPT',
-        buyerName: '演示买家05',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '原址：杭州市演示区旧址路05号 → 【买家刚改址】宁波市演示区样本路05号',
+        buyerName: '老周',
+        buyerPhone: '137****0933',
+        receiverAddr: '原址：杭州余杭五常大道 → 【买家刚改址】浙江省宁波市鄞州区天童南路666号',
         mergeGroupKey: 'laozhou_nb_1370933',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-025'],
+        subOrderNos: ['XY20261114006'],
         paidAt: '09:30:11',
         amount: 1380,
         salesOwner: '周小北',
         xgjProductId: 'XGJ-549229',
         spuCode: 'SPU-DYS-HT01',
         itemTitle: '戴森 HT01 Airstrait 吹风直发器 紫金',
-        skuCode: '910000000010',
+        skuCode: '513211549229',
         locationCode: 'A-10',
         carrier: '顺丰速运 · 特快',
         waybillNo: '',
@@ -1749,25 +2015,25 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-07',
-        externalOrderNo: 'DEMO-ZZ-039',
+        externalOrderNo: 'ZZ20261114088',
         shopCode: 'SHOP-04',
         shopName: '泛亚转转严选店',
-        platform: '转转开放平台 API',
+        platform: '转转官方同步',
         captureSource: '转转订单中心实时同步',
         aggState: 'HOLD_INTERCEPT',
-        buyerName: '演示买家06',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '北京市演示区样本路06号',
+        buyerName: '孙浩',
+        buyerPhone: '150****7741',
+        receiverAddr: '北京市海淀区中关村南大街5号理工科技大厦',
         mergeGroupKey: 'sunhao_bj_1507741',
         mergedInto: '',
-        subOrderNos: ['DEMO-ZZ-039'],
+        subOrderNos: ['ZZ20261114088'],
         paidAt: '13:18:40',
         amount: 655,
         salesOwner: '陈小满',
         xgjProductId: 'ZZ-880026',
         spuCode: 'SPU-PHL-27M2N5500',
         itemTitle: '飞利浦 27M2N5500 27英寸 2K 显示器',
-        skuCode: '910000000002',
+        skuCode: '513211540026',
         locationCode: 'A-04',
         carrier: '京东快递 · 特快送',
         waybillNo: '',
@@ -1779,33 +2045,33 @@ export function createInitialState() {
       },
       {
         id: 'ORD-261114-08',
-        externalOrderNo: 'DEMO-XY-026',
+        externalOrderNo: 'XY20261114011',
         shopCode: 'SHOP-01',
         shopName: '果果数码严选',
-        platform: '闲鱼 · 闲管家API',
-        captureSource: '闲管家 Webhook 自动推单',
+        platform: '闲鱼 · 闲管家直连',
+        captureSource: '闲管家自动推单',
         aggState: 'SHIPPED_SYNC',
-        buyerName: '演示买家07',
-        buyerPhone: '（演示号码已隐藏）',
-        receiverAddr: '南京市演示区样本路07号',
+        buyerName: '许婷',
+        buyerPhone: '189****3312',
+        receiverAddr: '江苏省南京市鼓楼区汉中路2号金陵写字楼',
         mergeGroupKey: 'xuting_nj_1893312',
         mergedInto: '',
-        subOrderNos: ['DEMO-XY-026'],
+        subOrderNos: ['XY20261114011'],
         paidAt: '10:05:19',
         amount: 4620,
         salesOwner: '周小北',
         xgjProductId: 'XGJ-510098',
         spuCode: 'SPU-APL-IP15P-256',
         itemTitle: 'Apple iPhone 15 Pro 256G 原色钛金属',
-        skuCode: '910000000011',
+        skuCode: '513211880098',
         locationCode: '已出库',
         carrier: '顺丰速运 · 特快保价',
-        waybillNo: 'DEMO-SF-018',
+        waybillNo: 'SF1430012098',
         waveNo: 'WAVE-20261114-00',
         holdType: '',
         holdReason: '',
         syncStatus: 'CALLBACK_FAILED',
-        syncError: '12:35 回传闲管家发货接口超时（504 Gateway Timeout），平台仍显示待发货，请点一键重试回传'
+        syncError: '12:35 回传闲管家发货超时（平台暂未响应），平台仍显示待发货，请点一键重试回传'
       }
     ],
 
@@ -1817,8 +2083,8 @@ export function createInitialState() {
         carrierGroup: '顺丰速运 · 17:00 截单主波次',
         status: 'PICKING',
         routeStops: [
-          { seq: 1, loc: 'A-02', skuCode: '910000000008-B', model: '飞利浦 27M2N5510P 显示器', orderNo: 'DEMO-XY-027', picked: true },
-          { seq: 2, loc: 'A-10', skuCode: '910000000010', model: '戴森 HT01 吹风直发器（改址拦截暂停）', orderNo: 'DEMO-XY-025', picked: false }
+          { seq: 1, loc: 'A-02', skuCode: '513211540233-B', model: '飞利浦 27M2N5510P 显示器', orderNo: 'XY20261114019', picked: true },
+          { seq: 2, loc: 'A-10', skuCode: '513211549229', model: '戴森 HT01 吹风直发器（改址拦截暂停）', orderNo: 'XY20261114006', picked: false }
         ]
       }
     ],
@@ -1851,7 +2117,7 @@ export function createInitialState() {
       { code: 'F-01', warehouse: 'WH01·深圳主仓', zone: 'F区', zoneName: '波次集货打包交接区', rack: 'F出库口', level: '顺丰笼', binType: 'OUTBOUND_STAGE', capacity: 20, enabled: true, note: '顺丰17:00波次已贴单待揽收集货位' }
     ],
 
-    // ============ 11. SPU 标准商品字典（对齐演示员工甲 SPU/SKU 匹配防呆规范） ============
+    // ============ 11. SPU 标准商品字典（对齐邹景华 SPU/SKU 匹配防呆规范） ============
     spuCatalog: [
       { spuCode: 'SPU-PHL-27M2N5510P', brand: '飞利浦', model: '27M2N5510P', spec: '27英寸 · 2K · 180Hz · FastIPS · 原装升降旋转支架', category: '显示器', confuseWarn: '易混防呆：认准尾缀 5510P（带升降底座），切勿与普通固定底座款 27M2N5500 混绑！', refPrice: 640 },
       { spuCode: 'SPU-PHL-27M2N5500', brand: '飞利浦', model: '27M2N5500', spec: '27英寸 · 2K · 180Hz · NanoIPS · 普通俯仰底座', category: '显示器', confuseWarn: '易混防呆：认准尾缀 5500（无升降功能），切勿误选高配 27M2N5510P！', refPrice: 575 },
@@ -1875,9 +2141,9 @@ export function createInitialState() {
     // ============ 12. 采购在途 ASN 到货签收与赋码上架池（对齐 PurchaseOrders.vue） ============
     inboundAsns: [
       {
-        id: 'ADEMO-SN-017261114-01',
+        id: 'ASN-261114-01',
         poNo: 'PO-20261114-15',
-        trackingNo: 'DEMO-SF-017',
+        trackingNo: 'SF1429980112',
         carrier: '顺丰速运',
         phoneSuffix: '8836',
         purchaser: '李明（采购一组）',
@@ -1902,9 +2168,9 @@ export function createInitialState() {
         putawayBin: ''
       },
       {
-        id: 'ADEMO-SN-017261114-02',
+        id: 'ASN-261114-02',
         poNo: 'PO-20261114-09',
-        trackingNo: 'DEMO-SF-007',
+        trackingNo: 'SF1429910040',
         carrier: '顺丰速运',
         phoneSuffix: '8836',
         purchaser: '李明（采购一组）',
@@ -1921,7 +2187,7 @@ export function createInitialState() {
         inspectId: 'INSP-261103',
         inspectSummary: '✓ 高拍仪拆封录像已核验可读 · 6/6 检测项全部 PASS',
         spuCode: 'SPU-AOC-24G10ZNE',
-        skuCode: '910000000004',
+        skuCode: '513211540040',
         conditionGrade: '98新·全检完美',
         bagCode: 'BAG-A06-01',
         labelPrinted: true,
@@ -1929,9 +2195,9 @@ export function createInitialState() {
         putawayBin: ''
       },
       {
-        id: 'ADEMO-SN-017261114-03',
+        id: 'ASN-261114-03',
         poNo: 'PO-20261114-03',
-        trackingNo: 'DEMO-SF-006',
+        trackingNo: 'SF1428890105',
         carrier: '顺丰速运',
         phoneSuffix: '6619',
         purchaser: '李明（采购一组）',
@@ -1948,7 +2214,7 @@ export function createInitialState() {
         inspectId: 'INSP-261101',
         inspectSummary: '✕ 检出外屏碎裂，还剩 4 项安全功能未测完（禁止跳步入可售架！）',
         spuCode: 'SPU-APL-IP15P-256',
-        skuCode: '910000000012',
+        skuCode: '513211880105',
         conditionGrade: '异常碎屏待全检',
         bagCode: '',
         labelPrinted: true,
@@ -1956,7 +2222,7 @@ export function createInitialState() {
         putawayBin: ''
       },
       {
-        id: 'ADEMO-SN-017261114-04',
+        id: 'ASN-261114-04',
         poNo: 'PO-20261114-18',
         trackingNo: 'JDVA30118820',
         carrier: '京东快递',
@@ -1965,7 +2231,7 @@ export function createInitialState() {
         sellerNick: '闲鱼个人卖家 · 陆先生',
         declaredBrand: 'Apple',
         declaredModel: 'iPhone 15 Pro 128G 蓝色钛金属',
-        declaredSpec: '国行 128G · 电池92% · 原盒带线（注意勿与256G SPU混绑）',
+        declaredSpec: '国行 128G · 电池92% · 原盒带线（注意勿与256G标准型号混绑）',
         declaredPrice: 3980,
         kind: 'phone',
         outerCartonStatus: '京东防撕袋完好',
@@ -1983,9 +2249,9 @@ export function createInitialState() {
         putawayBin: ''
       },
       {
-        id: 'ADEMO-SN-017261114-05',
+        id: 'ASN-261114-05',
         poNo: '待认领（卖家未回填快递单号）',
-        trackingNo: 'DEMO-YT-038',
+        trackingNo: 'YT8850129931',
         carrier: '圆通速递',
         phoneSuffix: '8836',
         purchaser: '待采购认领关联',
@@ -2013,13 +2279,13 @@ export function createInitialState() {
 
     // ============ 13. 标准 WMS 出入库与库位移动不可篡改流水账 ============
     stockMovements: [
-      { movNo: 'MOV-261114-008', time: '11-14 13:48:55', type: '销售订单锁库', skuCode: '910000000024', model: 'NB F80 气压显示器支架套装', fromLoc: 'E-03(可售)', toLoc: 'E-03(锁单)', qtyDelta: '锁定 1', refNo: 'DEMO-XY-030', operator: '系统自动推单' },
-      { movNo: 'MOV-261114-007', time: '11-14 13:46:12', type: '销售订单锁库', skuCode: '910000000005', model: 'AOC 24G10ZNE 240Hz 显示器', fromLoc: 'A-05(可售)', toLoc: 'A-05(锁单)', qtyDelta: '锁定 1', refNo: 'DEMO-XY-029', operator: '系统自动推单' },
-      { movNo: 'MOV-261114-006', time: '11-14 13:45:02', type: '采购签收暂存', skuCode: '910000000012', model: 'iPhone 15 Pro 256G 原色钛金属', fromLoc: '顺丰在途', toLoc: 'C-01', qtyDelta: '+1 待检', refNo: 'PO-20261114-03 / DEMO-SF-006', operator: '林强国' },
-      { movNo: 'MOV-261114-005', time: '11-14 12:34:10', type: '波次复核出库', skuCode: '910000000011', model: 'iPhone 15 Pro 256G 原色钛金属', fromLoc: 'A-11', toLoc: '顺丰揽收出库', qtyDelta: '-1 出库', refNo: 'DEMO-XY-026 / WAVE-20261114-00', operator: '赵建国' },
-      { movNo: 'MOV-261114-004', time: '11-14 11:42:18', type: '销售订单锁库', skuCode: '910000000008-B', model: '飞利浦 27M2N5510P 显示器', fromLoc: 'A-02(可售)', toLoc: 'A-02(锁单)', qtyDelta: '锁定 1', refNo: 'DEMO-XY-027 / WAVE-20261114-01', operator: '闲管家同步' },
-      { movNo: 'MOV-261114-003', time: '11-14 10:15:30', type: '外修取回入库', skuCode: '910000000021', model: 'AOC 27G10E 27英寸显示器', fromLoc: '华强外修点', toLoc: 'D-02', qtyDelta: '+1 待复检', refNo: 'REP-20261108-02', operator: '赵建国' },
-      { movNo: 'MOV-261113-019', time: '11-13 16:15:00', type: '异常隔离转储', skuCode: '910000000016', model: 'Apple Mac mini M4 16/256G', fromLoc: 'C-01', toLoc: 'D-03', qtyDelta: '冻结 1', refNo: 'ANO-2602 / PO-20261113-19', operator: '林强国' }
+      { movNo: 'MOV-261114-008', time: '11-14 13:48:55', type: '销售订单锁库', skuCode: '513211990102', model: 'NB F80 气压显示器支架套装', fromLoc: 'E-03(可售)', toLoc: 'E-03(锁单)', qtyDelta: '锁定 1', refNo: 'XY20261114042', operator: '系统自动推单' },
+      { movNo: 'MOV-261114-007', time: '11-14 13:46:12', type: '销售订单锁库', skuCode: '513211540045', model: 'AOC 24G10ZNE 240Hz 显示器', fromLoc: 'A-05(可售)', toLoc: 'A-05(锁单)', qtyDelta: '锁定 1', refNo: 'XY20261114041', operator: '系统自动推单' },
+      { movNo: 'MOV-261114-006', time: '11-14 13:45:02', type: '采购签收暂存', skuCode: '513211880105', model: 'iPhone 15 Pro 256G 原色钛金属', fromLoc: '顺丰在途', toLoc: 'C-01', qtyDelta: '+1 待检', refNo: 'PO-20261114-03 / SF1428890105', operator: '林强国' },
+      { movNo: 'MOV-261114-005', time: '11-14 12:34:10', type: '波次复核出库', skuCode: '513211880098', model: 'iPhone 15 Pro 256G 原色钛金属', fromLoc: 'A-11', toLoc: '顺丰揽收出库', qtyDelta: '-1 出库', refNo: 'XY20261114011 / WAVE-20261114-00', operator: '赵建国' },
+      { movNo: 'MOV-261114-004', time: '11-14 11:42:18', type: '销售订单锁库', skuCode: '513211540233-B', model: '飞利浦 27M2N5510P 显示器', fromLoc: 'A-02(可售)', toLoc: 'A-02(锁单)', qtyDelta: '锁定 1', refNo: 'XY20261114019 / WAVE-20261114-01', operator: '闲管家同步' },
+      { movNo: 'MOV-261114-003', time: '11-14 10:15:30', type: '外修取回入库', skuCode: '513211880709', model: 'AOC 27G10E 27英寸显示器', fromLoc: '华强外修点', toLoc: 'D-02', qtyDelta: '+1 待复检', refNo: 'REP-20261108-02', operator: '赵建国' },
+      { movNo: 'MOV-261113-019', time: '11-13 16:15:00', type: '异常隔离转储', skuCode: '513211880412', model: 'Apple Mac mini M4 16/256G', fromLoc: 'C-01', toLoc: 'D-03', qtyDelta: '冻结 1', refNo: 'ANO-2602 / PO-20261113-19', operator: '林强国' }
     ],
 
     // ============ 14. 包材与仓内耗材安全库存台账 ============
@@ -2033,8 +2299,8 @@ export function createInitialState() {
 
     // ============ 15. 一机多码容器分格箱 LPN + 库内 WIP 工位借出归架台账（破千件防丢防扯皮） ============
     containerLpns: [
-      { lpnCode: 'LPN-BOX-01', parentBin: 'E-03', name: '1号电源适配器与DP/HDMI线分格周转箱', capacity: 16, items: ['910000000008-B#BAG', '910000000002#BAG', '910000000003#BAG', '910000000005#BAG'] },
-      { lpnCode: 'LPN-BOX-02', parentBin: 'E-03', name: '2号底座螺丝与小件防滑垫分格周转箱', capacity: 16, items: ['910000000010#BAG', 'HZKKDN00010#BAG', '910000000022#BAG'] }
+      { lpnCode: 'LPN-BOX-01', parentBin: 'E-03', name: '1号电源适配器与DP/HDMI线分格周转箱', capacity: 16, items: ['513211540233-B#BAG', '513211540026#BAG', '513211540029#BAG', '513211540045#BAG'] },
+      { lpnCode: 'LPN-BOX-02', parentBin: 'E-03', name: '2号底座螺丝与小件防滑垫分格周转箱', capacity: 16, items: ['513211549229#BAG', 'HZKKDN00010#BAG', '513211880901#BAG'] }
     ],
 
     wipStations: [
@@ -2049,7 +2315,7 @@ export function createInitialState() {
       {
         id: 'BAT-LOG-02',
         time: '11-12 15:20',
-        skuCode: '910000000022',
+        skuCode: '513211880901',
         model: 'Apple iPhone 15 Pro 256G 黑色钛金属',
         bin: 'A-11',
         beforePct: 31,
@@ -2063,7 +2329,7 @@ export function createInitialState() {
       {
         id: 'BAT-LOG-01',
         time: '11-04 17:00',
-        skuCode: '910000000020',
+        skuCode: '513211880688',
         model: 'DJI 大疆 Osmo Pocket 3 口袋云台相机',
         bin: 'A-09',
         beforePct: 24,
@@ -2079,7 +2345,7 @@ export function createInitialState() {
     wipBorrows: [
       {
         id: 'WIP-BRW-01',
-        skuCode: '910000000022',
+        skuCode: '513211880901',
         model: 'Apple iPhone 15 Pro 256G 黑色钛金属',
         fromBin: 'A-11',
         wipCode: 'WIP-CS-01',
@@ -2096,7 +2362,7 @@ export function createInitialState() {
     blindCycleSessions: [
       {
         id: 'CYC-20261116-A1',
-        title: 'A区动碰储位 · 10分钟循环盲盘（权责分离·含串位与WIP对冲）',
+        title: 'A区动碰储位 · 10分钟循环盲盘（权责分离·含串位与工位暂借对冲）',
         mode: '今日动碰货架循环微盘',
         targetRack: 'A1排+A-11',
         targetBins: ['A-01', 'A-02', 'A-04', 'A-11'],
@@ -2107,9 +2373,9 @@ export function createInitialState() {
         // 盲盘实扫记录（提交前对仓管员彻底隐藏账面快照数字！）
         scannedByBin: {
           'A-01': [],
-          'A-02': ['910000000008-B'],
-          'A-04': [], // 待演示现场扫入 910000000002 + 串位件 910000000009(原账在A-08)！
-          'A-11': []  // A-11 原有 #910000000022 正暂借在 WIP-CS-01 客服工位，提交后自动触发 WIP 对冲豁免！
+          'A-02': ['513211540233-B'],
+          'A-04': [], // 待演示现场扫入 513211540026 + 串位件 513211540310(原账在A-08)！
+          'A-11': []  // A-11 原有 #513211880901 正暂借在 WIP-CS-01 客服工位，提交后自动触发 WIP 对冲豁免！
         },
         diffItems: []
       }
@@ -2117,6 +2383,7 @@ export function createInitialState() {
 
     // ============ 17. 到货快递驻点协调 · 10×N分钟全检显示拒签 · 17:00去留清零 · 10分钟站点召回 · 企微微信群直连 ============
     courierCoord: {
+      webhookEndpoint: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=pa-wh01-courier-bridge',
       callbackEndpoint: '/api/wecom/courier-callback',
       groupName: '泛亚龙华仓 × 顺丰/京东/圆通驻点业务员互通群（企微直连微信）',
       eodDeadline: '17:00',
@@ -2126,30 +2393,30 @@ export function createInitialState() {
           id: 'CBAT-261117-01',
           carrier: '顺丰速运',
           courierName: '王建军（顺丰龙华大浪驻点）',
-          courierWechat: '演示顺丰驻点',
+          courierWechat: '@顺丰-王建军(138****5520)',
           arrivedAt: '13:50',
           parcelCount: 10,
           slaMinutes: 100, // 10票 × 10分钟/票 = 100分钟内必须完成全部验货且问题件在轨迹上显示「拒签」供采购议价！
           remainingSec: 1940,
           status: 'IN_PROGRESS', // IN_PROGRESS | COMPLETED
           parcels: [
-            { trackingNo: 'DEMO-SF-006', model: 'iPhone 15 Pro 256G 原色钛金属', purchaser: '李明', inspectDone: true, hasIssue: true, issueSummary: '右上角外屏碎裂2.2cm（卖家瞒报）', trajectoryState: 'REFUSED_SHOWN', note: '✓ 巴枪已挂「拒签·留站暂缓退回」，采购李明正凭拒签轨迹向卖家压价议价' },
-            { trackingNo: 'DEMO-SF-015', model: '华硕 TUF VG27AQ3A 27寸2K显示器', purchaser: '王芳', inspectDone: true, hasIssue: true, issueSummary: '右侧纯白屏检出1条竖向暗亮线', trajectoryState: 'WAIT_REFUSE_SYNC', note: '! 仓管刚验出亮线，待一键推送企微群让顺丰王师傅巴枪挂「显示拒签」' },
-            { trackingNo: 'DEMO-SF-016', model: '罗技 GPW3 无线双模鼠标 白色', purchaser: '李明', inspectDone: false, hasIssue: false, issueSummary: '高拍仪台正在收尾测试滚轮微动', trajectoryState: 'UNDECIDED', note: '本批最后 1 票待验完确认签收/拒签' },
-            { trackingNo: 'DEMO-SF-007', model: 'AOC 24G10ZNE 24寸 240Hz 显示器', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-008', model: 'Apple iPad Air 5 256G 星光色', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-009', model: 'Sony WH-1000XM5 头戴降噪耳机', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-010', model: '小米 14 16+512G 黑色 国行', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-011', model: '大疆 Osmo Pocket 3 标准版', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-012', model: '飞利浦 27M2N5500 27寸显示器', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
-            { trackingNo: 'DEMO-SF-013', model: 'Bose SoundLink Flex 蓝牙音箱', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' }
+            { trackingNo: 'SF1428890105', model: 'iPhone 15 Pro 256G 原色钛金属', purchaser: '李明', inspectDone: true, hasIssue: true, issueSummary: '右上角外屏碎裂2.2cm（卖家瞒报）', trajectoryState: 'REFUSED_SHOWN', note: '✓ 巴枪已挂「拒签·留站暂缓退回」，采购李明正凭拒签轨迹向卖家压价议价' },
+            { trackingNo: 'SF1429910882', model: '华硕 TUF VG27AQ3A 27寸2K显示器', purchaser: '王芳', inspectDone: true, hasIssue: true, issueSummary: '右侧纯白屏检出1条竖向暗亮线', trajectoryState: 'WAIT_REFUSE_SYNC', note: '! 仓管刚验出亮线，待一键推送企微群让顺丰王师傅巴枪挂「显示拒签」' },
+            { trackingNo: 'SF1429910903', model: '罗技 GPW3 无线双模鼠标 白色', purchaser: '李明', inspectDone: false, hasIssue: false, issueSummary: '高拍仪台正在收尾测试滚轮微动', trajectoryState: 'UNDECIDED', note: '本批最后 1 票待验完确认签收/拒签' },
+            { trackingNo: 'SF1429910040', model: 'AOC 24G10ZNE 24寸 240Hz 显示器', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910112', model: 'Apple iPad Air 5 256G 星光色', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910156', model: 'Sony WH-1000XM5 头戴降噪耳机', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910208', model: '小米 14 16+512G 黑色 国行', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910261', model: '大疆 Osmo Pocket 3 标准版', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910309', model: '飞利浦 27M2N5500 27寸显示器', purchaser: '王芳', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' },
+            { trackingNo: 'SF1429910377', model: 'Bose SoundLink Flex 蓝牙音箱', purchaser: '李明', inspectDone: true, hasIssue: false, issueSummary: '全检完好无瑕', trajectoryState: 'SIGNED_OK', note: '✓ 已通知巴枪正常签收' }
           ]
         },
         {
           id: 'CBAT-261117-02',
           carrier: '京东快递',
           courierName: '陈海涛（京东大浪营业部）',
-          courierWechat: '演示京东驻点',
+          courierWechat: '@京东-陈海涛(136****9012)',
           arrivedAt: '11:10',
           parcelCount: 4,
           slaMinutes: 40,
@@ -2166,11 +2433,11 @@ export function createInitialState() {
       urgentRecalls: [
         {
           id: 'RCL-261117-01',
-          trackingNo: 'DEMO-SF-004',
+          trackingNo: 'SF1426610392',
           carrier: '顺丰速运',
-          courierWechat: '演示顺丰驻点',
+          courierWechat: '@顺丰-王建军(138****5520)',
           model: 'Sony Alpha 7 IV (A7M4) 全画幅微单机身',
-          skuCode: '910000000019',
+          skuCode: '513211880622',
           purchaser: '李明（采购一组）',
           agreedDeal: '原挂拒签拟退回 → 刚与闲鱼个人卖家谈妥减 ¥350 改留货（¥11,450 成交）',
           currentPhysicalLoc: '顺丰龙华大浪营业部站点（待17:00晚班退回发车）',
@@ -2180,16 +2447,16 @@ export function createInitialState() {
           courierAckedAt: '',
           courierAckText: '',
           backInWhConfirmed: false,
-          paymentReleaseLocked: true, // 核心防损硬锁：未召回入仓前严禁打款/确认收货，防卖家收钱后反手在顺丰小程序点退回！
+          paymentReleaseLocked: true, // 核心防损硬锁：未召回入仓前严禁打款/确认收货，防卖家收钱后反手在顺丰退回入口点退回！
           status: 'RECALLING_AT_STATION' // RECALLING_AT_STATION | COURIER_INTERCEPTED | RECALLED_SAFE
         },
         {
           id: 'RCL-261117-02',
           trackingNo: 'JDVA30199201',
           carrier: '京东快递',
-          courierWechat: '演示京东驻点',
+          courierWechat: '@京东-陈海涛(136****9012)',
           model: '飞利浦 27M2N5500 27英寸 2K 显示器',
-          skuCode: '910000000006',
+          skuCode: '513211540089',
           purchaser: '王芳（采购二组）',
           agreedDeal: '底座磕碰议妥减 ¥80 留货（¥500 成交）',
           currentPhysicalLoc: '已从仓库待退筐追回验货1号台并改妥投签收',
@@ -2206,9 +2473,9 @@ export function createInitialState() {
       eodItems: [
         {
           id: 'EOD-01',
-          trackingNo: 'DEMO-SF-006',
+          trackingNo: 'SF1428890105',
           carrier: '顺丰速运',
-          courierWechat: '演示顺丰驻点',
+          courierWechat: '@顺丰-王建军(138****5520)',
           model: 'iPhone 15 Pro 256G 原色钛金属（右上角碎屏）',
           purchaser: '李明',
           currentHoldLoc: '仓内 C-01 拒签暂存格（巴枪已挂拒签）',
@@ -2218,9 +2485,9 @@ export function createInitialState() {
         },
         {
           id: 'EOD-02',
-          trackingNo: 'DEMO-SF-015',
+          trackingNo: 'SF1429910882',
           carrier: '顺丰速运',
-          courierWechat: '演示顺丰驻点',
+          courierWechat: '@顺丰-王建军(138****5520)',
           model: '华硕 TUF VG27AQ3A 27寸显示器（右侧竖向亮线）',
           purchaser: '王芳',
           currentHoldLoc: '仓内 C-01 拒签暂存格',
@@ -2230,9 +2497,9 @@ export function createInitialState() {
         },
         {
           id: 'EOD-03',
-          trackingNo: 'DEMO-SF-004',
+          trackingNo: 'SF1426610392',
           carrier: '顺丰速运',
-          courierWechat: '演示顺丰驻点',
+          courierWechat: '@顺丰-王建军(138****5520)',
           model: 'Sony A7M4 微单机身（站点10分钟紧急召回件）',
           purchaser: '李明',
           currentHoldLoc: '顺丰大浪站点召回途中',
@@ -2242,9 +2509,9 @@ export function createInitialState() {
         },
         {
           id: 'EOD-04',
-          trackingNo: 'DEMO-YT-037',
+          trackingNo: 'YT8850104412',
           carrier: '圆通速递',
-          courierWechat: '演示圆通驻点',
+          courierWechat: '@圆通-刘强(159****3318)',
           model: 'Marshall Emberton II 蓝牙音箱（高仿假货拒收）',
           purchaser: '王芳',
           currentHoldLoc: '已交圆通刘师傅退回装车',
@@ -2260,8 +2527,8 @@ export function createInitialState() {
           dir: 'OUT_BOT',
           tag: '🚨 10分钟生死召回',
           sender: '泛亚仓管企微机器人',
-          mention: '演示顺丰驻点',
-          content: '【10分钟紧急拦截召回令】运单 DEMO-SF-004（Sony A7M4）我方采购已与卖家谈妥留货！该件目前在大浪营业部待退框，请务必在 10 分钟内（14:32前）物理拦下撤回退件送回仓库，并在本群直接回复「已拦下」！超时未回将自动拨打语音强提醒并冻结打款！'
+          mention: '@顺丰-王建军(138****5520)',
+          content: '【10分钟紧急拦截召回令】运单 SF1426610392（Sony A7M4）我方采购已与卖家谈妥留货！该件目前在大浪营业部待退框，请务必在 10 分钟内（14:32前）物理拦下撤回退件送回仓库，并在本群直接回复「已拦下」！超时未回将自动拨打语音强提醒并冻结打款！'
         },
         {
           id: 'WC-03',
@@ -2270,7 +2537,7 @@ export function createInitialState() {
           tag: '微信群回调写入',
           sender: '顺丰-王建军（微信互通）',
           mention: '',
-          content: '收到，DEMO-SF-006 那台碎屏苹果15Pro 我巴枪已经挂上【客户拒签-异常留站待协商】了，轨迹现在卖家那边已经能看到拒签了，下午5点发车前告诉我最后退不退就行。'
+          content: '收到，SF1428890105 那台碎屏苹果15Pro 我巴枪已经挂上【客户拒签-异常留站待协商】了，轨迹现在卖家那边已经能看到拒签了，下午5点发车前告诉我最后退不退就行。'
         },
         {
           id: 'WC-02',
@@ -2278,8 +2545,8 @@ export function createInitialState() {
           dir: 'OUT_BOT',
           tag: '挂拒签供议价',
           sender: '泛亚仓管企微机器人',
-          mention: '演示顺丰驻点',
-          content: '【验货异常·请挂显示拒签】批次 CBAT-261117-01 内运单 DEMO-SF-006 拆封检出外屏碎裂。请立即在巴枪录入「拒签（暂缓退回留待17:00定去留）」，以便我方采购凭官方拒签轨迹与卖家议价！'
+          mention: '@顺丰-王建军(138****5520)',
+          content: '【验货异常·请挂显示拒签】批次 CBAT-261117-01 内运单 SF1428890105 拆封检出外屏碎裂。请立即在巴枪录入「拒签（暂缓退回留待17:00定去留）」，以便我方采购凭官方拒签轨迹与卖家议价！'
         },
         {
           id: 'WC-01',
@@ -2287,7 +2554,7 @@ export function createInitialState() {
           dir: 'OUT_BOT',
           tag: '批次100分钟开表',
           sender: '泛亚仓管企微机器人',
-          mention: '演示顺丰驻点',
+          mention: '@顺丰-王建军(138****5520)',
           content: '【到货批次签收协同】顺丰早班批次 CBAT-261117-01 共计 10 票已卸货入 C区高拍仪台。按 10分钟/票核定整批时效为 100 分钟（15:30前出齐全批签收/拒签清单），期间问题件请配合挂拒签勿提前妥投！'
         }
       ]
@@ -2300,21 +2567,33 @@ export const GLOSSARY = {
   '三种图分离': '本件验货实拍图、库位同框图、瑕疵微距图三槽位严格分开；缺图明写「待补图」，绝不拿同款商品图或别的图冒充。',
   '10分钟首报': '从首次发现实物与卖家描述不符起算唯一10分钟倒计时，重复催办不重置首次发现时钟。',
   '货钱双轨': '退货盯原发件网点签收（已寄出不算完），退款盯实际到账与运费差额核清（已申请不算完），双清才结案。',
-  '编号附件袋': '显示器等配件装入带唯一编号（如 BAG-A02-01）的专用袋，袋外贴主件SKU与配件数，出库必须同取核验。',
+  '编号附件袋': '显示器等配件装入带唯一编号的专用袋，袋外贴主件单件货号与配件数，出库必须同取核验。',
   '三代影像比对': '买家退回商品复验时，同屏对照「①原入库影像、②原发货打包影像、③本次退回拆封影像」，禁止照抄上次通过结论。',
   '反悔防呆锁': '议价减价改留货时，须核清撤回退款、实物在仓、成本回写、披露同步销售 4 项，并由仓管主管点放行后才解除隔离。',
   '订单聚合合单': '多店铺抓回的已付款订单，自动按「同买家手机号+同标准收货地址」识别可合并包裹，共用同一快递母单发货以节省首重运费，出库后自动把单号同步回写所有子订单。',
-  '波次拣货': '把多笔已锁库无异常的待发订单打包成一个波次（如 WAVE-20261114-01），系统自动按 A区→B区→E区 最短货架路径排序，避免仓管员来回折返找货。',
-  '四级库位编码': '按「仓库(WH01)-库区(A~F)-排架-层格」唯一定位（如 A-02、D-03）；A/B为可售区，C为签收待检暂存区，D为红牌隔离禁售区，E为原盒配件包材区，F为集货交接区。',
-  'SPU与SKU': 'SPU 是标准商品型号字典（如 飞利浦 27M2N5500 27寸2K），用于多店通卖库存汇总与型号防混绑；SKU 是一物一码具体实物（如 #910000000002），记录本机序列号、成色、实拍图与具体格口库位。',
-  '子母码与LPN容器': '一机多件异地分存时，主机贴主码（如 #5132...），附件袋打副码 #BAG 存入 LPN 分格箱（如 LPN-BOX-01），原盒打副码 #BOX 存入原盒架；出库打包必须把主码+所有副码+原厂SN全部扫绿才出面单。',
-  '货架盲盘与串位': '三岗拆分后仓管执行盘点时界面隐藏账面应有数字，只能先扫库位码再逐件扫实物；账记 A 架实扫在 B 架自动判为「串位」，一键纠偏库位而不误判丢货。',
-  'WIP工位暂借': '机器拿去摄影台补图、技术台复测或客服台拍细节时，必须扫机器码+工位码（如 WIP-PHOTO-01）挂借用人名下，杜绝货架空位找不到谁拿走了。',
-  '批次10×N分钟拒签': '快递业务员单次送达 N 票包裹，仓管必须在 N×10 分钟内（如 10 票 = 100 分钟）完成全部拆封验货，且瑕疵/不符件必须让快递员巴枪挂出官方「显示拒签」轨迹，采购才能凭此向上游个人卖家压价议价。',
-  '10分钟站点紧急召回': '原挂拒签待退回或在快递站点的快件，一旦采购与卖家谈妥留货，必须在 10 分钟内通过企微群召回入仓并锁死提前打款；否则货款直接打到卖家个人账户后，卖家随时可在快递小程序操控退回导致钱货两空！',
-  '17:00快件去留清零': '每天下午 17:00 快递网点晚班装车发往分拨中心前，全仓所有暂存、挂拒签待议价快件必须 100% 拍板最终去留（正式改签留仓 vs 确认退回寄件人），严禁悬而未决拖过夜。',
-  '锂电30天通电关机': '所有内置锂电池在库商品（手机/笔记本/平板/蓝牙耳机/云台相机等）每隔 30 天必须移至防爆补电车通电补至 50%~65% 黄金半电，拔线后强制执行系统「彻底关机」（严禁仅息屏锁屏或合盖休眠），防亏电饿死锁保护板与待机跑干鼓包；全新原封机严禁撕封条充电，满30天改为推销售优先快出。'
+  '波次拣货': '把多笔已锁库无异常的待发订单打包成一批，系统自动按「A区→B区→E区」最短货架路线排序，避免仓管员来回折返找货。',
+  '四级库位编码': '按「仓库-库区-排架-层格」唯一定位（如 A-02、D-03）；A/B为可售区，C为签收待检暂存区，D为红牌隔离禁售区，E为原盒配件包材区，F为集货交接区。',
+  '标准型号与单件货号': '标准型号是同一款式商品的通用档案（如飞利浦 27M2N5500 27寸2K），用来多店通卖和型号防混；单件货号是一物一码具体实物（如 #513211540026），记录本机序列号、成色、实拍图与具体格口库位。',
+  '子母条码与配件分格箱': '一机多件分开存放时，主机贴主码（如 #5132...），附件袋打配件袋副码存入配件分格箱，原盒打原盒副码存入原盒架；出库打包必须把主码+所有副码+原厂序列号全部扫绿才出面单。',
+  '货架盲盘与串位': '三岗拆分后仓管盘点时界面隐藏账面应有数字，只能先扫库位码再逐件扫实物；账记 A 架实扫在 B 架自动判为「串位」，一键纠偏库位而不误判丢货。',
+  '工位扫码暂借': '机器拿去摄影台补图、技术台复测或客服台拍细节时，必须扫机器码+工位码挂在借用人名下，杜绝货架空位找不到谁拿走了。',
+  '一物一码': '每台进仓实物都打印一张唯一机身单件条码贴在背面，与这台机器自己的实拍图、瑕疵、成色、库位一一绑定，绝不和同款混用。',
+  '步入式一步一卡': '验货时整屏只问当前 1 个问题（先外观→再屏幕→再功能→再配件），按顺序一卡一卡往下走，不把几十项表格一次性摊开。',
+  '点选即传凭证': '验货选到对应成色选项（尤其是瑕疵或故障项）时，当场要求上传对应的实拍微距图或短视频凭证，没传图不给点下一步。',
+  '去估价纯验货': '仓管验货只负责客观测完屏幕、机身、功能与配件并传图留证，不给商品估多少钱，定价权与议价全部归采购和销售。',
+  '拆封连贯录像': '拆每一票进仓包裹前，必须先确认高拍仪红色录像灯亮起，外箱六面、面单、开箱、外观与通电测机全过程一镜到底不断开。',
+  '防呆硬拦截': '遇新员工未练完3关、发货扫错配件袋或原盒副码、退单未归架等高风险情况，系统直接锁死按钮或弹红框拦下，不靠人肉提醒。',
+  '批次10×N分钟拒签': '快递业务员单次送达 N 票包裹，仓管必须在 N×10 分钟内完成全部拆封验货，且瑕疵/不符件必须让快递员巴枪挂出官方「显示拒签」轨迹，采购才能凭此向上游个人卖家压价议价。',
+  '10分钟站点紧急召回': '原挂拒签待退回或在快递站点的快件，一旦采购与卖家谈妥留货，必须在 10 分钟内通过企微群召回入仓并锁死提前打款；否则货款打给个人卖家后对方随时能撤回快递造成钱货两空。',
+  '17:00快件去留清零': '每天下午 17:00 快递网点晚班装车前，全仓所有暂存、挂拒签待议价快件必须 100% 拍板最终去留（改签留仓或退回寄件人），严禁拖过夜。',
+  '锂电30天通电关机': '所有内置锂电池在库商品每隔 30 天必须移至防爆补电车通电补至 50%~65% 黄金半电，拔线后强制执行系统「彻底关机」（严禁仅息屏或合盖休眠）；全新原封机严禁撕封条充电，满30天改为推销售优先快出。'
 }
+
+export const GLOSSARY_GROUPS = [
+  { key: 'code', title: '收货与码牌管理', terms: ['标准型号与单件货号', '一物一码', '子母条码与配件分格箱', '编号附件袋', '四级库位编码', '工位扫码暂借'] },
+  { key: 'inspect', title: '验货实拍与品质把控', terms: ['步入式一步一卡', '点选即传凭证', '去估价纯验货', '坏货全检', '拆封连贯录像', '三种图分离', '三代影像比对'] },
+  { key: 'flow', title: '在库保管与发运安全', terms: ['订单聚合合单', '波次拣货', '10分钟首报', '货钱双轨', '反悔防呆锁', '防呆硬拦截', '货架盲盘与串位', '批次10×N分钟拒签', '10分钟站点紧急召回', '17:00快件去留清零', '锂电30天通电关机'] }
+]
 
 export const TOURS = {
   today: [
@@ -2339,13 +2618,33 @@ export const TOURS = {
 }
 
 export const HELP_DICT = {
+  'common-overview': {
+    who: '全体员工（采购 · 仓管 · 视觉 · 客服 · 销售 · 开发）',
+    title: '公司共用开场 · 实物与虚拟双业务链全貌 & 岗位交接',
+    when: '每天开工前或跨岗位扯皮时点开，看清客户要什么、岗位之间交什么、出事找谁拍板。',
+    failCost: '各扫门前雪或漏接上下游凭证，货压在仓库卖不出去或钱货两空。',
+    success: '实物链从采购建单到老板核销六站无缝接棒，异常 10 分钟内首报并闭环。',
+    stop: '流程衔接边界不清或需特批时立即找对应主管裁决。',
+    wiki: '《泛亚公司共用开场 · 双业务链全貌》',
+    kpi: '跨岗位交接一次通过 100%',
+    terms: ['标准型号与单件货号', '三种图分离', '10分钟首报', '锂电30天通电关机'],
+    video: '泛亚公司共用开场：实物链+虚拟链与五台交接（00:00）',
+    steps: [
+      '实物链：采购建单与承诺固化 → 仓管收货录像全检 → 多店视觉上架 → 客服销售接管 → 四码复核出库 → 老板核销。',
+      '虚拟链：外部线索发现 → 同行在售证据核验 → 复现或试做 → 建标准卡定口径 → 订单实际交付 → 售后与退单回传。',
+      '任何节点遇卡点直接在页面点「？」跳对应节点独立短片与专属操作手册。'
+    ],
+    guards: [
+      { pre: '岗位间交接凭证缺失或扯皮', mistake: '口头答应先放行或用同款图顶替', block: '下游拒收并直接点亮异常红灯，待补齐凭证再放行', tip: '按本岗清单逐项拍齐或找主管定夺', recover: '补传清晰实拍或视频后自动消红灯', owner: '对应经办与主管', evidence: '系统留痕+企微确认' }
+    ]
+  },
   today: {
     title: '今天（待办与派工中枢）',
     tour: 'today',
     when: '每天上岗第一屏：只看「要处理（红）」和「注意（黄）」，按紧急度把卡住的单子清掉。',
     who: '仓管业务员看本人待办与跨台协同；仓管主管看全队红灯、自动派图负载、任务改派与验收。',
     success: '10分钟异常不超时、17:00前锁单发完、图片自动派单当日清完、交接验收全留痕。',
-    stop: '遇到SOP没写的特殊包裹点「遇到没见过的情况」交主管定规则；软件不好用点「提给开发」。',
+    stop: '遇到操作规定没写的特殊包裹点「遇到没见过的情况」交主管定规则；软件不好用点「提给开发」。',
     terms: ['10分钟首报', '三种图分离', '坏货全检'],
     video: '仓管工作台「今天」与7态工单实操演示（02:15）',
     steps: [
@@ -2354,7 +2653,7 @@ export const HELP_DICT = {
       '主管派发的工单先点「接收」→ 卡在采购/快递点「等待外部」→ 做完填回执编号点「提交验收」。'
     ],
     guards: [
-      { pre: '新同事首日未完成 3 个沙盒练习', mistake: '直接点真实任务或改库存', block: '全站写操作按钮带锁灰掉，服务端同步 403 拦截', tip: '先去左侧「学」做完 3 个演练再上岗', recover: '通关后自动解锁', owner: '新员工本人', evidence: '练习通关记录' },
+      { pre: '新同事首日未完成 3 个沙盒练习', mistake: '直接点真实任务或改库存', block: '全站写操作按钮带锁灰掉，系统直接锁住无法提交', tip: '先去左侧「学」做完 3 个演练再上岗', recover: '通关后自动解锁', owner: '新员工本人', evidence: '练习通关记录' },
       { pre: '主管把任务改派给另一位同事', mistake: '口头转交没写进展，或原负责人继续提交', block: '强制填「已做/未完成/下一步」三要素，原负责人自动失权', tip: '看任务下方的交接记录接着做', recover: '主管可再次改派', owner: '仓管主管', evidence: 'handoffHistory 时间戳' }
     ]
   },
@@ -2395,24 +2694,24 @@ export const HELP_DICT = {
     ]
   },
   inspect: {
-    title: '收货验货（步入式四步硬防呆）',
+    title: '收货（爱回收步入式验货与点选传凭证）',
     tour: 'inspect',
-    when: '快递包裹签收到仓、老系统实物转入库复检时使用。',
-    who: '验货台仓管业务员；录像中断缺口由仓管主管复核。',
-    success: '拆封前起录、适用项 100% 实测留底、三种图归位、好坏分流准确。',
-    stop: '检出实物与卖家描述不符，测完剩余安全项后立即归档入隔离区，系统自动立项 10 分钟异常单。',
-    terms: ['坏货全检', '三种图分离', '编号附件袋'],
-    video: '拆封前起录与碎屏手机坏货全检实操（03:40）',
+    when: '工作台 #1 入口：快递包裹到仓拆检，或老库存补做全检赋码入库时使用。',
+    who: '验货入库仓管业务员；设备断录或特例由主管周卫东复核。',
+    success: '一步一卡、点选对应成色后当场上传对应实拍凭证、坏货仍全检完其余安全项、自动输出客观结论并打印单件条码入库。',
+    stop: '检出碎屏/货不对版仍须一步步测完并传齐后续安全项照片，提交时自动入隔离区并立项 10 分钟异常单。',
+    terms: ['步入式一步一卡', '点选即传凭证', '去估价纯验货'],
+    video: '爱回收步入式验货、选成色即传凭证与坏货全检实操（00:41）',
     steps: [
-      '第 1 步：核对运单与高拍仪画面，点「开始拆封前录制」，拍清六面封口与面单后再动刀。',
-      '第 2 步：按品类标准逐项点「正常 / 异常 / 当前无法测试」；就算碎屏也必须把主板、相机、账号锁等其余安全项全部测完。',
-      '第 3 步：分别补齐本件实拍图、瑕疵微距照、库位同框照；显示器必填专用编号附件袋号。',
-      '第 4 步：点「结束录制并回放确认可读」，核对目标分位库区后提交入库。'
+      '外层画廊扫描或点击待验包裹卡片，直接进入步入式验货界面。',
+      '每步只展开当前一项（已选完的步骤自动折叠在上方，点 ✎ 可随时修改）。',
+      '点选某项成色/状态后，必须当场点击「高拍仪一键抓拍」或上传本地实拍照片作为对应凭证，再点「确认凭证 · 进入下一步」。',
+      '全步确认后在「功能情况」勾选实测异常并传图（或确认全正常），最后自动汇总客观瑕疵并打印机身码、配件袋和原盒条码入库。'
     ],
     guards: [
-      { pre: '还没点开始拆封前录制', mistake: '先拆完包裹填表或拍实拍图', block: '检验项与拍照按钮锁定，提示先起录', tip: '先点第 1 步「开始拆封前录制」', recover: '如已误拆须按录像缺失报主管复核', owner: '验货仓管', evidence: 'REC 起录时间戳' },
-      { pre: 'iPhone 右上角碎屏，还有 P07–P10 共 4 项未测', mistake: '觉得反正要退货就直接提交省事', block: '提交按钮锁定并提示具体未测项编号', tip: '测完剩余安全项，方便采购一次谈清退货或折价留货', recover: '补测完 4 项即解锁', owner: '验货仓管', evidence: '全检明细记录' },
-      { pre: '存在异常项或待补测项', mistake: '目标库区仍选「已复核可售」', block: '放行矩阵硬拦截，严禁带病流入销售池', tip: '改为「异常隔离（不可售）」或「待议价」', recover: '选对库区立即放行归档', owner: '验货仓管', evidence: '分位入库流水' }
+      { pre: '选了成色「外壳明显磕碰」但未上传照片凭证', mistake: '想直接点确认进入下一步省事', block: '「确认凭证 · 进入下一步」按钮灰锁并红字提示需上传至少 1 张对应照片', tip: '点选项内的「高拍仪抓拍」或「上传照片」后再进下一步', recover: '上传至少 1 张凭证即自动解锁下一步', owner: '验货仓管', evidence: '对应步骤实拍图' },
+      { pre: 'iPhone 右上角碎屏，还有第 6、7、8 步没测', mistake: '以为要退货就不往后测了', block: '汇总打标按钮保持未达标，提示按步测完后续屏幕/相机/功能安全项', tip: '一步一步选完并传好对应照片，便于采购一次跟卖家谈清', recover: '全部步骤测完传证后提交入隔离区', owner: '验货仓管', evidence: '全套分步实拍凭证' },
+      { pre: '存在碎屏/货不对版/待补测项', mistake: '目标库区仍选「已复核可售」', block: '入库拦截：严禁带严重异常流入可售池，提示改为「异常隔离（不可售）」', tip: '按系统推荐改入隔离/议价/待补测位', recover: '选对库区立即放行归档', owner: '验货仓管', evidence: '分位入库流水' }
     ]
   },
   anomaly: {
@@ -2487,15 +2786,15 @@ export const HELP_DICT = {
     ]
   },
   stocktake: {
-    title: '批次盘点（RFID 五步与主管调账）',
+    title: '批次盘点（五步盘点与主管调账）',
     when: '每日/每周按库区执行账实盘点、处理串位或标签漏读、审批盘亏盘盈调账时使用。',
     who: '仓管员执行冻结、预检、扫描与差异举证；仓管主管复核证据并执行调账回写。',
     success: '在途/待验单列不误判盘亏；每条差异都有现场照片或日志；调账前后完整留痕。',
     stop: '仓管业务员不能自己点调平库存账面，必须交仓管主管审批。',
     terms: ['编号附件袋'],
-    video: 'UHF手持机预检、抗金属漏读兜底与主管调账（02:40）',
+    video: '桌面感应读卡器预检、抗金属漏读兜底与主管调账（02:40）',
     steps: [
-      '核对盘点冻结快照时间与 UHF 读取器电量、网络、样签试读状态。',
+      '核对盘点冻结快照时间与感应读卡器电量、网络、样签试读状态。',
       '遇到金属背板屏蔽漏读的标签，拍微距照留证并用条码补核。',
       '切换「周卫东（仓管主管）」逐条批准差异证据后，点「执行账面调账回写」。'
     ],
@@ -2524,7 +2823,7 @@ export const HELP_DICT = {
     title: '缺口闭环看板（禅道 14 卡 183 节点逐条核验）',
     when: '老板、主管或开发对照禅道产品 #3 验收仓管工作台哪些逻辑已闭环、哪些待硬件/外部接口联调时使用。',
     who: '管理层、产品、开发、仓管主管。',
-    success: '160 条电脑版 H5 业务与防呆逻辑本机可交互走通，23 条真机硬件/外部API诚实标注不假装完成。',
+    success: '160 条电脑版 H5 业务与防呆逻辑本机可交互走通，23 条真机硬件与外部平台接口诚实标注待接通，不假装完成。',
     stop: '点任意条目的「去看 ›」直接跳到对应页面现场实测。',
     terms: ['坏货全检', '10分钟首报', '货钱双轨', '三种图分离'],
     video: '禅道183节点闭环自检与CSV导出演示（01:30）',
@@ -2534,7 +2833,7 @@ export const HELP_DICT = {
       '点右上角「导出清单 CSV」下载 UTF-8 全量核对表。'
     ],
     guards: [
-      { pre: 'UHF 真机硬件、顺丰/京东生产回调尚未联调', mistake: '把前端模拟当成生产硬件已接通', block: '看板与页面徽章全部诚实标注「演示 / 待外部联调」及对接契约', tip: '开发按右侧契约接通真接口即可无缝切换', recover: '保留完整验收清单', owner: '研发 + 仓管主管', evidence: '183行CSV台账' }
+      { pre: '感应读卡器真机硬件、顺丰/京东正式快递回传尚未联调', mistake: '把前端模拟当成生产硬件已接通', block: '看板与页面徽章全部诚实标注「演示 / 待外部联调」及对接契约', tip: '开发按右侧契约接通真接口即可无缝切换', recover: '保留完整验收清单', owner: '研发 + 仓管主管', evidence: '183行CSV台账' }
     ]
   },
   learn: {
@@ -2556,17 +2855,17 @@ export const HELP_DICT = {
   },
   orders: {
     title: '订单抓取与聚合中心（多店抓单 · 合单省邮 · 波次配货）',
-    when: '每日滚动巡检各闲鱼/闲管家/转转店铺新付款订单，处理漏抓补单、通卖链接选具体单件SKU、同买家多单合单发货，并集中生成拣货波次单时使用。',
+    when: '每日滚动巡检各闲鱼/闲管家/转转店铺新付款订单，处理漏抓补单、通卖链接选具体单件货号、同买家多单合单发货，并集中生成拣货波次单时使用。',
     who: '白班打单配货仓管员；遇到改址或售前退款由销售协同确认。',
-    success: '全渠道付款单零漏抓、同客同址自动合单不重发多票运费、每单精准锁定唯一可售 SKU 与库位、无异常单批量下发波次拣货单。',
+    success: '全渠道付款单零漏抓、同客同址自动合单不重发多票运费、每单精准锁定唯一可售单件货号与库位、无异常单批量下发波次拣货单。',
     stop: '凡带有「买家申请改址」或「售前申请退款」标记的订单，系统硬锁禁止加入拣货波次，须先解除异常或确认退款释放库存！',
-    wiki: '《泛亚标准WMS日常出入库与打单规范 v2.1》§3 多渠道抓单与合单作业',
+    wiki: '《泛亚仓库日常出入库与打单规范》§3 多渠道抓单与合单作业',
     kpi: '17:00前付款单当日揽收率 ≥ 99% · 同客多单应合尽合率 100% · 平台单号回传及时率 100%',
-    terms: ['订单聚合合单', '波次拣货', 'SPU与SKU'],
+    terms: ['订单聚合合单', '波次拣货', '标准型号与单件货号'],
     video: '多店铺抓单防漏、同客合单与波次下发实操（02:45）',
     steps: [
-      '看顶部 5 家店铺通道心跳：若 RPA 巡检提示某店有漏抓订单，点「立即全渠道抓单巡检」或单笔「一键补抓入池」（按外部单号自动去重）。',
-      '切到「待挂接SKU配货」：为通卖链接订单从同 SPU 在库可售实物中点选具体单件货号（隔离/待修件自动置灰防误选）。',
+      '看顶部 5 家店铺通道心跳：若自动巡检提示某店有漏抓订单，点「立即全渠道抓单巡检」或单笔「一键补抓入池」（按外部单号自动去重）。',
+      '切到「待选货号配货」：为通卖链接订单从同型号在库可售实物中点选具体单件货号（隔离/待修件自动置灰防误选）。',
       '切到「同客同址可合单」：核对同一买家拍下的主机与支架/配件，点「一键合单」合并成 1 张母单共用顺丰运单。',
       '勾选所有「待组波次拣货」订单，点「生成波次拣货单下发出库台」，系统自动按 A区→B区→E区 最短货架路径排序。'
     ],
@@ -2576,28 +2875,28 @@ export const HELP_DICT = {
     ]
   },
   asn: {
-    title: '到货签收 · SPU匹配防呆 · 扫码上架台',
-    when: '每日快递送到仓库门口签收采购在途件（ASN）、处理卖家漏填单号无主包裹、核对标准 SPU 型号打一物一码标、并将过检商品扫码上架到具体货架格口时使用。',
+    title: '到货签收 · 型号防混 · 扫码上架台',
+    when: '每日快递送到仓库门口签收采购在途包裹、处理卖家漏填单号无主包裹、核对标准型号打一物一码标、并将过检商品扫码上架到具体货架格口时使用。',
     who: '收货签收岗与上架理货岗仓管业务员。',
-    success: '到件 100% 核对采购单与手机尾号签收、无主件入 C-03 专格不乱堆、SPU 精确到容量/刷新率零混绑、上架扫码落入准确库位并自动记入库流水。',
+    success: '到件 100% 核对采购单与手机尾号签收、无主件入 C-03 专格不乱堆、标准型号精确到容量与刷新率零混绑、上架扫码落入准确库位并自动记入库流水。',
     stop: '未完成全量验货的商品禁入 A/B 可售货架；检出异常的商品只准扫入 D 区红牌隔离锁柜！',
-    wiki: '《WMS SPU/SKU 员工匹配防呆教程（演示员工甲版）》+《标准收货上架SOP》',
-    kpi: '到货签收及时率 100% · SPU标准型号错绑率 0% · 过检商品2小时上架率 ≥ 98%',
-    terms: ['SPU与SKU', '四级库位编码', '坏货全检'],
-    video: '采购ASN扫码签收、SPU防混绑与智能推荐库位上架（03:15）',
+    wiki: '《型号与货号防混教程（邹景华版）》+《标准收货上架规定》',
+    kpi: '到货签收及时率 100% · 标准型号错绑率 0% · 过检商品2小时上架率 ≥ 98%',
+    terms: ['标准型号与单件货号', '四级库位编码', '坏货全检'],
+    video: '采购到货扫码签收、型号防混绑与智能推荐库位上架（03:15）',
     steps: [
       '第 1 步（门口签收）：扫快递运单号并核对顺丰收件手机后 4 位（如 8836），确认外箱状态后签收暂存入 C-01/C-02 待检格；查无单号的包裹一键登记入 C-03 无主格。',
       '第 2 步（拆封全检）：未验货包裹点「去验货台全检」完成高拍仪录像与品类逐项实测。',
-      '第 3 步（SPU匹配与赋码打标）：在标准 SPU 字典核对品牌、型号与尾缀规格（重点留意系统标黄的同名近似款防混提示），打印一物一码机身条码标。',
-      '第 4 步（扫码上架入位）：按系统智能推荐的空闲可售库位（如 A-06），扫描机身 SKU 码 + 货架库位码完成绑定入账。'
+      '第 3 步（标准型号核对与打标）：在标准型号清单核对品牌、型号与尾缀规格（重点留意系统标黄的同名近似款防混提示），打印一物一码机身条码标。',
+      '第 4 步（扫码上架入位）：按系统智能推荐的空闲可售库位（如 A-06），扫描机身单件码 + 货架库位码完成绑定入账。'
     ],
     guards: [
-      { pre: '飞利浦 27M2N5500（普通底座）到货赋码', mistake: '看前几位一样，顺手绑成高配升降底座款 27M2N5510P 导致卖贵退货', block: 'SPU 选择器显式弹出近似型号尾缀差异黄框警示，品牌不符直接硬锁', tip: '对照机身背部铭牌完整型号尾缀与支架形态确认', recover: '上架前随时重选正确 SPU', owner: '赋码仓管', evidence: 'SPU绑定日志' },
+      { pre: '飞利浦 27M2N5500（普通底座）到货赋码', mistake: '看前几位一样，顺手绑成高配升降底座款 27M2N5510P 导致卖贵退货', block: '标准型号选择器直接弹出近似型号尾缀差异黄框警示，品牌不符直接硬锁', tip: '对照机身背部铭牌完整型号尾缀与支架形态确认', recover: '上架前随时重选正确标准型号', owner: '赋码仓管', evidence: '型号绑定日志' },
       { pre: 'iPhone 15 Pro 拆封检出碎屏且还有 4 项未测完', mistake: '想先扫进 A-01 可售货架占个位', block: '库区属性防呆硬拦截：未全检或异常件严禁扫入 A/B 可售库区', tip: '先测完剩余安全项，再扫入 D-01 异常隔离锁柜', recover: '选 D 区隔离位即可入柜锁存', owner: '收货仓管', evidence: '库位防呆拦截记录' }
     ]
   },
   locations: {
-    title: 'WMS 库区·货架·库位可视化储位管理',
+    title: '货架库位可视化储位管理',
     when: '查看全仓 A~F 六大库区格口空满热力分布、查找空储位、新建/批量扩建货架库位、打印货架层格条码贴、执行日常扫码移库并库或停用维护货架时使用。',
     who: '全体仓管日常扫码上架与移库；库位扩建与停用维护由当班仓管/主管执行。',
     success: '账面库位与实物格口 100% 一致、不超容塞货、隔离件与可售件物理分区零混放、每次移库实时产生流水。',
@@ -2612,45 +2911,45 @@ export const HELP_DICT = {
       '需要整理货架时，在右侧选定单件与目标新库位（停用库位与超容库位自动拦截），填写原因一键扫码移库并记入总账流水。'
     ],
     guards: [
-      { pre: '库位 A-02 里还放着已锁单显示器 #910000000008-B', mistake: '误点「停用冻结库位」导致拣货员找不到货位', block: '带货禁停防呆锁：格口在库数 > 0 时停用按钮置灰并列明格内货号', tip: '先将该格口内商品全部出库或移库至其他格口后再停用维护', recover: '格口清空后自动允许停用', owner: '理货仓管', evidence: '库位状态变更流水' },
+      { pre: '库位 A-02 里还放着已锁单显示器 #513211540233-B', mistake: '误点「停用冻结库位」导致拣货员找不到货位', block: '带货禁停防呆锁：格口在库数 > 0 时停用按钮置灰并列明格内货号', tip: '先将该格口内商品全部出库或移库至其他格口后再停用维护', recover: '格口清空后自动允许停用', owner: '理货仓管', evidence: '库位状态变更流水' },
       { pre: '把 D-03 异常隔离中的 Mac mini 移库到 A-01 可售架', mistake: '物理挪到可售区导致被误拍发货', block: '库区属性冲突硬拦截：异常隔离/待修商品严禁移入 A/B 可售储位', tip: '异常件只能在 D 区隔离柜内调整，须主管走完留货放行后才可入 A 区', recover: '选择 D 区目标格口', owner: '理货仓管', evidence: '移库防呆校验' }
     ]
   },
   ledger: {
-    title: '库存总账与流水（SPU汇总 · SKU一物一码 · 出入库台账 · 包材预警）',
-    when: '核对全仓标准型号（SPU）可售与锁单可用量、按表格批量检索一物一码（SKU）明细、纠偏错录货号、导出标准出入库移库流水或盘查纸箱面单耗材余量时使用。',
+    title: '库存总账与流水（按型号汇总 · 一物一码明细 · 出入库台账 · 包材预警）',
+    when: '核对全仓各标准型号的可售与锁单可用量、按表格批量检索一物一码单件明细、纠偏错录货号、导出标准出入库移库流水或盘查纸箱面单耗材余量时使用。',
     who: '仓管员、仓管主管、运营与财务对账人员。',
-    success: '「总在库 = 可售可用 + 锁单待发 + 待检暂存 + 异常冻结」四态恒等；每笔入库/锁库/移库/出库均有连续 MOV 流水单号可追溯。',
+    success: '「总在库 = 可售可用 + 锁单待发 + 待检暂存 + 异常冻结」四态恒等；每笔入库、锁库、移库、出库均有连续流转单号可追溯。',
     stop: '原采购进价属于上游财务真源，仓管总账只读展示不可篡改；改货号留痕仅限纠偏贴标笔误，已出库单据禁止改码。',
-    wiki: '《泛亚 WMS 库存总账核算口径与流水留痕规范 v1.4》',
-    kpi: '出入库单据流水完整率 100% · 未绑定SPU野生库存清零 · 包材断供停发次数 = 0',
-    terms: ['SPU与SKU', '四级库位编码'],
-    video: 'SPU四态库存平衡表、SKU改码级联留痕与流水CSV导出（02:10）',
+    wiki: '《泛亚仓库库存总账核算口径与流水留痕规范》',
+    kpi: '出入库单据流水完整率 100% · 未绑定标准型号野生库存清零 · 包材断供停发次数 = 0',
+    terms: ['标准型号与单件货号', '四级库位编码'],
+    video: '标准型号库存平衡表、单件改码留痕与流水导出（02:10）',
     steps: [
-      'Tab 1（SPU汇总账）：按标准型号一眼看清「总在库、可售可用、锁单待发、异常冻结」数量与均价；若有未挂接 SPU 的历史单件可当场补绑。',
-      'Tab 2（SKU一物一码表）：支持按货号、SN、库位、成色高密度检索；支持重打一物一码条码标或执行「修改货号（自动级联更新并记审计日志）」。',
+      'Tab 1（按型号汇总账）：按标准型号一眼看清「总在库、可售可用、锁单待发、异常冻结」数量与均价；若有未绑定标准型号的历史单件可当场补绑。',
+      'Tab 2（单件一台一码表）：支持按货号、SN、库位、成色高密度检索；支持重打一物一码条码标或执行「修改货号（自动级联更新并记审计日志）」。',
       'Tab 3（出入库与移库流水）：按业务类型筛选全仓每一笔实物变动，点右上角可一键导出 UTF-8 CSV 对账表。',
       'Tab 4（包材耗材预警）：监控显示器专用气柱箱、热敏面单纸余量，低于安全线标黄提醒并一键登记补货入库。'
     ],
     guards: [
-      { pre: '发现某台在库显示器货号末尾字母录错想修改货号', mistake: '改成一个库里已经存在的货号导致两台机器撞码，或改完历史验货单断链', block: '改货号唯一性校验防撞码，且自动级联同步关联单据并写入不可删改流水', tip: '输入新唯一货号与纠偏原因提交即可', recover: '原货号永久保留在历史流水中备查', owner: '仓管员/主管', evidence: 'SKU重编码审计记录' }
+      { pre: '发现某台在库显示器货号末尾字母录错想修改货号', mistake: '改成一个库里已经存在的货号导致两台机器撞码，或改完历史验货单断链', block: '改货号唯一性校验防撞码，且自动级联同步关联单据并写入不可删改流水', tip: '输入新唯一货号与纠偏原因提交即可', recover: '原货号永久保留在历史流水中备查', owner: '仓管员/主管', evidence: '单件货号改码留痕记录' }
     ]
   },
   'legacy-wash': {
-    title: '历史库存阻塞清洗 Gallery（售前四关 · 当日清零）',
-    when: '清理仓库历史积压存量货与新入库未齐套单件，一眼看清哪些商品因为「验货没测全、缺完整实测视频、缺本机实拍图、未绑SPU与子母码」导致客服和销售根本卖不了，并在当天逐件补齐转绿时使用。',
+    title: '历史库存阻塞清洗看板（售前四关 · 当日清零）',
+    when: '清理仓库历史积压存量货与新入库未齐套单件，一眼看清哪些商品因为「验货没测全、缺完整实测视频、缺本机实拍图、未绑标准型号与子母码」导致客服和销售根本卖不了，并在当天逐件补齐转绿时使用。',
     who: '全体在岗仓管员（不设每日上限，当日阻塞当日清零）；客服与销售只读查看解锁进度。',
-    success: '每件可售商品同时跑通「① 爱回收式全检完成 + ② 完整实测视频可读 + ③ 本机实拍与瑕疵图就位 + ④ 标准SPU/四级库位/#BAG副码齐套」四道关，卡片转绿推送销售洗价上架。',
+    success: '每件可售商品同时跑通「① 爱回收式全检完成 + ② 完整实测视频可读 + ③ 本机实拍与瑕疵图就位 + ④ 标准型号、四级库位与配件袋副码齐套」四道关，卡片转绿推送销售洗价上架。',
     stop: '严禁拿老系统旧图或网图顶替实拍图；严禁未经开机实测直接把历史库存勾成全检完好！',
     wiki: '《泛亚历史存量库存当日清零与售前四道放行标准 v2.0》',
     kpi: '历史红灯阻塞当日清零率 100% · 客服因缺视频/缺验货卡单次数 = 0',
-    terms: ['坏货全检', '三种图分离', '子母码与LPN容器', 'SPU与SKU'],
+    terms: ['坏货全检', '三种图分离', '子母条码与配件分格箱', '标准型号与单件货号'],
     video: '历史库存红黄绿阻塞清洗与四关转绿实操（02:30）',
     steps: [
       '先点顶部「🔴 红灯阻塞·卖不了」筛选卡住销售上架的商品，每张卡片直接列出 4 道放行关卡缺哪几项。',
       '缺全量验货的点「① 去补爱回收式全检」，按分步分级问卷补齐屏幕/接口/功能实测结论。',
       '缺完整视频或实拍图的点「② 补录完整实测视频」或「③ 现场补拍本机图」，录制并回放 3 秒核验可读。',
-      '缺 SPU 或未贴子母副码的点「④ 绑 SPU 与子母码入位」，4 关全通后卡片自动变绿解锁开卖！'
+      '缺标准型号或未贴子母副码的点「④ 绑标准型号与子母码入位」，4 关全通后卡片自动变绿解锁开卖！'
     ],
     guards: [
       { pre: '历史显示器只有型号没有通电实测视频和接口检验记录', mistake: '直接推给销售上架，买家问客服要亮屏视频拿不出或发走才发现DP口坏', block: '售前四关未全绿前卡片锁死红灯阻塞态，禁止流入销售可上架池', tip: '按卡片底部缺失按钮逐项现场补完即可当场转绿', recover: '四关补齐立即自动放行', owner: '当班仓管', evidence: '四关核验时间戳' }
@@ -2661,7 +2960,7 @@ export const HELP_DICT = {
     when: '每日顺丰/京东/圆通成批送货到仓、瑕疵件挂拒签配合采购向卖家议价、下午 17:00 前清零所有暂存件去留、以及采购议妥留货后 10 分钟内从待退区/快递站点紧急拦截召回时使用。',
     who: '仓管签收验货岗 + 采购员（回馈议价结果） + 驻点快递业务员（微信互通群内直连响应）。',
     success: '送 N 票在 10×N 分钟内全部验完且问题件轨迹显示拒签；采购议妥件 10 分钟内物理召回后才解锁打款（零钱货两空）；每日 17:00 前全量快件去留 100% 清零。',
-    stop: '最高红线：处于站点或待退状态的快件，在仓管未确认物理拿回实物并撤销退件前，绝对禁止采购/财务提前把钱打进卖家个人账户（防卖家收钱后反手在快递小程序点退回）！',
+    stop: '最高红线：处于站点或待退状态的快件，在仓管未确认物理拿回实物并撤销退件前，绝对禁止采购/财务提前把钱打进卖家个人账户（防卖家收钱后反手在快递官方退回入口点退回）！',
     wiki: '《钉钉Wiki · 工作台日志：到货快递三道时效红线与企微微信群直连规范 v1.0》',
     kpi: '批次 10×N 分钟验完挂拒签达成率 100% · 站点召回 ≤10 分钟达成率 100% · 17:00 滞留未决快件 = 0',
     terms: ['批次10×N分钟拒签', '10分钟站点紧急召回', '17:00快件去留清零'],
@@ -2673,7 +2972,7 @@ export const HELP_DICT = {
       '17:00 去留清零：每天下午 17:00 晚班发车前，逐票拍板所有暂存件「改签留仓」或「确认退回」，一键往企微群发送《17:00 最终去留对账单》。'
     ],
     guards: [
-      { pre: '快件已拉回顺丰站点待退，采购刚和闲鱼卖家谈好减 ¥350 留货准备直接打款', mistake: '先给卖家支付宝打款/点确认收货，再去慢慢找快递员拿货，结果卖家收到钱反手在顺丰小程序点催退把货也退走了', block: '系统启动 10 分钟生死召回倒计时并硬锁死「解锁打款放行」，必须企微回执+实物回仓双确认后才解除打款锁', tip: '先点企微一键发紧急召回令，确认货回到仓内再放行结算', recover: '实物回仓扫码即刻解锁结算', owner: '仓管 + 采购', evidence: '企微群回执与回仓扫码记录' },
+      { pre: '快件已拉回顺丰站点待退，采购刚和闲鱼卖家谈好减 ¥350 留货准备直接打款', mistake: '先给卖家支付宝打款/点确认收货，再去慢慢找快递员拿货，结果卖家收到钱反手在顺丰退回入口点催退把货也退走了', block: '系统启动 10 分钟生死召回倒计时并硬锁死「解锁打款放行」，必须企微回执+实物回仓双确认后才解除打款锁', tip: '先点企微一键发紧急召回令，确认货回到仓内再放行结算', recover: '实物回仓扫码即刻解锁结算', owner: '仓管 + 采购', evidence: '企微群回执与回仓扫码记录' },
       { pre: '顺丰一次送来 10 票货，小哥嫌慢想先全部扫本人签收再慢慢验', mistake: '提前显示本人签收后检出碎屏，卖家咬定签收后损坏拒绝议价', block: '按 10 分钟/票锁定 100 分钟批次全检窗口，瑕疵件强制核验官方轨迹显示「拒签」后才算本批达标', tip: '100分钟内测完并通过企微群发精准签收/拒签分流单', recover: '补挂异常拒签回执', owner: '验货仓管 + 驻点快递员', evidence: '物流拒签轨迹状态' }
     ]
   },
@@ -2682,14 +2981,14 @@ export const HELP_DICT = {
     when: '日常巡检全仓内置锂电池商品（手机、笔记本、耳机、相机等）距上次通电天数，执行满 30 天（或 25~29 天临期）集中防爆车补电并强制彻底关机归架时使用。',
     who: '在岗仓管员执行移入防爆补电车、半电充入与彻底关机双扫码归架；仓管主管盯超期清零与鼓包异常转修；销售协同处理原封机快出。',
     success: '全仓已拆封带锂电商品 0 件超过 30 天未通电、充后电量落于 50%~65% 存储黄金区、100% 核验「彻底关机（非息屏/非合盖休眠）」且无发热鼓包。',
-    stop: '三条死命令：① 严禁在货架纸箱区私拉排插就地充电（必须扫入 WIP-CHARGE-01 防爆车）；② 补完电拔线后严禁只按锁屏键或直接合上笔记本盖子待机（3天就跑干）；③ 全新原封未拆封机严禁撕毁原厂封条充电！',
+    stop: '三条死命令：① 严禁在货架纸箱区私拉排插就地充电（必须扫入 4号防爆补电车）；② 补完电拔线后严禁只按锁屏键或直接合上笔记本盖子待机（3天就跑干）；③ 全新原封未拆封机严禁撕毁原厂封条充电！',
     wiki: '《泛亚锂电池商品30天防亏电饿死与彻底关机保管规范 v1.0》',
     kpi: '已拆封锂电 30 天超期未通电数 = 0 · 关机状态核验率 100% · 因亏电饿死/鼓包贬值资损 = ¥0',
-    terms: ['锂电30天通电关机', 'WIP工位暂借', '四级库位编码'],
+    terms: ['锂电30天通电关机', '工位扫码暂借', '四级库位编码'],
     video: '锂电商品防爆车补至55%黄金水位与防假关机核验实操（02:20）',
     steps: [
       '系统入库时自动识别带锂电品类（台式显示器/Mac mini等纯交流电设备自动豁免），实时计算距上次通电天数（≥30天红灯超期、25~29天黄灯临期、<25天绿灯健康）。',
-      '第 1 步：勾选红灯/黄灯带电单件，扫码暂借至「WIP-CHARGE-01 防爆集中通电补电车」，储位矩阵同步显示补电中防找货扯皮。',
+      '第 1 步：勾选红灯/黄灯带电单件，扫码暂借至「4号防爆集中通电补电车」，储位矩阵同步显示补电中防找货扯皮。',
       '第 2 步：通电唤醒检查（若0%死机不唤醒或微鼓包立即转D区待修禁强充），正常充至 50%~65% 最佳半电存储水位（禁充满100%长期存放）。',
       '第 3 & 4 步：拔除充电线，长按电源滑块执行「彻底关机」（笔记本须点菜单关机再合盖）并勾选无余温无鼓包，双扫机身码+原库位码归位，自动重置下一个 30 天倒计时！'
     ],
@@ -2725,9 +3024,61 @@ export const HELP_DICT = {
     steps: [
       '看第一排四张资金大盘卡：总在库成本、健康可售、阻塞卡死（卖不了）、高危跌价/资损风险（滞销≥28天+锂电≥30天+隔离待退）。',
       '看中栏「四大漏钱风控雷达」与「采-仓-销-客跨部门周转归因」，定位真堵点。',
-      '看底部 SQLite/MySQL 不可篡改高危操作与 403 越权拦截审计流水。'
+      '看底部系统高危操作留痕与越权拦截记录。'
     ],
     guards: []
+  },
+  reception: {
+    title: '上门回收与自提（线下接待建单与收付款防舞弊闭环）',
+    when: '客人直接上门要求回收数码硬件，或者上门自提销售商品（含临时到店买货叫销售建单）时使用。',
+    who: '销售负责自提建单与锁定售价，采购负责回收定价与公账打款；仓管负责接机防赃验货、按单备货、核验公司收款及扫码上架/出库。',
+    success: '每台上门回收有实名防赃留证与公账回执再上架；每单上门自提实收金额与销售锁定价 1 分不差才扫码放行，不私下经手钱款。',
+    stop: '严禁未收到采购公账付款回执就赋码入库；严禁自提客人付款金额低于销售单应收金额或转个人微信后放货出库！',
+    terms: ['一物一码', '编号附件袋', '四级库位编码'],
+    video: '上门回收防赃验货与自提收款核销规范（02:15）',
+    steps: [
+      '【上门回收】：① 登记来访并核验身份证后4位 + 机身SN防赃 → ② 高拍仪实测出成色分级报告 → ③ 推采购定价并由公司公账打款 → ④ 打印一物一码 + 配件袋副码扫码上架。',
+      '【自提销售】：① 凭销售所建自提单从库位备货（临时到店买货先点「呼叫销售建自提单」）→ ② 1楼接待台现场验货 → ③ 出示公司收款码并核对实收与销售应收完全一致 → ④ 扫商品码出库交接。'
+    ],
+    guards: [
+      { pre: '自提客人当场还价想少付 ¥50，要求先拿走再补转', mistake: '仓管自己口头答应少收钱直接把机器拿给客人', block: '实收金额不等于销售单锁定金额时，确认收款与扫码放行按钮全部硬锁报错', tip: '如需改价必须联系销售在销售工作台修改单价后再收款', recover: '核对到账后扫码放行', owner: '仓管 + 销售', evidence: '公司收款凭证与销售单号' },
+      { pre: '客人急着拿着机器要走，还没拿到采购的公账转账凭证', mistake: '仓管先打一物一码贴上入库再说', block: '未收到采购公账付款回执前，赋码上架按钮硬锁禁止入库', tip: '确认采购工作台已打款且凭证回传后再贴码入库', recover: '收到付款回执即解锁上架', owner: '仓管 + 采购', evidence: '公账付款凭证号' }
+    ]
+  },
+  manual: {
+    who: '全体仓管人员 · 岗位标准操作百科',
+    title: '操作说明书 · 模块操作指南 / 业务词典 / 制度索引',
+    when: '查找各环节分步操作步骤、大白话业务词典和公司制度说明书目录时使用。',
+    failCost: '凭印象操作或不懂词典规定，容易漏拍照、错绑型号或发错配件。',
+    success: '按「1. 模块操作指南 / 2. 业务词典 / 3. 制度与档案目录」快速找到对应步骤，必要时点「▶ 看视频」看实操短片。',
+    stop: '词典或规定有疑问时找主管周卫东确认，系统不顺手点「提给开发」。',
+    wiki: '《仓库操作说明书》+《大白话业务词典》',
+    kpi: '按规定操作 100% 达标',
+    terms: ['标准型号与单件货号', '步入式一步一卡', '子母条码与配件分格箱', '防呆硬拦截'],
+    video: '仓管全站 17 节点操作说明书与教学短片导览（02:15）',
+    steps: ['先在「1. 模块操作指南」左侧选工作环节，卡片默认折叠、点开即可看按顺序动作与直达对应视频。', '看不懂的专有名词切到「2. 业务词典」，支持关键词搜查。', '需查制度原文或完整档案时切到「3. 制度与档案目录」直达打开。'],
+    guards: [
+      { pre: '刚入职不确定某步怎么做', mistake: '猜着点或只问旁边人', block: '说明书左栏按模块分章，每张卡直挂「▶ 看视频」', tip: '点开对应章节先看 2 分钟短片', recover: '看懂再动手', owner: '操作员本人', evidence: '页面直开即可看' }
+    ]
+  },
+  tutorials: {
+    title: '教程与视频台账（17节点独立成片 · Skill · 人工兜底）',
+    when: '查阅各岗位适用的独立讲解 MP4（从 00:00 起播）、专属钉钉 Wiki 子页、员工操作 PDF 手册、Codex Skill 标准口令及人工兜底指南时使用。',
+    who: '全体仓管员按岗位学做；仓管主管周卫东维护各节点规则、Skill 核准与兜底步骤；总经办及老板抽查覆盖率与缺口。',
+    success: '仓管 17 个业务节点 100% 配齐独立节点 MP4、render 源码、可用 Skill 或人工兜底步骤与可直达的专属钉钉 Wiki 子页。',
+    stop: '日常由员工与 Codex 按已核验 Skill 协作；一旦命中停手条件（如缺硬件信号/现场冲突/超5分钟未拦回），立即转台账内列明的人工兜底流程。',
+    wiki: '《各工作台原生教程与视频台账｜仓管工作台 V2.0-20261124》',
+    kpi: '全节点通用视频覆盖率 100% · 首日上岗通关率 ≥ 98% · 因不看指引错操作率 → 0',
+    terms: ['一物一码', '坏货全检', '10分钟站点紧急召回', '锂电30天通电关机'],
+    video: '泛亚公司共用开场 + 仓管 12 节点通用视频全览（26:40）',
+    steps: [
+      '顶部可展看「公司共用开场 · 实物与虚拟双业务链 & 12 节点地图」，点击任意节点胶囊直达抽屉。',
+      '点任一节点行「步骤与兜底 ›」，按 ① 目的与交接 → ② 视频与 PDF → ③ Codex+Skill 一键复制口令 → ④ 人工兜底与主管核验 查看。',
+      '切至「仓管主管（周卫东）」可在第 4 步签署当前版本的节点规则核验通过记录。'
+    ],
+    guards: [
+      { pre: '某节点在生产环境仍待连接硬件设备或外部平台回调（如高拍仪/顺丰回调）', mistake: '在台账中伪造已上线或填 0 敷衍过关', block: '台账强制列明「生产联调待复测」实情并挂出对应人工兜底入口', tip: '按兜底步骤用桌面端登记并留证，待正式接口上线后由主管复核更新', recover: '真实证据齐全即可照常营业', owner: '仓管主管 + 模块程序员', evidence: 'tutorialVerifications 核验记录' }
+    ]
   }
 }
 

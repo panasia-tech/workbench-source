@@ -2,15 +2,12 @@
   <div class="page">
     <header class="head">
       <div>
-        <div class="eyebrow">👑 老板专属经营与资损风控舱 · 与《老板全量台账 V3》互补联动 · 只看资金、跌价风险、漏钱黑洞与跨部门卡点</div>
         <h1>老板库存资金与风控舱<Q k="boss" /></h1>
-        <p class="sub">
-          3 分钟看透仓库真实现状：<b>一共压了多少钱的货？多少被阻塞卖不了？多少面临 28 天滞销跌价或 30 天锂电亏电饿死？有没有未召回就打款的钱货两空风险？采—仓—销—客到底卡在谁手里？</b>
-        </p>
+        <p class="sub">在库货值、阻塞跌价、四大资损红线与采仓销客卡点一屏掌控</p>
       </div>
       <div class="acts">
         <button class="btn" @click="go('supervisor')"><Icon name="shield" />切看主管审批台 ›</button>
-        <button class="btn" @click="openHelp('boss')"><Icon name="help" />怎么用</button>
+        
       </div>
     </header>
 
@@ -167,12 +164,12 @@
         </thead>
         <tbody>
           <tr v-for="m in (store.data.stockMovements || []).slice(0, 8)" :key="m.movNo">
-            <td class="mono">{{ m.movNo }}</td>
+            <td class="mono">{{ fmtCodeLabel(m.movNo) }}</td>
             <td class="mono">{{ m.time }}</td>
             <td><span class="tag">{{ m.type }}</span></td>
             <td class="mono"><b>#{{ m.skuCode }}</b></td>
             <td>{{ m.model }}</td>
-            <td class="mono">{{ m.fromLoc }} → {{ m.toLoc }}</td>
+            <td class="mono">{{ fmtCodeLabel(m.fromLoc) }} → {{ fmtCodeLabel(m.toLoc) }}</td>
             <td>{{ m.operator }}</td>
           </tr>
         </tbody>
@@ -185,7 +182,7 @@
 import { computed } from 'vue'
 import Icon from '../components/Icon.vue'
 import Q from '../components/Q.vue'
-import { store, go, openHelp, skuPreSalesGates, skuBatteryStatus } from '../store/warehouseStore.js'
+import { store, go, openHelp, skuPreSalesGates, skuBatteryStatus, fmtCodeLabel } from '../store/warehouseStore.js'
 
 const skus = computed(() => store.data.skus || [])
 const totalSkus = computed(() => skus.value.length)
@@ -292,8 +289,4 @@ function pct(part, total) {
   font-size: 12.5px;
 }
 .bl-card p { margin: 0; font-size: 12px; line-height: 1.45; }
-@media (max-width: 1200px) {
-  .money-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .boss-split, .blame-grid { grid-template-columns: 1fr; }
-}
 </style>

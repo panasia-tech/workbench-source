@@ -3,7 +3,7 @@
     <header class="head">
       <div>
         <h1>异常双轨<Q k="anomaly" /></h1>
-        <p class="sub">首次发现实物与卖家描述不符起算唯一 <b>10 分钟首报</b>；退货盯<b>原发件网点签收</b>，退款盯<b>实到账与运费差额清零</b>，两边都清才算完。</p>
+        <p class="sub">10 分钟首报固定时钟 · 网点真签收 + 回款差额清零双闭环</p>
       </div>
       <div class="acts">
         <button class="btn" @click="openHelp('anomaly')"><Icon name="help" />怎么用</button>
@@ -203,7 +203,7 @@ watch(() => store.routeParam, (v) => {
 })
 
 const ano = computed(() => store.data.anomalies.find(a => a.id === selectedId.value) || store.data.anomalies[0])
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 const proofText = ref('')
 
 function fmtSec(sec) {

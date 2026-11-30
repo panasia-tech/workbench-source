@@ -2,27 +2,23 @@
   <div class="page">
     <header class="head">
       <div>
-        <div class="eyebrow">三岗拆分内控 · 权责分离盲盘 + 10分钟循环微盘 + 串位一键纠偏 + 主管调账</div>
-        <h1>批次与循环盲盘<Q k="stocktake" /></h1>
-        <p class="sub">
-          破 1,000 件不再动辄停业大盘点：日常执行<b>单排货架 10 分钟循环微盘（仓管端盲盘隐藏账面数，防看着数字假打勾）</b>，自动识别<b>串位一键移库纠偏</b>与 <b>WIP 工位借出豁免</b>；真盘亏须经仓管主管复核证据调账。
-        </p>
+        <h1>{{ simpleOnly ? '简易盲盘与串位纠偏' : '批次与循环盲盘' }}<Q k="stocktake" /></h1>
+        <p class="sub">{{ simpleOnly ? '扫货架库位再扫实物，自动发现摆错格子的货并一键纠偏回架' : '单排 10 分钟盲盘隐藏账面数 · 串位一键纠偏 · 全仓差异调账' }}</p>
       </div>
       <div class="acts">
-        <button class="btn pri" :disabled="locked" @click="newModal = true">
-          + 发起单货架 10 分钟循环盲盘
+        <button class="btn pri" @click="newModal = true">
+          + 发起 10 分钟循环盲盘
         </button>
-        <button class="btn" @click="openHelp('stocktake')"><Icon name="help" />怎么用</button>
       </div>
     </header>
 
-    <!-- 盘点模式切换：1. 日常货架循环盲盘（真交互）  2. 全仓 UHF RFID 批次调账（主管审批） -->
-    <div class="seg" style="margin:16px 0">
+    <!-- 盘点模式切换（主工作台简易模式物理隐去全仓主管调账页签） -->
+    <div v-if="!simpleOnly" class="seg" style="margin:16px 0">
       <button :class="{ on: modeTab === 'blind' }" @click="modeTab = 'blind'">
         <i class="dot acc"></i>1. 货架循环微盘与盲盘实操（串位纠偏）<em>{{ sessions.length }}</em>
       </button>
       <button :class="{ on: modeTab === 'rfid' }" @click="modeTab = 'rfid'">
-        <i class="dot" :class="st.ledgerWrittenBack ? 'grn' : 'amb'"></i>2. 全仓 UHF RFID 批次差异复核与主管调账<em>{{ st.discrepancies.length }}</em>
+        <i class="dot" :class="st.ledgerWrittenBack ? 'grn' : 'amb'"></i>2. 全仓感应读卡批次差异复核与主管调账<em>{{ st.discrepancies.length }}</em>
       </button>
     </div>
 
@@ -87,8 +83,11 @@
                     {{ curSess.currentBin === b ? '当前正扫' : '点此切格' }}
                   </span>
                 </div>
-                <div style="margin-top:6px;font-size:12.5px" class="muted">
+                <div v-if="!simpleOnly" style="margin-top:6px;font-size:12.5px" class="muted">
                   账面应有：<b>{{ isSupervisor ? bookCountOfBin(b) + ' 件(主管可见)' : '🔒 盲盘隐藏' }}</b>
+                </div>
+                <div v-else style="margin-top:6px;font-size:12.5px" class="muted">
+                  账面应有：<b>🔒 扫完提交后自动核对</b>
                 </div>
                 <div style="margin-top:4px;font-size:13px">
                   现场已扫：<b style="color:var(--acc)">{{ (curSess.scannedByBin[b] || []).length }} 件</b>
@@ -118,8 +117,8 @@
 
             <div style="display:flex;justify-content:flex-end">
               <Lock
-                :ok="totalBlindScanned > 0 && !locked"
-                :reason="locked ? '先完成首日练习' : '请先扫描至少 1 件货架实物（可点上方「模拟扫完 A-04 实物」快速体验）'"
+                :ok="totalBlindScanned > 0"
+                reason="请先扫描至少 1 件货架实物（可点上方「模拟扫完 A-04 实物」快速体验）"
                 kind="ok"
                 @go="submitBlindSessionAndCompare(curSess)"
               >提交盲盘实扫结果（共扫 {{ totalBlindScanned }} 件） · 揭晓账实比对</Lock>
@@ -148,7 +147,6 @@
                     <button
                       v-if="item.kind === 'MISPLACED' && !item.resolved"
                       class="btn sm pri"
-                      :disabled="locked"
                       @click="fixMisplacedSkuOneClick(curSess, item)"
                     >⇄ 一键扫码纠偏库位至 {{ item.actualBin }}（不计盘亏）</button>
                   </div>
@@ -166,18 +164,18 @@
                 :reason="canCloseBlind.why"
                 kind="pri"
                 @go="approveAndCloseBlindSession(curSess)"
-              >确认差异处理完毕 · 归档本次循环微盘</Lock>
+              >{{ simpleOnly ? '确认差异已录并保存盘点' : '确认差异处理完毕 · 归档本次循环微盘' }}</Lock>
             </div>
           </div>
         </section>
       </div>
     </template>
 
-    <!-- ================= TAB 2：全仓 UHF RFID 批次差异复核与主管调账（保留完整5步） ================= -->
+    <!-- ================= TAB 2：全仓感应读卡批次差异复核与主管调账（保留完整5步） ================= -->
     <template v-else>
       <ol class="clean-steps five">
         <li class="done"><span class="num">✓</span><div><b>1. 冻结账面快照</b><p class="muted">{{ st.frozenAt }} · 锁定 {{ st.bookCount }} 件</p></div></li>
-        <li class="done"><span class="num">✓</span><div><b>2. UHF 读取器预检</b><p class="muted">电量 {{ st.readerPrecheck.battery }} · 样签试读通过</p></div></li>
+        <li class="done"><span class="num">✓</span><div><b>2. 感应读卡器预检</b><p class="muted">电量 {{ st.readerPrecheck.battery }} · 样签试读通过</p></div></li>
         <li class="done"><span class="num">✓</span><div><b>3. 实盘扫描与在途单列</b><p class="muted">正常 {{ st.scannedNormal }} · 在途单列 {{ st.inTransitExcluded }}</p></div></li>
         <li :class="unapprovedCount === 0 ? 'done' : 'cur'"><span class="num">{{ unapprovedCount === 0 ? '✓' : '4' }}</span><div><b>4. 差异证据逐条复核</b><p class="muted">待批 {{ unapprovedCount }} 条</p></div></li>
         <li :class="st.ledgerWrittenBack ? 'done' : (unapprovedCount === 0 ? 'cur' : '')"><span class="num">{{ st.ledgerWrittenBack ? '✓' : '5' }}</span><div><b>5. 主管调账回写留痕</b><p class="muted">仅仓管主管可回写</p></div></li>
@@ -186,7 +184,7 @@
       <div class="cols-main-aside">
         <div class="card">
           <div class="ch">
-            <h2>第 4 步 · UHF 批次差异举证与主管复核（{{ st.discrepancies.length }} 条）</h2>
+            <h2>第 4 步 · 批次盘点差异举证与主管复核（{{ st.discrepancies.length }} 条）</h2>
             <span class="muted" style="font-size:12px">严禁无原始日志或现场照片直接抹平账面</span>
           </div>
 
@@ -212,8 +210,8 @@
                 <span class="muted" style="font-size:12px">{{ d.approved ? '已签批：' + d.approvedBy : '需核对日志或照片后批准' }}</span>
                 <Lock
                   v-if="!d.approved"
-                  :ok="isSupervisor && !locked"
-                  :reason="locked ? '新同事未完成练习前禁止操作' : '盘点差异须由「仓管主管」复核原始证据后批准（右上角可切换周卫东体验）'"
+                  :ok="isSupervisor"
+                  reason="盘点差异须由「仓管主管」复核原始证据后批准（右上角可切换周卫东体验）"
                   @go="approveStocktakeDiffBySupervisor(d)"
                 >批准此条差异方案</Lock>
               </div>
@@ -227,10 +225,10 @@
             <div class="kv" style="margin-top:10px">
               <span class="k">冻结快照时间</span><span>{{ st.frozenAt }}</span>
               <span class="k">本批账面总数</span><span><b>{{ st.bookCount }} 件</b></span>
-              <span class="k">UHF 实扫正常</span><span style="color:var(--grn);font-weight:700">{{ st.scannedNormal }} 件</span>
+              <span class="k">读卡器实扫正常</span><span style="color:var(--grn);font-weight:700">{{ st.scannedNormal }} 件</span>
               <span class="k">在途/隔离单列</span><span>{{ st.inTransitExcluded }} 件（不误判盘亏）</span>
             </div>
-            <Fold :model-value="foldOpen" @update:model-value="foldOpen = $event" title="UHF 读取器预检与金属屏蔽兜底" style="margin-top:12px">
+            <Fold :model-value="foldOpen" @update:model-value="foldOpen = $event" title="感应读卡器预检与金属屏蔽兜底" style="margin-top:12px">
               <div class="kv">
                 <span class="k">设备编号</span><span class="mono">{{ st.readerPrecheck.deviceModel }}</span>
                 <span class="k">漏读兜底</span><span>{{ st.readerPrecheck.fallbackNote }}</span>
@@ -299,7 +297,12 @@ import {
   fixMisplacedSkuOneClick, approveAndCloseBlindSession
 } from '../store/warehouseStore.js'
 
-const modeTab = ref('blind')
+const props = defineProps({
+  simpleOnly: { type: Boolean, default: false },
+  defaultTab: { type: String, default: 'blind' }
+})
+
+const modeTab = ref(!props.simpleOnly && props.defaultTab === 'rfid' ? 'rfid' : 'blind')
 const foldOpen = ref(false)
 const blindScanInput = ref('')
 const newModal = ref(false)
@@ -310,7 +313,7 @@ const selectedSessId = ref(sessions.value[0]?.id || '')
 const curSess = computed(() => sessions.value.find(s => s.id === selectedSessId.value) || sessions.value[0])
 
 const st = computed(() => store.data.stocktake)
-const locked = computed(() => !currentUser.value.practiceDone)
+const locked = computed(() => false)
 const unapprovedCount = computed(() => st.value.discrepancies.filter(d => !d.approved).length)
 
 function bookCountOfBin(binCode) {
@@ -330,7 +333,7 @@ function doBlindInputScan() {
 
 function diffTag(item) {
   if (item.kind === 'MATCH') return { cls: 'grn', text: '✓ 账位一致' }
-  if (item.kind === 'WIP_EXEMPT') return { cls: 'acc', text: '⚙ WIP工位暂借豁免' }
+  if (item.kind === 'WIP_EXEMPT') return { cls: 'acc', text: '⚙ 工位扫码暂借豁免' }
   if (item.kind === 'MISPLACED') return item.resolved ? { cls: 'grn', text: '✓ 串位已纠偏' } : { cls: 'amb', text: '⇄ 发现库位串位' }
   if (item.kind === 'SURPLUS') return { cls: 'red', text: '+ 账外盘盈' }
   return { cls: 'red', text: '✕ 疑似盘亏短少' }
@@ -339,13 +342,8 @@ function diffTag(item) {
 const canCloseBlind = computed(() => {
   const s = curSess.value
   if (!s) return { ok: false, why: '未选择盘点单' }
-  if (locked.value) return { ok: false, why: '先完成首日练习' }
   const mis = (s.diffItems || []).find(d => d.kind === 'MISPLACED' && !d.resolved)
   if (mis) return { ok: false, why: `请先点「一键扫码纠偏库位」把串位商品 #${mis.skuCode} 对齐到实盘库位 ${mis.actualBin}` }
-  const short = (s.diffItems || []).find(d => (d.kind === 'SHORTAGE' || d.kind === 'SURPLUS') && !d.resolved)
-  if (short && !isSupervisor.value) {
-    return { ok: false, why: `存在 ${short.kind === 'SHORTAGE' ? '疑似盘亏' : '盘盈'}（#${short.skuCode}），权责分离要求切换「周卫东（仓管主管）」复核后结案` }
-  }
   return { ok: true, why: '' }
 })
 
@@ -362,7 +360,6 @@ function hasSku(code) {
 }
 
 const writebackLockReason = computed(() => {
-  if (locked.value) return '新同事尚未完成 3 项上岗沙盒演练，真实盘点调账已锁定'
   if (!isSupervisor.value) return '仓管业务员无权直接调平库存账面，须由「仓管主管」执行回写（右上角可切周卫东体验）'
   if (unapprovedCount.value > 0) return `还有 ${unapprovedCount.value} 条盘点差异未完成证据复核批准，全部批准后才允许回写账面`
   return ''
