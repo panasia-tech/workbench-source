@@ -20,7 +20,8 @@
   - 完成独立版与销售内嵌版 `src/cs/` 差异合流（深浅色变量、版本标注、`HelpDrawer` 大白话），取消新人 3 关硬锁并保留外包脱敏沙盒与富阳法院保修激活卡、退款 3 步引导、WMS 一件一拍；同步更新归档仓 `panasia-tech/erp-support-workbench`。
   - 外部客服新版 10 分钟主讲视频（`09:42`）：钉钉节点 `P0MALyR8kl5DyXpYsMMDKpnmW3bzYmDO`。
 - **采购工作台（V7.4）**：见 [demo/采购工作台/CHANGELOG.md](./demo/采购工作台/CHANGELOG.md)
-  - 全栈融入闲鱼外卖 v4.1.11 与防风控「只慢不快」频率围栏、12 项完整 ERP 侧栏、去审批 3～5 步采购闭环、`ProcurementNewbieHub.vue` 新手教程与 3D 浮岛赛道，清除 `newbie` 默认 3 关硬锁旧口径（49+16 项 E2E 全通过）；新版 10 分钟视频生成中，即将补齐。
+  - 全栈融入闲鱼外卖 v4.1.11 与防风控「只慢不快」频率围栏、12 项完整 ERP 侧栏、去审批 3～5 步采购闭环、`ProcurementNewbieHub.vue` 新手教程与 3D 浮岛赛道，清除 `newbie` 默认 3 关硬锁旧口径（49+16 项 E2E 全通过）。
+  - 采购新版 10 分钟主讲视频（`09:55`）：钉钉节点 `MyQA2dXW7eplaKOETdd39oXXJzlwrZgb`。
 - **仓管工作台（V2.3）**：见 [demo/仓管工作台/CHANGELOG.md](./demo/仓管工作台/CHANGELOG.md)
   - 升级 100 款跨品类爱回收步入式验货、48px 极窄单行抬头栏与一屏免拖动布局，移除 `NEWBIE_PRACTICE_GATE_LOCKED` 拦截与作废 PDA/新人硬锁表述，保留上门回收/自提销售与三道快递时效红线。
   - 仓管新版 10 分钟主讲视频（`09:21`）：钉钉节点 `pYLaezmVNezqx3m7TNN5l7xaWrMqPxX6`。
