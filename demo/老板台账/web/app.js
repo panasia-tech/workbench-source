@@ -331,6 +331,17 @@
         "后台卡盟：亿乐/彩虹协议等中小卡盟仅作辅助补货源，单仓预存硬锁 ≤ ¥500、随用随充防跑路。"
       ],
       guard: "禁止无意义在商业发卡网/卡盟多开刷号；小卡盟预存超 ¥500 提交即被后台规则拦截。"
+    },
+    saas_center_rules: {
+      cat: "外购软件与实验统筹",
+      title: "外购 SaaS 复合计费 · 搬货 image2image 洗图 · API vs RPA 对照",
+      def: "统一纳管妙手ERP/甩手搬货、image2image重绘、闲管家API、阿奇索复合消费、AdsPower与真机RPA群控、直播自动录屏等 16 款外部软件与算力池。",
+      logic: [
+        "复合计费算清账：阿奇索等 SaaS 不仅有基础订购费，还有鱼店长组件与奇豆/单量/AI洗图按量扣费；",
+        "闲鱼不提前一棒子打死 API：当前 5 个号跑闲管家（¥200/号/年，百号年费 2 万）与 5 个实物 RPA 同台跑 14 天对照观测是否暗降权；",
+        "两条硬铁律：搬货必须经过 image2image AI 重绘洗图才许上架；社媒（小红书/抖音/快手）绝对禁止接非官方 API。"
+      ],
+      guard: "在 SaaS 中心登记社媒群控工具若误选接入 API，系统直接硬拦截；全司搬货未洗图严禁上架。"
     }
   };
 
@@ -401,6 +412,7 @@
     { key: "store_directory", title: "店铺大全" },
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
+    { key: "saas_center", title: "SaaS中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "overview", title: "全景导图" },
     { key: "alipay", title: "资金账户" },
@@ -432,6 +444,7 @@
     { key: "store_directory", title: "店铺大全" },
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
+    { key: "saas_center", title: "SaaS中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "ads_device_health", title: "主机监控" },
     { key: "alipay", title: "资金账户" },
@@ -457,6 +470,7 @@
     { key: "emp_tasks", title: "今日开店" },
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
+    { key: "saas_center", title: "SaaS中心" },
     { key: "emp_adspower", title: "专窗领码" },
     { key: "emp_anomalies", title: "问题报备" },
     { key: "tutorial_ledger", title: "操作视频" },
@@ -471,6 +485,7 @@
       store_directory: '<path d="M2.5 5.8L3.6 2.8h8.8l1.1 3v1.1a1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-3.2 0 1.6 1.6 0 01-1.4.8V5.8z"/><path d="M3.5 8.5v4.7h9V8.5"/>',
       opening_center: '<path d="M8 1.8l5.2 2.8v6.8L8 14.2 2.8 11.4V4.6L8 1.8z"/><path d="M8 5.2v5.6M5.2 8h5.6"/>',
       virtual_center: '<rect x="2" y="3.2" width="12" height="9.6" rx="1.6"/><path d="M2 6.8h12"/><path d="M5.2 10h2.8"/>',
+      saas_center: '<rect x="2.2" y="2.2" width="5" height="5" rx="1"/><rect x="8.8" y="2.2" width="5" height="5" rx="1"/><rect x="2.2" y="8.8" width="5" height="5" rx="1"/><path d="M9 11.3h4.6M11.3 9v4.6"/>',
       onboarding_hub: '<path d="M8.5 1.8L3 9.2h4.2L6.5 14.2 13 6.8H8.6l-.1-5z"/>',
       devices: '<rect x="2.5" y="3" width="11" height="8" rx="1.5"/><path d="M6 13.5h4"/>',
       vault: '<rect x="3" y="7" width="10" height="6.8" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 015.6 0v2"/>',
@@ -1231,6 +1246,7 @@
       overview: { val: proxyWarn + simWarn, warn: proxyWarn + simWarn > 0, action: true },
       opening_center: { val: ((state.boot.opening_center || {}).summary || {}).platform_count || 10, warn: false, action: false },
       virtual_center: { val: ((state.boot.virtual_center || {}).summary || {}).platform_count || 12, warn: false, action: false },
+      saas_center: { val: ((state.boot.saas_center || {}).summary || {}).tool_count || 16, warn: false, action: false },
       onboarding_hub: { val: activeCasesCnt, warn: false, action: activeCasesCnt > 0 },
       network_ads: { val: proxyWarn, warn: proxyWarn > 0, action: proxyWarn > 0 },
       ads_device_health: { val: healthAlertCnt, warn: healthAlertCnt > 0, action: healthAlertCnt > 0 },
@@ -3813,6 +3829,7 @@
     else if (state.view === "store_directory") container.innerHTML = renderStoreDirectoryView(c);
     else if (state.view === "opening_center" && window.LedgerOpeningCenter) container.innerHTML = window.LedgerOpeningCenter.renderOpeningCenterView(c);
     else if (state.view === "virtual_center" && window.LedgerVirtualCenter) container.innerHTML = window.LedgerVirtualCenter.renderVirtualCenterView(c);
+    else if (state.view === "saas_center" && window.LedgerSaasCenter) container.innerHTML = window.LedgerSaasCenter.renderSaasCenterView(c);
     else if (state.view === "network_ads") container.innerHTML = renderNetworkAdsView(c);
     else if (state.view === "devices") container.innerHTML = renderDevicesView(c);
     else if (state.view === "sims") container.innerHTML = renderSimsView(c);
@@ -6677,6 +6694,9 @@
   }
   if (window.LedgerVirtualCenter) {
     window.LedgerVirtualCenter.bindVirtualCenterEvents();
+  }
+  if (window.LedgerSaasCenter) {
+    window.LedgerSaasCenter.bindSaasCenterEvents();
   }
   reloadData();
 })();

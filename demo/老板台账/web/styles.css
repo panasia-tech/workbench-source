@@ -8419,3 +8419,246 @@ html[data-theme="dark"] .vc-boss-note.is-red {
   color: var(--ink-primary);
   margin-bottom: 10px;
 }
+
+/* ==================== SaaS中心 (外购软件/复合计费/API vs RPA对照实验 desktop only) ==================== */
+.sc-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.sc-kpi-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sc-kpi-card.is-warn {
+  border-color: var(--amber-border);
+  background: var(--amber-bg);
+}
+.sc-kpi-card span {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.sc-kpi-card strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+.sc-kpi-card.is-warn strong {
+  color: var(--amber-ink);
+}
+.sc-kpi-card em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+.sc-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-top: 3px solid var(--sc-accent, var(--blue));
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.sc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+.sc-card.is-ab {
+  border-color: var(--amber-border);
+  border-top-color: var(--amber);
+}
+.sc-card-top {
+  padding: 12px 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sc-card-top-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sc-card-body {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.sc-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sc-eff-cost {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--blue-dark);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sc-rule-pill {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--blue-bg);
+  border: 1px solid var(--blue-border);
+  color: var(--ink-primary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.sc-rule-pill.is-red {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+}
+.sc-100-warn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  font-size: 12px;
+}
+.sc-exp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sc-exp-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sc-exp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sc-exp-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sc-exp-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--ink-primary);
+}
+.sc-exp-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.sc-savings-box {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+.sc-savings-box span {
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+.sc-savings-box strong {
+  font-size: 14px;
+  color: var(--green);
+}
+.sc-ab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.sc-ab-col {
+  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+}
+.sc-ab-col.is-a {
+  border-color: var(--amber-border);
+}
+.sc-ab-col.is-b {
+  border-color: var(--green-border);
+}
+.sc-ab-hdr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+}
+.sc-ab-hdr strong {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+.sc-ab-hdr span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.sc-ab-metrics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.sc-ab-metrics li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sc-ab-metrics li span {
+  color: var(--ink-muted);
+}
+.sc-ab-metrics li strong {
+  color: var(--ink-primary);
+  text-align: right;
+}
+.sc-exp-obs {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+.sc-edit-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+}
+.sc-edit-box h4 {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}

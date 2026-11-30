@@ -89,6 +89,11 @@ from virtual_product_center_seed import (
     ensure_virtual_center_seeded,
     validate_virtual_route_payload,
 )
+from external_saas_center_seed import (
+    build_saas_center_payload,
+    ensure_saas_center_seeded,
+    validate_new_saas_tool,
+)
 from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
 from anomaly_engine import build_classified_anomalies_payload, upsert_anomaly_ticket
 from tutorial_ledger_seed import (
@@ -1799,6 +1804,7 @@ def build_bootstrap_payload(
         "store_directory": build_store_directory_summary(entities, visible_plats, lp_map),
         "opening_center": build_opening_center_payload(conn, viewer_role=viewer_role),
         "virtual_center": build_virtual_center_payload(conn, viewer_role=viewer_role),
+        "saas_center": build_saas_center_payload(conn, viewer_role=viewer_role),
         "dispatch_capacity_policies": list_dispatch_capacity_policies(conn) if viewer_role == "boss" else [],
         "vault": get_vault_public_summary(conn, vault_token, viewer_role=viewer_role, viewer_staff=viewer_staff),
     }
@@ -2640,6 +2646,114 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 )
                 conn.commit()
                 self._send_json({"ok": True, "platform_key": pkey, "ops_note": ops_note.strip(), "added_video": new_vid_item})
+                return
+
+            if path == "/api/saas-center/tools":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可登记外购 SaaS 软件"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    c_tool = validate_new_saas_tool(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                conn.execute(
+                    """INSERT INTO external_saas_tools (
+                        tool_key, tool_name, category_key, category_name, vendor_url, theme_color,
+                        access_mode, access_mode_label, billing_model, base_fee_desc,
+                        base_monthly_yuan, per_seat_yearly_yuan, active_seats,
+                        usage_fee_desc, monthly_usage_yuan, projected_100_yearly_yuan,
+                        renewal_date, use_case_summary, intervention_rule, api_risk_note,
+                        pros_json, cons_json, status, assigned_staff, ops_note, sort_order
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,90)""",
+                    (
+                        c_tool["tool_key"], c_tool["tool_name"], c_tool["category_key"],
+                        c_tool["category_name"], c_tool["vendor_url"], c_tool["theme_color"],
+                        c_tool["access_mode"], c_tool["access_mode_label"], c_tool["billing_model"],
+                        c_tool["base_fee_desc"], c_tool["base_monthly_yuan"],
+                        c_tool["per_seat_yearly_yuan"], c_tool["active_seats"],
+                        c_tool["usage_fee_desc"], c_tool["monthly_usage_yuan"],
+                        c_tool["projected_100_yearly_yuan"], c_tool["renewal_date"],
+                        c_tool["use_case_summary"], c_tool["intervention_rule"],
+                        c_tool["api_risk_note"], "[]", "[]",
+                        c_tool["status"], c_tool["assigned_staff"], c_tool["ops_note"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "tool_key": c_tool["tool_key"], "projected_100_yearly_yuan": c_tool["projected_100_yearly_yuan"]})
+                return
+
+            if path == "/api/saas-center/tools/update":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可修改 SaaS 计费与状态"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_saas_center_seeded(conn)
+                tkey = (body.get("tool_key") or "").strip()
+                row = conn.execute("SELECT * FROM external_saas_tools WHERE tool_key = ?", (tkey,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("SaaS 工具标识不存在")
+                try:
+                    seats = max(1, int(body.get("active_seats", row["active_seats"])))
+                    base_m = max(0, int(body.get("base_monthly_yuan", row["base_monthly_yuan"])))
+                    seat_y = max(0, int(body.get("per_seat_yearly_yuan", row["per_seat_yearly_yuan"])))
+                    usage_m = max(0, int(body.get("monthly_usage_yuan", row["monthly_usage_yuan"])))
+                except (TypeError, ValueError) as exc:
+                    raise BusinessRuleError("计费数字必须是合法整数") from exc
+                new_status = (body.get("status") or row["status"]).strip()
+                if new_status not in ("active", "ab_testing", "backup", "planned"):
+                    new_status = row["status"]
+                renewal_date = (body.get("renewal_date") or row["renewal_date"]).strip()
+                ops_note = (body.get("ops_note") if "ops_note" in body else row["ops_note"]) or ""
+                proj_100 = (base_m + usage_m) * 12 + seat_y * 100
+                conn.execute(
+                    """UPDATE external_saas_tools
+                       SET active_seats = ?, base_monthly_yuan = ?, per_seat_yearly_yuan = ?,
+                           monthly_usage_yuan = ?, projected_100_yearly_yuan = ?,
+                           renewal_date = ?, status = ?, ops_note = ?,
+                           updated_at = datetime('now','localtime')
+                       WHERE tool_key = ?""",
+                    (seats, base_m, seat_y, usage_m, proj_100, renewal_date, new_status, ops_note.strip(), tkey),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "tool_key": tkey, "projected_100_yearly_yuan": proj_100})
+                return
+
+            if path == "/api/saas-center/experiments/update":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可更新对照组观测结论"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_saas_center_seeded(conn)
+                eid = (body.get("experiment_id") or "").strip()
+                row = conn.execute("SELECT * FROM saas_ab_experiments WHERE id = ?", (eid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("对照实验不存在")
+                verdict = (body.get("verdict") or row["verdict"]).strip()
+                if verdict not in ("running", "api_win", "rpa_win", "hybrid_keep", "rule_locked"):
+                    verdict = row["verdict"]
+                v_label = (body.get("verdict_label") or row["verdict_label"]).strip()
+                obs = (body.get("latest_observation") if "latest_observation" in body else row["latest_observation"]) or ""
+                ga_metrics = body.get("group_a_metrics") if isinstance(body.get("group_a_metrics"), dict) else json.loads(row["group_a_metrics_json"] or "{}")
+                gb_metrics = body.get("group_b_metrics") if isinstance(body.get("group_b_metrics"), dict) else json.loads(row["group_b_metrics_json"] or "{}")
+                conn.execute(
+                    """UPDATE saas_ab_experiments
+                       SET verdict = ?, verdict_label = ?, latest_observation = ?,
+                           group_a_metrics_json = ?, group_b_metrics_json = ?,
+                           updated_at = datetime('now','localtime')
+                       WHERE id = ?""",
+                    (
+                        verdict, v_label, obs.strip(),
+                        json.dumps(ga_metrics, ensure_ascii=False),
+                        json.dumps(gb_metrics, ensure_ascii=False),
+                        eid,
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": eid, "verdict": verdict})
                 return
 
             if path == "/api/actions/sim-fee":

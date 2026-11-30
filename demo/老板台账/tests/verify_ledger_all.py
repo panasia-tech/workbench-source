@@ -1465,7 +1465,60 @@ def main() -> None:
         assert note_ok["added_video"]["review_status"] == "unreviewed"
         print("[PASS] Case 25: 虚拟产品中心(国内12大平台/0曝光引流口径/7实景快照/5统筹项/卡盟<=500熔断/切备/批注与视频) 全绿通过")
 
-        print("\nALL 25 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ── Case 26: SaaS中心（16外购软件 · 复合计费 · 搬货image2image干涉 · 社媒禁API · 闲鱼API vs RPA对照实验）──
+        code, sc_boot = req_json(base, "/api/bootstrap?role=boss")
+        sc = sc_boot["data"].get("saas_center") or {}
+        sc_tools = {t["tool_key"]: t for t in (sc.get("tools") or [])}
+        sc_exps = {e["id"]: e for e in (sc.get("experiments") or [])}
+        assert len(sc_tools) == 16, f"Expected 16 SaaS tools, got {len(sc_tools)}"
+        assert len(sc_exps) == 3, f"Expected 3 A/B experiments, got {len(sc_exps)}"
+        assert len(sc.get("copy_intervention_steps") or []) == 4
+        assert len(sc.get("governance_rules") or []) == 4
+        assert sc_tools["agiso_saas"]["base_monthly_yuan"] > 0 and sc_tools["agiso_saas"]["monthly_usage_yuan"] > 0, "Agiso must track base+usage fees"
+        assert "image2image" in sc_tools["miaoshou_copy"]["intervention_rule"]
+        assert sc_tools["xianguanjia_api"]["per_seat_yearly_yuan"] == 200 and sc_tools["xianguanjia_api"]["active_seats"] == 5
+        assert sc_tools["xianguanjia_api"]["projected_100_yearly_yuan"] >= 20000
+        assert sc_exps["exp-xianyu-api-vs-rpa"]["projected_100_savings_yuan"] == 20000
+
+        # 26a. 社媒群控严禁接 API 硬阻断
+        code, soc_blk = req_json(base, "/api/saas-center/tools", "POST", {
+            "tool_key": "bad_xhs_api", "tool_name": "违规小红书API协议工具",
+            "category_key": "social_rpa", "access_mode": "api",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and soc_blk.get("rule_blocked"), f"Social RPA + API must be blocked: {soc_blk}"
+
+        # 26b. 员工 403 权限隔离
+        code, sc_emp_blk = req_json(base, "/api/saas-center/tools/update", "POST", {
+            "tool_key": "xianguanjia_api", "active_seats": 10,
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not edit SaaS fees: {code} {sc_emp_blk}"
+
+        # 26c. 合规登记新外购搬货助手 + 更新闲管家席位与按量成本 + 更新 A/B 实验观测
+        code, add_saas = req_json(base, "/api/saas-center/tools", "POST", {
+            "tool_key": "duoduo_copy_helper", "tool_name": "多多上货 · 链接搬运工具",
+            "category_key": "copy_listing", "access_mode": "desktop_client",
+            "base_monthly_yuan": 68, "monthly_usage_yuan": 20, "active_seats": 2,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_saas.get("ok") and add_saas["projected_100_yearly_yuan"] == (68 + 20) * 12
+
+        code, upd_saas = req_json(base, "/api/saas-center/tools/update", "POST", {
+            "tool_key": "xianguanjia_api", "active_seats": 6, "per_seat_yearly_yuan": 200,
+            "monthly_usage_yuan": 35, "ops_note": "对照扩展至6号观察",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and upd_saas["projected_100_yearly_yuan"] == 20420
+
+        code, upd_exp = req_json(base, "/api/saas-center/experiments/update", "POST", {
+            "experiment_id": "exp-xianyu-api-vs-rpa", "verdict": "hybrid_keep",
+            "verdict_label": "🧭 阶段决策：虚拟走API · 实物走RPA",
+            "latest_observation": "第14天复盘：实物组RPA日均曝光高18%且省2万；高并发虚拟券保留闲管家与阿奇索协同。",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and upd_exp["verdict"] == "hybrid_keep"
+
+        code, gm_sc = req_json(base, "/api/bootstrap?role=gm_office")
+        assert code == 200 and gm_sc["data"].get("saas_center") == {}, "gm_office must receive empty saas_center"
+        print("[PASS] Case 26: SaaS中心(16外购软件/复合计费/搬货image2image/社媒禁API阻断/闲鱼API vs RPA 5+5对照/权限隔离) 全绿通过")
+
+        print("\nALL 26 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)
