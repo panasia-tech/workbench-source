@@ -1209,7 +1209,69 @@ def main() -> None:
         assert code == 400 and wyq4_blk.get("rule_blocked"), f"4th personal Alipay for >=60 client must fail: {wyq4_blk}"
         print("[PASS] Case 22: 实物采购/销售拆分 · 个体户资金管家 vs 有限公司API转账 · 个人采购支付宝年龄配额(<60限2 / >=60限3) 验证通过")
 
-        print("\nALL 22 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ==================== Case 23: 「一主4副」主副号配对绑定 & 只充主号话费池校验 ====================
+        code, res23 = req_json(base, "/api/bootstrap?role=boss")
+        assert code == 200 and res23.get("ok")
+        d23 = res23["data"]
+        sim_by_id = {x["id"]: x for x in d23["sim_cards"]}
+        assert sim_by_id["sim-01"]["sub_count"] == 3 and sim_by_id["sim-01"]["group_monthly_rent_fen"] == 8900
+        assert sim_by_id["sim-05"]["sub_count"] == 3 and sim_by_id["sim-05"]["group_monthly_rent_fen"] == 6900
+        assert sim_by_id["sim-05"]["is_low_balance"] is True
+        assert sim_by_id["sim-06"]["needs_direct_recharge"] is False
+        assert sim_by_id["sim-06"]["recharge_target_sim_id"] == "sim-05"
+        assert sim_by_id["sim-06"]["master_is_low_balance"] is True
+
+        # 23a. 副卡不选主卡 / 跨运营商 / 跨实名人均必须拦截
+        code, sub_no_m = req_json(base, "/api/records/sim_cards", "POST", {
+            "legal_person_id": "lp-wyq", "phone_number": "15968180499", "carrier": "中国联通",
+            "card_category": "company_sub", "real_name_holder": "王雅琴", "master_sim_id": "",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and sub_no_m.get("rule_blocked"), f"Sub card without master must fail: {sub_no_m}"
+
+        code, sub_wrong_car = req_json(base, "/api/records/sim_cards", "POST", {
+            "legal_person_id": "lp-wyq", "phone_number": "13868180498", "carrier": "中国移动",
+            "card_category": "company_sub", "real_name_holder": "王雅琴", "master_sim_id": "sim-17",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and sub_wrong_car.get("rule_blocked"), f"Sub card with mismatched carrier must fail: {sub_wrong_car}"
+
+        # 23b. 新建 1 张无存量占坑的主卡 + 连挂 4 张副卡均应放行，第 5 张副卡触发一主4副上限阻断
+        code, ok_m = req_json(base, "/api/records/sim_cards", "POST", {
+            "legal_person_id": "lp-wyq", "phone_number": "13900008800", "carrier": "中国移动",
+            "card_category": "company_master", "real_name_holder": "测试满配客户", "monthly_rent_fen": 5900, "balance_fen": 20000,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and ok_m.get("ok"), f"Create master card should succeed: {ok_m}"
+        new_master_id = ok_m["id"]
+        for idx_s in (1, 2, 3, 4):
+            code, ok_sub = req_json(base, "/api/records/sim_cards", "POST", {
+                "legal_person_id": "lp-wyq", "phone_number": f"1390000880{idx_s}", "carrier": "中国移动",
+                "card_category": "company_sub", "real_name_holder": "测试满配客户", "master_sim_id": new_master_id, "monthly_rent_fen": 1000,
+            }, extra_headers=boss_hdr)
+            assert code == 200 and ok_sub.get("ok"), f"Sub card #{idx_s} under master should succeed: {ok_sub}"
+        code, sub_5th = req_json(base, "/api/records/sim_cards", "POST", {
+            "legal_person_id": "lp-wyq", "phone_number": "13900008805", "carrier": "中国移动",
+            "card_category": "company_sub", "real_name_holder": "测试满配客户", "master_sim_id": new_master_id,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and sub_5th.get("rule_blocked") and "一主4副上限阻断" in sub_5th["error"], f"5th sub card under one master must fail: {sub_5th}"
+
+        # 23c. 禁止直接给副卡 sim-06 单独充值；充主号 sim-05 (或带 redirect_to_master=True) 后主号及全部副卡联动消除低余额
+        code, sub_chg_blk = req_json(base, "/api/actions/sim-fee", "POST", {
+            "sim_card_id": "sim-06", "change_type": "recharge", "amount_yuan": 100, "notes": "误点副卡充值测试",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and sub_chg_blk.get("rule_blocked"), f"Direct recharge on sub card must fail: {sub_chg_blk}"
+
+        code, master_chg_ok = req_json(base, "/api/actions/sim-fee", "POST", {
+            "sim_card_id": "sim-06", "change_type": "recharge", "amount_yuan": 100, "redirect_to_master": True, "notes": "由副卡跳主号充值",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and master_chg_ok.get("charged_sim_id") == "sim-05" and master_chg_ok.get("balance_fen") == 12150, f"Master recharge failed: {master_chg_ok}"
+
+        code, after_res = req_json(base, "/api/bootstrap?role=boss")
+        assert code == 200 and after_res.get("ok")
+        d23_after = {x["id"]: x for x in after_res["data"]["sim_cards"]}
+        assert d23_after["sim-05"]["is_low_balance"] is False and d23_after["sim-05"]["sim_status"] == "active"
+        assert d23_after["sim-06"]["effective_balance_fen"] == 12150 and d23_after["sim-06"]["master_is_low_balance"] is False
+        print("[PASS] Case 23: 「一主4副」主副号配对约束 + 禁直充副卡 + 只充主号话费池全组联动验证通过")
+
+        print("\nALL 23 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)

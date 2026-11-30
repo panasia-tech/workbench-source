@@ -135,14 +135,14 @@
       guard: "新增或修改 AdsPower 窗口时硬校验家宽 1:1 独占；平台账号绑定窗口时自动同步继承该窗口唯一家宽 IP。"
     },
     sim_1m4s: {
-      cat: "号卡配额衍生逻辑",
-      title: "运营商「一主 4 副」扣除个人存量卡限制",
-      def: "工信部与三大运营商规定：同一身份证在单一运营商名下最多实名 5 张卡（通常为 1 张主卡 + 4 张副卡）。",
+      cat: "号卡配额与只充主号",
+      title: "运营商「一主 4 副」配额 · 主副号只需充主号",
+      def: "工信部与三大运营商规定：同一身份证在单一运营商名下最多实名 5 张卡（1 张主卡 + 最多 4 张副卡）；整套主副号共用主号话费池，只需给主号充话费，副卡不用单独充值。",
       logic: [
-        "为什么实际办不出 5 张：委托客户法人名下平时自己已在用 1~2 张个人移动/联通卡（存量占坑）；",
-        "例如客户林建国原有 1 张移动卡，则其名下配合受托店铺运营最多可新办 4 张移动卡（1主3副）；超出配额需签妥第三方通信授权合约卡。"
+        "为什么实际办不出 5 张：委托客户法人名下平时自己已在用 1~2 张个人卡，只能新开「5 - 原有个人卡」张受托主副卡（例如 1 主 3 副）；超出配额需改用第三方授权合约卡；",
+        "一主 4 副怎么交话费：副卡月租（通常 ¥10/月）自动从主号账户扣除，副卡无独立余额、不需要分别充值；只要主号不断费，整组主副卡同时正常收发验证码。"
       ],
-      guard: "系统按 (客户实名人, 运营商) 自动计算「5 - 客户原自用卡 = 受托可办上限」，超额录入直接拦截。"
+      guard: "系统强制校验每张主卡最多带 4 张同运营商同实名人的副卡；副卡入口禁止直接记充值流水，一键引导跳至主号充值。"
     },
     external_sim: {
       cat: "换绑防失联逻辑",
@@ -156,13 +156,13 @@
     },
     sim_fee_oa: {
       cat: "话费与OA预留",
-      title: "话费余额台账（主副共享池 vs 独立计费）与 OA 预留",
-      def: "全量纳管每张手机卡的月租、出账日、计费模式及实时话费余额，防止欠费停机收不到验证码。",
+      title: "只充主号话费池 vs 独立卡计费 & OA 预留",
+      def: "全量纳管每张手机卡的月租、出账日及话费余额；「一主 4 副」的副卡随主号自动扣费，平时只盯主号和独立外部卡充值即可。",
       logic: [
-        "客户实名「一主4副」中，副卡不设独立余额，共享扣减主卡话费池；第三方授权合约卡与主卡则独立核算余额；",
-        "当有效余额低于「1.2 倍月租」或低于 ¥25 时自动飘红预警；目前已预留审批单号字段，后续无缝直连钉钉/OA自动充值流程。"
+        "一主 4 副中，主号按「主号月租 + 名下全部副卡月租之和」计算低余额预警线，副卡共享主号池、不再单独飘红重复告警；",
+        "第三方授权合约卡各自独立核算余额；目前已预留审批单号字段，后续无缝直连钉钉/OA 自动充值流程。"
       ],
-      guard: "支持在手机卡抽屉内随时登记充值与月租核减流水。"
+      guard: "主号与独立卡支持随时登记充值；副卡若误点充值会拦截并直接跳去对应主号充值。"
     },
     device_isolation: {
       cat: "真机硬件隔离",
@@ -3350,23 +3350,44 @@
     `;
   }
 
-  // ==================== 11. 视图：号卡话费（多维透视 + 分页） ====================
+  // ==================== 11. 视图：号卡话费（一主4副 · 只充主号透视 + 分页） ====================
   function renderSimRowsTable(rows) {
     return `
       <div class="panel-card"><div class="table-wrap">
         <table class="ledger-table">
-          <thead><tr><th>手机号</th><th>运营商 / 类型 ${qTip("sim_1m4s")}</th><th>实名与保管人</th><th>插槽</th><th>余额 ${qTip("sim_fee_oa")}</th><th>合约到期 ${qTip("external_sim")}</th><th>操作</th></tr></thead>
+          <thead><tr><th>手机号</th><th>运营商 / 主副关系 ${qTip("sim_1m4s")}</th><th>实名与保管人</th><th>插槽</th><th>话费池与月租 ${qTip("sim_fee_oa")}</th><th>合约到期 ${qTip("external_sim")}</th><th>操作</th></tr></thead>
           <tbody>
-            ${rows.map((s) => `
+            ${rows.map((s) => {
+              const isMaster = s.card_category === "company_master";
+              const isSub = !s.needs_direct_recharge;
+              const bal = s.billing_mode === "shared_master" ? s.effective_balance_fen : s.balance_fen;
+              const relBadge = isMaster
+                ? `<span class="badge badge-blue">主卡 · 带${s.sub_count || 0}/4副</span>`
+                : isSub
+                  ? `<span class="badge badge-gray">副卡 · 免充</span> <span class="cell-sub mono">→ 随主号 ${maskStr(s.recharge_target_phone, "phone")}</span>`
+                  : simCategoryBadge(s.card_category);
+              const feeCell = isMaster
+                ? `<strong style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">主号池 ${fenToYuan(bal)}</strong><span class="cell-sub">含副卡合计 ${fenToYuan(s.group_monthly_rent_fen || s.monthly_rent_fen)}/月</span>`
+                : isSub
+                  ? `<span class="cell-sub" style="color:${s.master_is_low_balance ? "var(--amber-ink)" : "var(--green)"}">走主号池 ${fenToYuan(bal)}</span><span class="cell-sub">月租 ${fenToYuan(s.monthly_rent_fen)} 随主号扣</span>`
+                  : `<strong style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">${fenToYuan(bal)}</strong><span class="cell-sub">${fenToYuan(s.monthly_rent_fen)}/月</span>`;
+              const primaryBtn = isSub
+                ? `<button type="button" class="btn btn-outline btn-xs" data-detail-sim="${esc(s.recharge_target_sim_id)}">去充主号</button>`
+                : `<button type="button" class="btn ${s.is_low_balance ? "btn-red" : "btn-outline"} btn-xs" data-detail-sim="${esc(s.id)}">${isMaster ? "充主号" : "详情"}</button>`;
+              return `
               <tr class="${s.is_low_balance ? "row-danger" : s.is_contract_expiring ? "row-warn" : ""}">
                 <td class="mono"><strong>${maskStr(s.phone_number, "phone")}</strong></td>
-                <td>${esc(s.carrier)} · ${simCategoryBadge(s.card_category)}</td>
+                <td>${esc(s.carrier)} · ${relBadge}</td>
                 <td><strong>${esc(s.real_name_holder)}</strong><span class="cell-sub">保管：${esc(s.custodian_staff || "-")}</span></td>
                 <td class="mono">${esc(s.device_slot_label)}</td>
-                <td class="mono"><strong style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">${fenToYuan(s.billing_mode === "shared_master" ? s.effective_balance_fen : s.balance_fen)}</strong><span class="cell-sub">${fenToYuan(s.monthly_rent_fen)}/月</span></td>
-                <td>${s.is_external ? `<span class="badge ${s.is_contract_expiring ? "badge-amber" : "badge-gray"}">剩 ${s.contract_days_left} 天</span>` : `<span class="cell-sub">长期自有</span>`}</td>
-                <td>${renderRowActions(`<button type="button" class="btn btn-outline btn-xs" data-detail-sim="${esc(s.id)}">详情</button>`, [`<button type="button" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">✏️ 编辑号卡</button>`])}</td>
-              </tr>`).join("")}
+                <td class="mono">${feeCell}</td>
+                <td>${s.is_external ? `<span class="badge ${s.is_contract_expiring ? "badge-amber" : "badge-gray"}">剩 ${s.contract_days_left} 天</span>` : `<span class="cell-sub">${isSub ? "随主号扣费" : "长期自有"}</span>`}</td>
+                <td>${renderRowActions(primaryBtn, [
+                  isSub ? `<button type="button" data-detail-sim="${esc(s.id)}">🔍 查看副卡详情</button>` : "",
+                  `<button type="button" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">✏️ 编辑号卡</button>`,
+                ])}</td>
+              </tr>`;
+            }).join("")}
           </tbody>
         </table>
       </div></div>
@@ -3459,11 +3480,15 @@
         return dimMatchSearch(s, dim.q, [...m.staffs, ...m.storeNames]);
       });
       const shownSims = simBase.filter((s) => {
+        if (dim.status === "master_only") return s.needs_direct_recharge;
         if (dim.status === "low") return s.is_low_balance;
         if (dim.status === "expiring") return s.is_contract_expiring;
         if (dim.status === "ok") return !s.is_low_balance && !s.is_contract_expiring;
         return true;
       }).sort((a, b) => Number(b.is_low_balance || b.is_contract_expiring) - Number(a.is_low_balance || a.is_contract_expiring));
+
+      const masterSimById = Object.fromEntries(c.sims.filter((x) => x.card_category === "company_master").map((x) => [x.id, x]));
+      const rechargeCardCount = simBase.filter((s) => s.needs_direct_recharge).length;
 
       bodyHtml = `
         ${renderLedgerDimBar("sims:cards", {
@@ -3471,6 +3496,7 @@
           supportsGallery: true,
           groups: [
             { key: "flat", label: "平铺分页" },
+            { key: "by_master", label: "按主副号组" },
             { key: "by_staff", label: "按保管/人员" },
             { key: "by_store", label: "按店铺视角" },
             { key: "by_carrier", label: "按运营商" },
@@ -3482,6 +3508,7 @@
           ],
           chips: [
             { value: "ALL", label: "全部号卡", count: simBase.length },
+            { value: "master_only", label: "只需充值主号/独立号", count: rechargeCardCount },
             { value: "low", label: "低余额", count: simBase.filter((s) => s.is_low_balance).length, dot: "red" },
             { value: "expiring", label: "合约临期", count: simBase.filter((s) => s.is_contract_expiring).length, dot: "amb" },
             { value: "ok", label: "正常在用", count: simBase.filter((s) => !s.is_low_balance && !s.is_contract_expiring).length, dot: "grn" },
@@ -3491,6 +3518,19 @@
           dim,
           isAlertFn: (s) => s.is_low_balance || s.is_contract_expiring,
           groupDefs: {
+            by_master: {
+              label: "主副号话费组",
+              getKeys: (s) => {
+                if (s.card_category === "company_master") {
+                  return [`📌 主号 ${maskStr(s.phone_number, "phone")}（${s.carrier} · 1主${s.sub_count || 0}副 · 只充此主号）`];
+                }
+                if (s.card_category === "company_sub" && s.master_sim_id && masterSimById[s.master_sim_id]) {
+                  const m = masterSimById[s.master_sim_id];
+                  return [`📌 主号 ${maskStr(m.phone_number, "phone")}（${m.carrier} · 1主${m.sub_count || 0}副 · 只充此主号）`];
+                }
+                return ["💳 独立/第三方授权合约卡（各自单独充值）"];
+              },
+            },
             by_staff: { label: "保管人与使用员工", getKeys: (s) => idx.simMeta(s).staffs },
             by_store: { label: "店铺视角", getKeys: (s) => idx.simMeta(s).storeNames },
             by_carrier: { label: "运营商", getKeys: (s) => [s.carrier || "其他"] },
@@ -3501,11 +3541,12 @@
       `;
     }
 
+    const totalNeedRecharge = c.sims.filter((s) => s.needs_direct_recharge).length;
     return `
       <header class="vi-head">
         <div class="vi-title-row">
           <h2>号卡话费 ${qTip("sim_1m4s")}</h2>
-          <p class="vi-sub">${c.sims.length} 张手机卡 · ${alertSims.length} 张需充值或续期 · 支持按人员 / 店铺 / 运营商分组</p>
+          <p class="vi-sub">${c.sims.length} 张手机卡 · 仅需盯 ${totalNeedRecharge} 张主号/独立号充值（副卡随主号自动扣费，不用单充）· ${alertSims.length} 张告警</p>
         </div>
         <div class="vi-actions">
           <button class="btn btn-primary btn-sm" data-open-create="${tab === "quotas" ? "carrier_quotas" : "sim_cards"}">${tab === "quotas" ? "+ 登记配额" : "+ 新增号卡"}</button>
@@ -4727,18 +4768,78 @@
   function openSimDetailDrawer(simId) {
     const s = state.boot.sim_cards.find((x) => x.id === simId);
     if (!s) return;
-    const fees = state.boot.sim_fee_records.filter((f) => f.sim_card_id === s.id);
+    const isMaster = s.card_category === "company_master";
+    const isSub = !s.needs_direct_recharge;
+    const feeTargetId = isSub ? s.recharge_target_sim_id : s.id;
+    const fees = state.boot.sim_fee_records.filter((f) => f.sim_card_id === feeTargetId);
     const otherSims = state.boot.sim_cards.filter((x) => x.id !== s.id && x.sim_status !== "retired");
+    const subList = s.sub_sims || [];
+
+    const masterSubPanel = isMaster ? `
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>📱 一主4副 · 名下副卡清单 (${subList.length}/4)</h3>
+          <span class="badge badge-blue">只需充本主号，副卡自动扣费</span>
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead><tr><th>副卡手机号</th><th>保管人</th><th>插槽</th><th>分摊月租</th><th>操作</th></tr></thead>
+            <tbody>
+              ${subList.length === 0 ? `<tr><td colspan="5">暂未绑定副卡（最多可带 4 张副卡）</td></tr>` : subList.map((sub) => `
+                <tr>
+                  <td class="mono"><strong>${maskStr(sub.phone_number, "phone")}</strong></td>
+                  <td>${esc(sub.custodian_staff || "-")}</td>
+                  <td class="mono">${esc(sub.device_slot_label || "-")}</td>
+                  <td class="mono">${fenToYuan(sub.monthly_rent_fen)}/月 (主号扣)</td>
+                  <td><button type="button" class="btn btn-outline btn-xs" data-jump-sim="${esc(sub.id)}">查看副卡</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-body" style="border-top:1px solid var(--border-light);font-size:12px;color:var(--ink-secondary);">
+          整组合计月租：主号 ${fenToYuan(s.monthly_rent_fen)} + ${subList.length} 张副卡 = <strong class="mono">${fenToYuan(s.group_monthly_rent_fen || s.monthly_rent_fen)}/月</strong>，平时只需给本主号充值。
+        </div>
+      </div>` : "";
+
+    const rechargeSection = !isSub ? `
+      <div class="panel-card">
+        <div class="panel-head"><h3>💰 ${isMaster ? `给主号充值（充 1 次，主号 + ${subList.length} 张副卡共享话费池）` : "快捷话费充值 / 月租扣减"}</h3></div>
+        <div class="panel-body">
+          <div class="op-btns" style="flex-wrap:wrap;gap:8px;">
+            <select id="sim-fee-type" class="select-control">
+              <option value="recharge">+ 话费充值</option>
+              <option value="monthly_rent">- 扣减月租</option>
+            </select>
+            <input id="sim-fee-amt" type="number" step="0.01" value="100" class="input-control mono" style="width:105px;" />
+            <input id="sim-fee-note" type="text" class="input-control" style="flex:1;" placeholder="备注（预留后续接钉钉OA）" />
+            <button class="btn btn-primary" id="btn-submit-sim-fee">${isMaster ? "确认充主号" : "确认记账"}</button>
+          </div>
+        </div>
+      </div>` : `
+      <div class="panel-card" style="border-color:var(--blue);background:rgba(59,130,246,0.06);">
+        <div class="panel-head">
+          <h3>💡 副卡无需单独充值 · 走主号话费池</h3>
+          <span class="badge ${s.master_is_low_balance ? "badge-amber" : "badge-green"}">主号池 ${fenToYuan(s.effective_balance_fen)}</span>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 10px;line-height:1.6;">
+            本号码属于「一主 4 副」副卡，每月 <strong>${fenToYuan(s.monthly_rent_fen)}</strong> 月租自动从主号
+            <strong class="mono">${maskStr(s.recharge_target_phone, "phone")}</strong> 扣除，不用给副卡单独充值。
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-jump-master-sim">👉 去给主号 ${maskStr(s.recharge_target_phone, "phone")} 充值</button>
+        </div>
+      </div>`;
 
     const html = `
       <div class="kv-grid">
         <div class="kv-item"><label>手机号码 / 运营商</label><div class="mono">${maskStr(s.phone_number, "phone")} (${esc(s.carrier)})</div></div>
-        <div class="kv-item"><label>性质与主副关系</label><div>${simCategoryBadge(s.card_category)} ${s.master_phone_number ? `→ 主卡 ${esc(s.master_phone_number)}` : ""}</div></div>
+        <div class="kv-item"><label>性质与主副关系</label><div>${simCategoryBadge(s.card_category)} ${isMaster ? `（带 ${subList.length}/4 张副卡）` : s.master_phone_number ? `→ 走主号 ${maskStr(s.master_phone_number, "phone")}` : ""}</div></div>
         <div class="kv-item"><label>实名人 / 外部渠道</label><div>${esc(s.real_name_holder)} ${s.external_vendor ? `(${esc(s.external_vendor)})` : ""}</div></div>
         <div class="kv-item"><label>所插实体设备</label><div class="mono">${esc(s.device_slot_label)} · ${esc(s.custodian_staff)}</div></div>
-        <div class="kv-item"><label>套餐月租 & 出账日</label><div class="mono">${fenToYuan(s.monthly_rent_fen)}/月 · 每月${s.billing_day}日</div></div>
-        <div class="kv-item"><label>有效话费余额</label><div class="mono" style="color:${s.is_low_balance ? "var(--red)" : "var(--green)"}">${s.billing_mode === "shared_master" ? `共享主卡池 ${fenToYuan(s.effective_balance_fen)}` : fenToYuan(s.balance_fen)}</div></div>
-        <div class="kv-item"><label>外部合约起止期</label><div class="mono">${s.is_external ? `${esc(s.contract_start_date)} ~ ${esc(s.contract_end_date)} (剩 ${s.contract_days_left} 天)` : "长期自有实名卡"}</div></div>
+        <div class="kv-item"><label>套餐月租 & 出账日</label><div class="mono">${isMaster && subList.length ? `${fenToYuan(s.monthly_rent_fen)}（含副卡合计 ${fenToYuan(s.group_monthly_rent_fen)}）/月` : `${fenToYuan(s.monthly_rent_fen)}/月`} · 每月${s.billing_day}日</div></div>
+        <div class="kv-item"><label>有效话费余额</label><div class="mono" style="color:${(s.is_low_balance || s.master_is_low_balance) ? "var(--red)" : "var(--green)"}">${isSub ? `共享主号池 ${fenToYuan(s.effective_balance_fen)}` : fenToYuan(s.balance_fen)}</div></div>
+        <div class="kv-item"><label>外部合约起止期</label><div class="mono">${s.is_external ? `${esc(s.contract_start_date)} ~ ${esc(s.contract_end_date)} (剩 ${s.contract_days_left} 天)` : isSub ? "长期自有 · 随主号扣费" : "长期自有实名卡"}</div></div>
         <div class="kv-item"><label>ICCID</label><div class="mono">${esc(s.iccid || "-")}</div></div>
       </div>
 
@@ -4751,21 +4852,8 @@
         login_account: s.phone_number
       })}
 
-      ${s.billing_mode === "independent" ? `
-      <div class="panel-card">
-        <div class="panel-head"><h3>💰 快捷话费充值 / 月租扣减</h3></div>
-        <div class="panel-body">
-          <div class="op-btns" style="flex-wrap:wrap;gap:8px;">
-            <select id="sim-fee-type" class="select-control">
-              <option value="recharge">+ 话费充值</option>
-              <option value="monthly_rent">- 扣减月租</option>
-            </select>
-            <input id="sim-fee-amt" type="number" step="0.01" value="100" class="input-control mono" style="width:105px;" />
-            <input id="sim-fee-note" type="text" class="input-control" style="flex:1;" placeholder="备注（预留后续接钉钉OA）" />
-            <button class="btn btn-primary" id="btn-submit-sim-fee">确认记账</button>
-          </div>
-        </div>
-      </div>` : ""}
+      ${masterSubPanel}
+      ${rechargeSection}
 
       <div class="panel-card">
         <div class="panel-head"><h3>🔗 该号码关联的全部对象 (${s.bound_count})</h3></div>
@@ -4798,7 +4886,7 @@
       </div>
 
       <details class="panel-card">
-        <summary style="padding:11px 16px;cursor:pointer;font-weight:700;">📜 展开查看该卡历史话费流水 (${fees.length})</summary>
+        <summary style="padding:11px 16px;cursor:pointer;font-weight:700;">📜 展开查看${isSub ? `所属主号（${maskStr(s.recharge_target_phone, "phone")}）话费池` : "该卡历史话费"}流水 (${fees.length})</summary>
         <div class="table-wrap">
           <table class="ledger-table">
             <thead><tr><th>日期</th><th>类型</th><th>金额</th><th>结余</th><th>备注</th></tr></thead>
@@ -4820,6 +4908,14 @@
 
     openDrawer("手机卡与话费穿透", `手机号 ${s.phone_number}（绑 ${s.bound_count} 个对象）`, html, "", () => openSimDetailDrawer(simId));
 
+    const btnJumpMaster = document.getElementById("btn-jump-master-sim");
+    if (btnJumpMaster && s.recharge_target_sim_id) {
+      btnJumpMaster.onclick = () => openSimDetailDrawer(s.recharge_target_sim_id);
+    }
+    document.querySelectorAll("[data-jump-sim]").forEach((btn) => {
+      btn.onclick = () => openSimDetailDrawer(btn.getAttribute("data-jump-sim"));
+    });
+
     const btnFee = document.getElementById("btn-submit-sim-fee");
     if (btnFee) {
       btnFee.onclick = async () => {
@@ -4830,7 +4926,7 @@
             amount_yuan: Number(document.getElementById("sim-fee-amt").value || 0),
             notes: document.getElementById("sim-fee-note").value,
           });
-          toast("话费台账已更新", "success");
+          toast("主号话费池台账已更新", "success");
           await reloadData();
           openSimDetailDrawer(s.id);
         } catch (e) {
@@ -5255,12 +5351,12 @@
         { k: "legal_person_id", label: "所属委托客户", opts: lpOpts },
         { k: "phone_number", label: "11位手机号", req: true },
         { k: "carrier", label: "运营商", opts: [{ v: "中国移动", l: "中国移动" }, { v: "中国联通", l: "中国联通" }, { v: "中国电信", l: "中国电信" }] },
-        { k: "card_category", label: "号卡性质", opts: [{ v: "external_contract", l: "第三方授权合约卡" }, { v: "company_master", l: "客户实名新开主卡" }, { v: "company_sub", l: "客户实名新开副卡" }] },
-        { k: "master_sim_id", label: "所属主卡(副卡选)", opts: simOpts },
+        { k: "card_category", label: "号卡性质（一主4副）", opts: [{ v: "company_master", l: "客户实名新开主卡（统付话费）" }, { v: "company_sub", l: "客户实名新开副卡（随主号扣费）" }, { v: "external_contract", l: "第三方授权合约卡（独立计费）" }] },
+        { k: "master_sim_id", label: "所属主卡（新开副卡必选）", opts: [{ v: "", l: "-- 仅副卡必选所属主卡 --" }, ...b.sim_cards.filter((x) => x.card_category === "company_master" && x.sim_status !== "retired").map((x) => ({ v: x.id, l: `${x.phone_number} (${x.carrier}·${x.real_name_holder}·已带${x.sub_count || 0}/4副)` }))] },
         { k: "real_name_holder", label: "实名人姓名", def: "林建国", req: true },
-        { k: "billing_mode", label: "计费方式", opts: [{ v: "independent", l: "独立余额扣费" }, { v: "shared_master", l: "共享主卡话费池" }] },
-        { k: "monthly_rent_fen", label: "月租(分)", type: "number", def: 1900 },
-        { k: "balance_fen", label: "当前余额(分)", type: "number", def: 5000 },
+        { k: "billing_mode", label: "计费方式", opts: [{ v: "independent", l: "独立主号/外部余额（需要充值）" }, { v: "shared_master", l: "随主号扣费（副卡免单独充值）" }] },
+        { k: "monthly_rent_fen", label: "月租(分)", type: "number", def: 1000 },
+        { k: "balance_fen", label: "当前余额(分 · 副卡填0)", type: "number", def: 5000 },
         { k: "contract_end_date", label: "外部卡合约到期日", type: "date" },
       ],
       carrier_quotas: [
@@ -5322,6 +5418,27 @@
       <button class="btn btn-primary" id="btn-save-form">${isEdit ? "保存修改" : "确认录入"}</button>
     `;
     openDrawer(isEdit ? "编辑台账" : "新增录入", `${isEdit ? "编辑" : "新增"} · ${TABLE_TITLES[table] || table}`, bodyHtml, footerHtml);
+
+    if (table === "sim_cards") {
+      const catSel = document.querySelector('#record-form select[name="card_category"]');
+      const modeSel = document.querySelector('#record-form select[name="billing_mode"]');
+      const masterSel = document.querySelector('#record-form select[name="master_sim_id"]');
+      const balInput = document.querySelector('#record-form input[name="balance_fen"]');
+      const syncSimMode = () => {
+        if (!catSel || !modeSel) return;
+        if (catSel.value === "company_sub") {
+          modeSel.value = "shared_master";
+          if (!isEdit && balInput) balInput.value = "0";
+        } else {
+          modeSel.value = "independent";
+          if (masterSel) masterSel.value = "";
+        }
+      };
+      if (catSel) {
+        catSel.addEventListener("change", syncSimMode);
+        if (!isEdit) syncSimMode();
+      }
+    }
 
     document.getElementById("btn-cancel-form").onclick = closeDrawer;
     document.getElementById("btn-save-form").onclick = async () => {

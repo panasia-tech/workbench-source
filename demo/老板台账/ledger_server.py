@@ -908,8 +908,50 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
         cat = data.get("card_category")
         holder = (data.get("real_name_holder") or "").strip()
         carrier = data.get("carrier")
-        if cat in ("company_master", "company_sub"):
+        if cat == "company_master":
             data["is_external"] = 0
+            data["master_sim_id"] = None
+            data["billing_mode"] = "independent"
+        elif cat == "company_sub":
+            data["is_external"] = 0
+            master_id = (data.get("master_sim_id") or "").strip()
+            if not master_id:
+                raise BusinessRuleError("主副号绑定阻断：新增「客户实名副卡」必须先选择所属主卡 (master_sim_id)！")
+            if record_id and master_id == record_id:
+                raise BusinessRuleError("主副号绑定阻断：副卡不能把自己选为主卡！")
+            m_row = cur.execute(
+                "SELECT id, phone_number, carrier, card_category, real_name_holder, sim_status FROM sim_cards WHERE id = ?",
+                (master_id,),
+            ).fetchone()
+            if not m_row or m_row["card_category"] != "company_master" or m_row["sim_status"] == "retired":
+                raise BusinessRuleError("主副号绑定阻断：所选主卡不存在、已退网或不是「主卡」类型！")
+            if m_row["carrier"] != carrier or (m_row["real_name_holder"] or "").strip() != holder:
+                raise BusinessRuleError(
+                    f"主副号归属阻断：副卡必须与主卡 {m_row['phone_number']} 保持同运营商（{m_row['carrier']}）且同实名人（{m_row['real_name_holder']}）！"
+                )
+            sub_cnt = cur.execute(
+                """SELECT COUNT(*) FROM sim_cards
+                   WHERE master_sim_id = ?
+                     AND card_category = 'company_sub'
+                     AND sim_status <> 'retired'
+                     AND id <> ?""",
+                (master_id, record_id or ""),
+            ).fetchone()[0]
+            if sub_cnt >= 4:
+                raise BusinessRuleError(
+                    f"一主4副上限阻断：主号 {m_row['phone_number']} 名下已绑定 {sub_cnt}/4 张副卡，单主号最多带 4 张副卡！"
+                )
+            data["master_sim_id"] = master_id
+            data["billing_mode"] = "shared_master"
+            if not record_id and data.get("balance_fen") is None:
+                data["balance_fen"] = 0
+        elif cat == "external_contract":
+            data["is_external"] = 1
+            data["master_sim_id"] = None
+            data["billing_mode"] = "independent"
+            if not data.get("contract_end_date"):
+                raise BusinessRuleError("授权卡必填项阻断：录入【第三方授权合约卡】必须填写合约到期时间 (contract_end_date)，以便提前换绑预警！")
+        if cat in ("company_master", "company_sub"):
             q_row = cur.execute(
                 "SELECT statutory_limit, existing_personal_cards FROM carrier_quotas WHERE holder_name = ? AND carrier = ?",
                 (holder, carrier),
@@ -928,10 +970,6 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
                         f"运营商一主4副限额阻断：委托客户 {holder} 在【{carrier}】原有个人卡 {q_row['existing_personal_cards']} 张，"
                         f"受托专用最多可新办 {max_open} 张（当前已开 {opened} 张）。超额请改用【第三方授权合约卡 (external_contract)】录入！"
                     )
-        elif cat == "external_contract":
-            data["is_external"] = 1
-            if not data.get("contract_end_date"):
-                raise BusinessRuleError("授权卡必填项阻断：录入【第三方授权合约卡】必须填写合约到期时间 (contract_end_date)，以便提前换绑预警！")
 
     elif table == "adspower_profiles":
         host_id = data.get("host_device_id")
@@ -1064,7 +1102,16 @@ def build_bootstrap_payload(
             device_slot_by_sim[d["sim_slot_2_id"]] = f"{d['device_code']} · 卡槽2"
             device_id_by_sim[d["sim_slot_2_id"]] = d["id"]
 
-    # Enrich SIMs
+    # Enrich SIMs (主副号配对 & 只充主号话费池口径)
+    subs_by_master: dict[str, list[dict]] = {}
+    for x in sims:
+        if x["card_category"] == "company_sub" and x["master_sim_id"] and x["sim_status"] != "retired":
+            subs_by_master.setdefault(x["master_sim_id"], []).append(x)
+
+    def _group_rent(row_dict: dict) -> int:
+        base_r = int(row_dict["monthly_rent_fen"] or 0)
+        return base_r + sum(int(sub["monthly_rent_fen"] or 0) for sub in subs_by_master.get(row_dict["id"], []))
+
     for s in sims:
         s["legal_person_name"] = lp_map.get(s["legal_person_id"], {}).get("name", "-")
         s["master_phone_number"] = sim_map.get(s["master_sim_id"], {}).get("phone_number", "") if s["master_sim_id"] else ""
@@ -1073,12 +1120,38 @@ def build_bootstrap_payload(
         s["bound_objects"] = bindings_by_sim.get(s["id"], [])
         s["bound_count"] = len(s["bound_objects"])
         s["contract_days_left"] = days_until(s["contract_end_date"], today) if s["is_external"] and s["contract_end_date"] else None
-        # Effective balance alerting
-        eff_bal = sim_map[s["master_sim_id"]]["balance_fen"] if (s["billing_mode"] == "shared_master" and s["master_sim_id"] in sim_map) else s["balance_fen"]
+        sub_list = subs_by_master.get(s["id"], [])
+        s["sub_count"] = len(sub_list)
+        s["sub_sims"] = [
+            {
+                "id": x["id"],
+                "phone_number": x["phone_number"],
+                "custodian_staff": x["custodian_staff"],
+                "device_slot_label": device_slot_by_sim.get(x["id"], "未插卡/卡册保管"),
+                "monthly_rent_fen": x["monthly_rent_fen"],
+                "sim_status": x["sim_status"],
+            }
+            for x in sub_list
+        ]
+        s["group_monthly_rent_fen"] = _group_rent(s)
+        is_shared_sub = (s["card_category"] == "company_sub" or s["billing_mode"] == "shared_master") and bool(s["master_sim_id"]) and (s["master_sim_id"] in sim_map)
+        s["needs_direct_recharge"] = not is_shared_sub
+        s["recharge_target_sim_id"] = s["master_sim_id"] if is_shared_sub else s["id"]
+        s["recharge_target_phone"] = sim_map[s["master_sim_id"]]["phone_number"] if is_shared_sub else s["phone_number"]
+        # Effective balance & alerting: 副卡随主号扣费免单独充值；主号按「主号+名下副卡合计月租」核检预警！
+        eff_bal = sim_map[s["master_sim_id"]]["balance_fen"] if is_shared_sub else s["balance_fen"]
         s["effective_balance_fen"] = eff_bal
-        s["is_low_balance"] = (s["billing_mode"] == "independent") and (
-            s["balance_fen"] < max(s["low_balance_threshold_fen"], s["monthly_rent_fen"])
-        ) and s["sim_status"] != "retired"
+        if is_shared_sub:
+            m_row = sim_map[s["master_sim_id"]]
+            m_thresh = max(int(m_row["low_balance_threshold_fen"] or 0), _group_rent(m_row))
+            s["is_low_balance"] = False
+            s["master_is_low_balance"] = bool(m_row["balance_fen"] < m_thresh and m_row["sim_status"] != "retired")
+        else:
+            s["is_low_balance"] = bool(
+                s["balance_fen"] < max(int(s["low_balance_threshold_fen"] or 0), s["group_monthly_rent_fen"])
+                and s["sim_status"] != "retired"
+            )
+            s["master_is_low_balance"] = False
         s["is_contract_expiring"] = bool(s["is_external"] and s["contract_days_left"] is not None and s["contract_days_left"] <= s["rebind_lead_days"] and s["sim_status"] != "retired")
 
     # Enrich Carrier Quotas
@@ -2298,40 +2371,78 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 amount_fen = int(round(float(body.get("amount_yuan", 0)) * 100))
                 if change_type != "recharge" and amount_fen > 0:
                     amount_fen = -amount_fen
-                row = conn.execute("SELECT balance_fen, low_balance_threshold_fen, monthly_rent_fen, sim_status FROM sim_cards WHERE id = ?", (sim_id,)).fetchone()
+                row = conn.execute(
+                    """SELECT id, phone_number, card_category, master_sim_id, billing_mode,
+                              balance_fen, low_balance_threshold_fen, monthly_rent_fen, sim_status
+                         FROM sim_cards WHERE id = ?""",
+                    (sim_id,),
+                ).fetchone()
                 if not row:
                     raise BusinessRuleError("手机卡不存在！")
-                new_bal = int(row["balance_fen"]) + amount_fen
+                target_sim_id = sim_id
+                target_row = row
+                redirected = False
+                extra_note = (body.get("notes") or "").strip()
+                if row["card_category"] == "company_sub" or row["billing_mode"] == "shared_master":
+                    master_id = row["master_sim_id"]
+                    m_row = conn.execute(
+                        """SELECT id, phone_number, card_category, master_sim_id, billing_mode,
+                                  balance_fen, low_balance_threshold_fen, monthly_rent_fen, sim_status
+                             FROM sim_cards WHERE id = ?""",
+                        (master_id,),
+                    ).fetchone() if master_id else None
+                    master_phone = m_row["phone_number"] if m_row else "对应主卡"
+                    if body.get("redirect_to_master") and m_row:
+                        target_sim_id = m_row["id"]
+                        target_row = m_row
+                        redirected = True
+                        tag = f"[由副卡 {row['phone_number']} 跳转充主号]"
+                        extra_note = f"{extra_note} {tag}".strip()
+                    else:
+                        raise BusinessRuleError(
+                            f"主副号话费规则阻断：副卡 {row['phone_number']} 属于「一主4副」共享话费池，平时无需给副卡单独充值！"
+                            f"请直接给主号 {master_phone} 充值即可。"
+                        )
+
+                sub_rent_row = conn.execute(
+                    """SELECT COALESCE(SUM(monthly_rent_fen), 0) AS sub_rent
+                         FROM sim_cards
+                        WHERE master_sim_id = ? AND card_category = 'company_sub' AND sim_status <> 'retired'""",
+                    (target_sim_id,),
+                ).fetchone()
+                group_rent = int(target_row["monthly_rent_fen"] or 0) + int(sub_rent_row["sub_rent"] or 0)
+                thresh = max(int(target_row["low_balance_threshold_fen"] or 0), group_rent)
+                new_bal = int(target_row["balance_fen"]) + amount_fen
                 today_s = dt.date.today().isoformat()
-                new_status = row["sim_status"]
-                if new_status in ("low_balance", "arrears_suspended") and new_bal >= max(row["low_balance_threshold_fen"], row["monthly_rent_fen"]):
+                new_status = target_row["sim_status"]
+                if new_status in ("low_balance", "arrears_suspended") and new_bal >= thresh:
                     new_status = "active"
-                elif new_bal < max(row["low_balance_threshold_fen"], row["monthly_rent_fen"]) and new_status == "active":
+                elif new_bal < thresh and new_status == "active":
                     new_status = "low_balance"
 
                 if change_type == "recharge" and amount_fen > 0:
                     conn.execute(
                         "UPDATE sim_cards SET balance_fen = ?, last_recharge_date = ?, last_recharge_fen = ?, sim_status = ?, updated_at = datetime('now','localtime') WHERE id = ?",
-                        (new_bal, today_s, amount_fen, new_status, sim_id),
+                        (new_bal, today_s, amount_fen, new_status, target_sim_id),
                     )
                 else:
                     conn.execute(
                         "UPDATE sim_cards SET balance_fen = ?, sim_status = ?, updated_at = datetime('now','localtime') WHERE id = ?",
-                        (new_bal, new_status, sim_id),
+                        (new_bal, new_status, target_sim_id),
                     )
                 conn.execute(
                     """INSERT INTO sim_fee_records
                        (id, sim_card_id, occurred_date, change_type, amount_fen, balance_after_fen, operator_name, payment_source, oa_approval_ref, notes)
                        VALUES (?,?,?,?,?,?,?,?,?,?)""",
                     (
-                        f"sfr-{uuid.uuid4().hex[:8]}", sim_id, body.get("occurred_date") or today_s,
+                        f"sfr-{uuid.uuid4().hex[:8]}", target_sim_id, body.get("occurred_date") or today_s,
                         change_type, amount_fen, new_bal, body.get("operator_name") or "老板/管理员台账登记",
                         "人工台账登记（待接OA/钉钉）", body.get("oa_approval_ref") or "待接入OA/钉钉审批",
-                        body.get("notes") or "",
+                        extra_note,
                     ),
                 )
                 conn.commit()
-                self._send_json({"ok": True, "balance_fen": new_bal})
+                self._send_json({"ok": True, "balance_fen": new_bal, "charged_sim_id": target_sim_id, "redirected_to_master": redirected})
                 return
 
             if path == "/api/actions/proxy-renew":

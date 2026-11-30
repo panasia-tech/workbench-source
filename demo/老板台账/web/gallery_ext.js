@@ -733,26 +733,58 @@
       </div>`;
   }
 
-  // ==================== 7. 号卡话费（中国移动/联通/电信官方矢量 Logo 卡片） ====================
+  // ==================== 7. 号卡话费（一主4副 · 只充主号话费池卡片） ====================
   function renderSimsGallery(rows) {
     const { esc, fenToYuan, maskStr, simCategoryBadge, renderRowActions } = B();
     return `
       <div class="gal-grid">
         ${rows.map((s) => {
+          const isMaster = s.card_category === "company_master";
+          const isSub = !s.needs_direct_recharge;
           const isAlert = s.is_low_balance || s.is_contract_expiring;
           const bal = s.billing_mode === "shared_master" ? s.effective_balance_fen : s.balance_fen;
           const logoInfo = carrierLogoInfo(s.carrier);
-          const subLine = `${esc(s.device_slot_label)} · 保管:${esc(s.custodian_staff || "-")} · 月租 ${fenToYuan(s.monthly_rent_fen)}`;
+          const groupRent = s.group_monthly_rent_fen || s.monthly_rent_fen || 0;
+          let topBadge = simCategoryBadge(s.card_category);
+          let balLine = "";
+          let subLine = "";
+          let planFoot = "";
+          let primaryAction = "";
+
+          if (isMaster) {
+            const subN = s.sub_count || 0;
+            topBadge = `<span class="badge badge-blue">主卡 · 带 ${subN}/4 副</span>`;
+            balLine = `主号池 <strong class="mono" style="color:${s.is_low_balance ? "#dc2626" : "#059669"};">${fenToYuan(bal)}</strong> · 合计月租 ${fenToYuan(groupRent)}`;
+            const tails = (s.sub_sims || []).map((x) => String(x.phone_number || "").slice(-4)).filter(Boolean);
+            subLine = tails.length
+              ? `只需充此主号 · 副卡尾号 ${tails.join(" / ")} · ${esc(s.device_slot_label)}`
+              : `只充此主号即可共享话费 · ${esc(s.device_slot_label)}`;
+            planFoot = `保管:${esc(s.custodian_staff || "-")} · 主号统付`;
+            primaryAction = `<button type="button" class="btn ${s.is_low_balance ? "btn-red" : "btn-primary"} btn-xs" data-detail-sim="${esc(s.id)}">${s.is_low_balance ? "⚡ 充主号" : "充主号 / 详情"}</button>`;
+          } else if (isSub) {
+            const mTail = s.recharge_target_phone ? maskStr(s.recharge_target_phone, "phone") : "所属主号";
+            topBadge = `<span class="badge badge-gray">副卡 · 免单独充</span>`;
+            balLine = `随主号 ${esc(mTail)} <strong class="mono" style="color:${s.master_is_low_balance ? "#d97706" : "#059669"};">(${fenToYuan(bal)})</strong>`;
+            subLine = `月租 ${fenToYuan(s.monthly_rent_fen)} 从主号自动扣 · ${esc(s.device_slot_label)}`;
+            planFoot = `保管:${esc(s.custodian_staff || "-")} · 免充值`;
+            primaryAction = `<button type="button" class="btn ${s.master_is_low_balance ? "btn-amber" : "btn-outline"} btn-xs" data-detail-sim="${esc(s.recharge_target_sim_id)}">去充主号</button>`;
+          } else {
+            balLine = `余额 <strong class="mono" style="color:${s.is_low_balance ? "#dc2626" : "#059669"};">${fenToYuan(bal)}</strong> · ${s.is_external ? `剩 ${s.contract_days_left} 天` : "独立充值"}`;
+            subLine = `${esc(s.device_slot_label)} · 保管:${esc(s.custodian_staff || "-")} · 月租 ${fenToYuan(s.monthly_rent_fen)}`;
+            planFoot = esc(s.plan_name || "-");
+            primaryAction = `<button type="button" class="btn btn-outline btn-xs" data-detail-sim="${esc(s.id)}">详情</button>`;
+          }
+
           return `
             <article class="gal-card ${isAlert ? "is-alert" : ""}">
               <div class="gal-cover gal-cover-brand ${logoInfo.cls} gal-cover-click" data-detail-sim="${esc(s.id)}">
                 <div class="gal-brand-top">
                   <img src="${esc(logoInfo.logo)}" alt="${esc(logoInfo.name)}" class="gal-brand-logo" loading="lazy" />
-                  ${simCategoryBadge(s.card_category)}
+                  ${topBadge}
                 </div>
                 <div class="gal-brand-center">
                   <div class="gal-brand-amt mono" style="font-size:18px;">${maskStr(s.phone_number, "phone")}</div>
-                  <div class="gal-brand-meta">余额 <strong class="mono" style="color:${s.is_low_balance ? "#dc2626" : "#059669"};">${fenToYuan(bal)}</strong> · ${s.is_external ? `剩 ${s.contract_days_left} 天` : "长期自有"}</div>
+                  <div class="gal-brand-meta">${balLine}</div>
                 </div>
               </div>
               <div class="gal-body">
@@ -760,8 +792,11 @@
                 <div class="gal-sub" title="${esc(subLine)}">${esc(subLine)}</div>
               </div>
               <div class="gal-foot">
-                <span class="cell-sub mono">${esc(s.plan_name || "-")}</span>
-                ${renderRowActions(`<button type="button" class="btn btn-outline btn-xs" data-detail-sim="${esc(s.id)}">详情</button>`, [`<button type="button" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">✏️ 编辑号卡</button>`])}
+                <span class="cell-sub mono">${planFoot}</span>
+                ${renderRowActions(primaryAction, [
+                  isSub ? `<button type="button" data-detail-sim="${esc(s.id)}">🔍 查看副卡详情</button>` : "",
+                  `<button type="button" data-edit-table="sim_cards" data-edit-id="${esc(s.id)}">✏️ 编辑号卡</button>`,
+                ])}
               </div>
             </article>`;
         }).join("")}
