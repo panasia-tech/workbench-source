@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-泛亚老板全量台账 · 虚拟产品中心（国内虚拟生态统筹模块）
+泛亚老板全量台账 · 虚拟中心（国内虚拟生态统筹：阿奇索 + 91卡券为主 · 其余站为辅）
 核心业务口径（与「开店中心」公域开店完全区分）：
 1. 综合电商（淘宝/闲鱼/小红书等）每多开 1 家店就多 1 份公域自然搜索曝光；
-2. 虚拟发卡/自动发货/卡盟/自建发卡站/爱发电/面包多等 **无任何公域自然曝光**，
-   不存在「多开几个发卡网就能多卖货」的逻辑，全靠外部公域店铺或私域内容主动引流承接；
-3. 本中心只统筹**国内虚拟生态**（12 个核心平台/工具 + 5 条已登记我司虚拟账号/发卡站/卡盟统筹资产），
+2. 虚拟中心所有渠道 **无任何公域自然曝光**，全靠外部导流承接，且 **以阿奇索 + 91卡券为核心主干**，
+   其余卡盟、商业发卡、开源自建站、爱发电/面包多均为辅助/补充承接渠道；
+3. 本中心只统筹**国内虚拟生态**（3 个阿奇索主用枢纽 + 9 个辅助/补充站点 + 5 项泛亚统筹台账），
    不收海外渠道、不搞主观打分矩阵；对中小卡盟单仓预存硬锁 ≤ ¥500 防跑路。
 """
 
@@ -21,6 +21,7 @@ VIRTUAL_CENTER_DDL = """
 CREATE TABLE IF NOT EXISTS virtual_platforms (
     platform_key TEXT PRIMARY KEY,
     platform_name TEXT NOT NULL,
+    tier TEXT NOT NULL DEFAULT 'auxiliary' CHECK (tier IN ('primary', 'auxiliary')),
     category_key TEXT NOT NULL CHECK (category_key IN ('public_fulfillment', 'kameng_supply', 'domestic_saas', 'open_source', 'creator_checkout')),
     category_name TEXT NOT NULL DEFAULT '',
     theme_color TEXT NOT NULL DEFAULT '#2563EB',
@@ -74,12 +75,12 @@ CREATE INDEX IF NOT EXISTS idx_virtual_routes_role ON virtual_supply_routes(asse
 
 
 VIRTUAL_CATEGORIES = [
-    {"key": "all", "label": "全部国内平台/工具", "short": "全部"},
-    {"key": "public_fulfillment", "label": "公域自动发货总控", "short": "发货总控"},
-    {"key": "kameng_supply", "label": "上游卡盟供货源", "short": "卡盟货源"},
-    {"key": "domestic_saas", "label": "商业发卡收银台", "short": "商业发卡"},
-    {"key": "open_source", "label": "开源自建独立站", "short": "开源自建"},
-    {"key": "creator_checkout", "label": "创作资料收银", "short": "创作收银"},
+    {"key": "all", "label": "全部国内渠道", "short": "全部"},
+    {"key": "public_fulfillment", "label": "⭐ 主用：阿奇索体系", "short": "主用·阿奇索"},
+    {"key": "kameng_supply", "label": "辅助 · 卡盟货源池", "short": "辅·卡盟"},
+    {"key": "domestic_saas", "label": "辅助 · 商业发卡站", "short": "辅·商业发卡"},
+    {"key": "open_source", "label": "辅助 · 开源自建站", "short": "辅·自建站"},
+    {"key": "creator_checkout", "label": "辅助 · 创作资料收银", "short": "辅·创作收银"},
 ]
 
 
@@ -88,21 +89,21 @@ DOMESTIC_FLOW_STAGES = [
         "step_no": 1,
         "title": "公域店铺 / 社媒引流获客",
         "actor": "流量入口端（淘宝/闲鱼/小红书/B站）",
-        "summary": "所有流量必须在开店中心建好的公域店或小红书/B站主页获取；虚拟发卡站本身没有任何搜索曝光。",
-        "rule": "只靠外部导流，严禁幻想多开几个发卡网就有自然流量",
+        "summary": "所有流量必须在开店中心建好的公域店或小红书/B站主页获取；虚拟平台自身没有任何自然搜索曝光。",
+        "rule": "只靠外部导流，绝不无意义多开一堆无流量的发卡网",
     },
     {
         "step_no": 2,
-        "title": "承接收银与自动发货（1~2个统管）",
-        "actor": "阿奇索总控 / 91卡券 / 自建发卡站",
-        "summary": "公域店成交全部收口至 1 个阿奇索+91卡券主号统一发卡；私域引流单承接到 1 套自建站或爱发电/面包多。",
-        "rule": "同一套发卡台统管全局，避免多账号割裂库存导致超卖",
+        "title": "阿奇索为主干 · 其余辅站按需承接",
+        "actor": "⭐ 主：阿奇索 + 91卡券 ｜ 🔧 辅：自建/创作收银",
+        "summary": "全司公域店出单 90%+ 统一收口至 1 个阿奇索+91卡券主号秒发；其余私域独立站、爱发电/面包多只作辅助补充承接。",
+        "rule": "阿奇索为主干统管全局，避免多套系统各自为政导致超卖",
     },
     {
         "step_no": 3,
-        "title": "上游货源主备双轨（卡盟 ≤ ¥500）",
-        "actor": "91自有仓 / 亿乐·彩虹卡盟池",
-        "summary": "在 91 卡券里绑定自有券库为主源、卡盟标准货源为备选补充，遇到断货或超时后台一键热切。",
+        "title": "辅助卡盟货源双轨兜底（≤ ¥500）",
+        "actor": "91自有仓（主） / 亿乐·彩虹卡盟（辅）",
+        "summary": "91 卡券优先扣减自有/直连券库，亿乐与彩虹卡盟只作辅助标准货源补充，缺货随时一键切换。",
         "rule": "中小卡盟单仓预存余额与上限硬锁 ≤ ¥500，随用随充",
     },
 ]
@@ -112,12 +113,12 @@ ECOM_VS_VIRTUAL_DIFF = [
     {
         "dimension": "平台自然曝光机制",
         "ecom_center": "有公域搜索/推荐流量（淘宝、闲鱼、拼多多、小红书自带买家）",
-        "virtual_center": "0 自然曝光（发卡站、阿奇索、卡盟均没有公开猜你喜欢或搜索流量）",
+        "virtual_center": "0 自然曝光（阿奇索、卡盟、发卡站、爱发电均没有公开猜你喜欢或搜索流量）",
     },
     {
-        "dimension": "多开店 / 多账号策略",
+        "dimension": "主次架构与开店数量",
         "ecom_center": "在合规限额内每多开 1 家店，多占 1 份平台关键词与曝光坑位",
-        "virtual_center": "不需要也不应该无意义多开！公司级 1~2 个总控号 / 独立站统一收口即可",
+        "virtual_center": "阿奇索为主（全司 1 个总号统管），其余自建站/卡盟/商业发卡皆为辅（按需留 1 个，不多开）",
     },
     {
         "dimension": "流量与客户来源",
@@ -127,16 +128,16 @@ ECOM_VS_VIRTUAL_DIFF = [
     {
         "dimension": "老板统筹核心抓手",
         "ecom_center": "盯主体资质配额、1 家宽 1 窗口防关联、一主 4 副电话卡与实景开店进度",
-        "virtual_center": "盯阿奇索+91卡券防超卖、自签商户 0 二清回款、及小卡盟预存 ≤ ¥500 防跑路红线",
+        "virtual_center": "盯阿奇索+91卡券防超卖主线、自建站 0 二清回款、及辅助卡盟 ≤ ¥500 防跑路红线",
     },
 ]
 
 
 ORCHESTRATION_RULES = [
     {
-        "title": "平台本身零曝光，禁止为多开而多开",
+        "title": "阿奇索为主、其余站为辅 · 0 自然曝光不多开",
         "level": "amber",
-        "detail": "发卡网站、卡盟、爱发电、面包多仅充当「收银+发卡交付工具」，不自带搜索流量；全司只需统筹 1 套阿奇索总控、1 个 91 卡券共享仓及 1~2 个私域收银站。",
+        "detail": "公域店铺成交主力全部走阿奇索+91卡券；卡盟、鲸发卡、ACG-Faka、爱发电、面包多仅作上游补充或私域辅助承接且均无搜索曝光，严禁无意义多开。",
     },
     {
         "title": "中小卡盟单仓预存硬上限 ≤ ¥500",
@@ -162,6 +163,7 @@ def _make_platform(
     category_key: str,
     category_name: str,
     *,
+    tier: str | None = None,
     theme_color: str = "#2563EB",
     cover_mode: str = "arch_card",
     cover_image: str = "",
@@ -182,9 +184,11 @@ def _make_platform(
     ops_note: str = "",
     sort_order: int = 10,
 ) -> dict:
+    resolved_tier = tier or ("primary" if category_key == "public_fulfillment" else "auxiliary")
     return {
         "platform_key": platform_key,
         "platform_name": platform_name,
+        "tier": resolved_tier,
         "category_key": category_key,
         "category_name": category_name,
         "theme_color": theme_color,
@@ -823,10 +827,10 @@ VIRTUAL_SUPPLY_ROUTES: list[dict] = [
 
 
 def ensure_virtual_center_seeded(conn: sqlite3.Connection) -> None:
-    """幂等升级并初始化国内虚拟生态统筹表（12平台 + 5项统筹资产，彻底清理海外及评分旧结构）"""
+    """幂等升级并初始化国内虚拟中心统筹表（阿奇索3主用 + 9辅助站点 + 5项统筹资产）"""
     plat_cols = {r[1] for r in conn.execute("PRAGMA table_info(virtual_platforms)").fetchall()}
     route_cols = {r[1] for r in conn.execute("PRAGMA table_info(virtual_supply_routes)").fetchall()}
-    if (plat_cols and "traffic_reality" not in plat_cols) or (route_cols and "asset_role" not in route_cols):
+    if (plat_cols and ("traffic_reality" not in plat_cols or "tier" not in plat_cols)) or (route_cols and "asset_role" not in route_cols):
         conn.executescript("DROP TABLE IF EXISTS virtual_supply_routes; DROP TABLE IF EXISTS virtual_platforms;")
 
     conn.executescript(VIRTUAL_CENTER_DDL)
@@ -839,15 +843,16 @@ def ensure_virtual_center_seeded(conn: sqlite3.Connection) -> None:
     for item in VIRTUAL_PLATFORMS:
         conn.execute(
             """INSERT INTO virtual_platforms (
-                platform_key, platform_name, category_key, category_name, theme_color,
+                platform_key, platform_name, tier, category_key, category_name, theme_color,
                 cover_mode, cover_image, official_url, open_doc_url,
                 traffic_reality, account_count_rule, traffic_source_guide, entity_requirement,
                 risk_grade, fee_summary, settlement_cycle,
                 prereqs_json, setup_steps_json, pitfalls_json,
                 tutorial_videos_json, arch_badges_json, ops_note, sort_order
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(platform_key) DO UPDATE SET
                 platform_name = excluded.platform_name,
+                tier = excluded.tier,
                 category_key = excluded.category_key,
                 category_name = excluded.category_name,
                 theme_color = excluded.theme_color,
@@ -880,6 +885,7 @@ def ensure_virtual_center_seeded(conn: sqlite3.Connection) -> None:
             (
                 item["platform_key"],
                 item["platform_name"],
+                item["tier"],
                 item["category_key"],
                 item["category_name"],
                 item["theme_color"],
@@ -1016,6 +1022,7 @@ def build_virtual_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         item = {
             "platform_key": r["platform_key"],
             "platform_name": r["platform_name"],
+            "tier": r["tier"],
             "category_key": r["category_key"],
             "category_name": r["category_name"],
             "theme_color": r["theme_color"],
@@ -1075,6 +1082,8 @@ def build_virtual_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
 
     official_shot_count = sum(1 for p in platforms if p["cover_mode"] == "official_web")
     small_kameng_routes = sum(1 for x in routes if x["is_small_kameng"])
+    primary_count = sum(1 for p in platforms if p["tier"] == "primary")
+    auxiliary_count = sum(1 for p in platforms if p["tier"] == "auxiliary")
     return {
         "viewer_role": viewer_role,
         "categories": VIRTUAL_CATEGORIES,
@@ -1086,6 +1095,8 @@ def build_virtual_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         "small_kameng_max_yuan": SMALL_KAMENG_MAX_YUAN,
         "summary": {
             "platform_count": len(platforms),
+            "primary_count": primary_count,
+            "auxiliary_count": auxiliary_count,
             "official_shot_count": official_shot_count,
             "route_count": len(routes),
             "small_kameng_route_count": small_kameng_routes,

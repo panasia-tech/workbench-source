@@ -58,8 +58,14 @@
     const { getViewDim } = B();
     const dim = getViewDim("virtual_center");
     return list.filter((p) => {
-      if (dim.status && dim.status !== "ALL" && p.category_key !== dim.status) {
-        return false;
+      if (dim.status && dim.status !== "ALL") {
+        if (dim.status === "tier_primary") {
+          if (p.tier !== "primary") return false;
+        } else if (dim.status === "tier_aux") {
+          if (p.tier !== "auxiliary") return false;
+        } else if (p.category_key !== dim.status) {
+          return false;
+        }
       }
       if (!dim.q) return true;
       const needle = dim.q.trim().toLowerCase();
@@ -125,53 +131,84 @@
     `;
   }
 
-  function renderGalleryGrid(platforms) {
+  function renderCardItem(p) {
     const { esc } = B();
+    const isPrimary = p.tier === "primary";
+    const isCaution = p.risk_grade === "caution";
+    const isMenuOpen = openMenuKey === p.platform_key;
+    const tierPill = isPrimary
+      ? `<span class="badge badge-blue">⭐ 核心主用</span>`
+      : `<span class="badge badge-gray">${isCaution ? "辅助·限额 ≤¥500" : "辅助补充"}</span>`;
+    return `
+      <article class="vc-card ${isPrimary ? "is-primary-tier" : ""}">
+        ${renderCoverSlot(p)}
+        <div class="vc-card-body">
+          <div class="vc-card-title-row">
+            <h3 class="vc-card-title" title="${esc(p.platform_name)}">${esc(p.platform_name)}</h3>
+            ${tierPill}
+          </div>
+          <div class="vc-count-rule"><strong>建议开几个：</strong>${esc(p.account_count_rule)}</div>
+          <p class="vc-card-desc">${esc(p.traffic_source_guide || p.ops_note || "")}</p>
+          <div class="vc-meta-pair">
+            <div class="vc-meta-cell"><span>费用模式</span><strong>${esc(p.fee_summary || "-")}</strong></div>
+            <div class="vc-meta-cell"><span>资金结算</span><strong>${esc(p.settlement_cycle || "-")}</strong></div>
+          </div>
+        </div>
+        <div class="vc-card-foot">
+          <button type="button" class="btn btn-primary vc-foot-cta" data-vc-open-plat="${esc(p.platform_key)}">点开看开通步骤</button>
+          <div class="vc-more-wrap">
+            <button type="button" class="btn vc-more-btn" title="更多操作" data-vc-menu-toggle="${esc(p.platform_key)}">⋯</button>
+            ${
+              isMenuOpen
+                ? `<div class="vc-more-pop">
+                    ${p.official_url ? `<a href="${esc(p.official_url)}" target="_blank" rel="noopener">↗ 打开平台官网</a>` : ""}
+                    ${p.open_doc_url ? `<a href="${esc(p.open_doc_url)}" target="_blank" rel="noopener">📘 官方图文教程</a>` : ""}
+                    <button type="button" data-vc-open-plat="${esc(p.platform_key)}" data-vc-open-tab="videos">🎬 看实操视频 (${(p.tutorial_videos || []).length})</button>
+                  </div>`
+                : ""
+            }
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderGalleryGrid(platforms) {
     if (!platforms.length) {
       return `<div class="empty-state">没有匹配的国内虚拟平台或工具，试试清空筛选或搜索关键词。</div>`;
     }
-    return `
-      <div class="vc-cards-grid">
-        ${platforms
-          .map((p) => {
-            const isCaution = p.risk_grade === "caution";
-            const isMenuOpen = openMenuKey === p.platform_key;
-            return `
-              <article class="vc-card">
-                ${renderCoverSlot(p)}
-                <div class="vc-card-body">
-                  <div class="vc-card-title-row">
-                    <h3 class="vc-card-title" title="${esc(p.platform_name)}">${esc(p.platform_name)}</h3>
-                    <span class="vc-heat-pill"><i class="vc-dot ${isCaution ? "vc-dot-amb" : "vc-dot-grn"}"></i>${esc(isCaution ? "限额 ≤¥500" : "1~2号统管")}</span>
-                  </div>
-                  <div class="vc-count-rule"><strong>建议开几个：</strong>${esc(p.account_count_rule)}</div>
-                  <p class="vc-card-desc">${esc(p.traffic_source_guide || p.ops_note || "")}</p>
-                  <div class="vc-meta-pair">
-                    <div class="vc-meta-cell"><span>费用模式</span><strong>${esc(p.fee_summary || "-")}</strong></div>
-                    <div class="vc-meta-cell"><span>资金结算</span><strong>${esc(p.settlement_cycle || "-")}</strong></div>
-                  </div>
-                </div>
-                <div class="vc-card-foot">
-                  <button type="button" class="btn btn-primary vc-foot-cta" data-vc-open-plat="${esc(p.platform_key)}">点开看开通步骤</button>
-                  <div class="vc-more-wrap">
-                    <button type="button" class="btn vc-more-btn" title="更多操作" data-vc-menu-toggle="${esc(p.platform_key)}">⋯</button>
-                    ${
-                      isMenuOpen
-                        ? `<div class="vc-more-pop">
-                            ${p.official_url ? `<a href="${esc(p.official_url)}" target="_blank" rel="noopener">↗ 打开平台官网</a>` : ""}
-                            ${p.open_doc_url ? `<a href="${esc(p.open_doc_url)}" target="_blank" rel="noopener">📘 官方图文教程</a>` : ""}
-                            <button type="button" data-vc-open-plat="${esc(p.platform_key)}" data-vc-open-tab="videos">🎬 看实操视频 (${(p.tutorial_videos || []).length})</button>
-                          </div>`
-                        : ""
-                    }
-                  </div>
-                </div>
-              </article>
-            `;
-          })
-          .join("")}
-      </div>
-    `;
+    const pri = platforms.filter((p) => p.tier === "primary");
+    const aux = platforms.filter((p) => p.tier !== "primary");
+    const blocks = [];
+    if (pri.length) {
+      blocks.push(`
+        <section class="vc-tier-block is-primary">
+          <div class="vc-tier-hdr">
+            <div>
+              <strong>⭐ 主用核心 · 阿奇索自动发货体系（全公司虚拟交付主干）</strong>
+              <span class="vc-muted">全司公域店铺成交主力全部汇入此体系</span>
+            </div>
+            <span class="badge badge-blue">全司 90%+ 公域单走这里</span>
+          </div>
+          <div class="vc-cards-grid">${pri.map(renderCardItem).join("")}</div>
+        </section>
+      `);
+    }
+    if (aux.length) {
+      blocks.push(`
+        <section class="vc-tier-block is-aux">
+          <div class="vc-tier-hdr">
+            <div>
+              <strong>🔧 辅助与补充站点（上游卡盟 / 商业发卡 / 自建独立站 / 创作收银 · 按需为辅）</strong>
+              <span class="vc-muted">无自然曝光，仅承接上游补货与私域补充</span>
+            </div>
+            <span class="badge badge-gray">按需补充 · 禁止多开</span>
+          </div>
+          <div class="vc-cards-grid">${aux.map(renderCardItem).join("")}</div>
+        </section>
+      `);
+    }
+    return blocks.join("");
   }
 
   function renderPipelineTab(vc) {
@@ -190,8 +227,7 @@
       )
       .join("");
 
-    const routesHtml = (vc.routes || [])
-      .map((r) => {
+    const renderRouteCard = (r) => {
         const isBackup = r.active_source === "backup";
         const roleMeta = ROLE_ASSET_META[r.asset_role] || ROLE_ASSET_META.fulfillment_hub;
         const pct = r.prepaid_cap_yuan > 0 ? Math.min(100, Math.round((r.prepaid_balance_yuan / r.prepaid_cap_yuan) * 100)) : 0;
@@ -240,24 +276,29 @@
             </div>
           </div>
         `;
-      })
-      .join("");
+      };
+
+    const routes = vc.routes || [];
+    const mainHubs = routes.filter((r) => r.asset_role === "fulfillment_hub");
+    const auxAssets = routes.filter((r) => r.asset_role !== "fulfillment_hub");
 
     return `
       <div class="vc-pipeline-wrap">
         <div class="vc-panel-hdr">
           <div>
-            <h3>国内虚拟生态统筹流：外部引流 → 1~2套统管承接 → 上游货源主备双轨</h3>
-            <p class="vc-muted">发卡网和卡盟自己没有曝光，不靠多开拼流量；把所有流量汇聚进统筹好的几个核心总控与自建站即可。</p>
+            <h3>国内虚拟生态统筹流：阿奇索为主干 · 其余辅站按需承接</h3>
+            <p class="vc-muted">发卡网和卡盟自己没有曝光，不靠多开拼流量；把所有公域成交汇聚至阿奇索+91卡券主仓，私域与补货走辅助渠道。</p>
           </div>
         </div>
         <div class="vc-stages-row">${stagesHtml}</div>
-        <div class="vc-panel-hdr" style="margin-top:20px;">
-          <div>
-            <h3>已登记泛亚虚拟账号 / 自建发卡站 / 卡盟统筹台账（${(vc.routes || []).length} 项）</h3>
-          </div>
+        <div class="vc-tier-subhdr" style="margin-top:20px;">
+          <span>⭐ 主线：阿奇索 + 91卡券主力总控（${mainHubs.length} 项）</span>
         </div>
-        <div class="vc-routes-list">${routesHtml}</div>
+        <div class="vc-routes-list">${mainHubs.map(renderRouteCard).join("")}</div>
+        <div class="vc-tier-subhdr" style="margin-top:18px;">
+          <span>🔧 辅线：卡盟补货池 & 私域辅助收银站（${auxAssets.length} 项）</span>
+        </div>
+        <div class="vc-routes-list">${auxAssets.map(renderRouteCard).join("")}</div>
       </div>
     `;
   }
@@ -283,6 +324,7 @@
             <td>
               <button type="button" class="vc-plat-link" data-vc-open-plat="${esc(p.platform_key)}"><strong>${esc(p.platform_name)}</strong></button>
             </td>
+            <td><span class="badge ${p.tier === "primary" ? "badge-blue" : "badge-gray"}">${p.tier === "primary" ? "⭐ 核心主用" : "辅助补充"}</span></td>
             <td>${esc(p.category_name)}</td>
             <td><span class="badge ${p.risk_grade === "caution" ? "badge-amber" : "badge-green"}">${esc(p.traffic_reality)}</span></td>
             <td>${esc(p.account_count_rule)}</td>
@@ -296,22 +338,22 @@
     return `
       <div class="vc-matrix-wrap">
         <div class="vc-section-box">
-          <h3>开店中心（公域电商） vs 虚拟产品中心（发卡/卡盟/自建站）口径核心差异</h3>
+          <h3>开店中心（公域电商） vs 虚拟中心（阿奇索为主 · 其余站为辅）口径核心差异</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
-                <tr><th>对比维度</th><th>开店中心（淘宝/闲鱼/小红书等 10 大电商）</th><th>虚拟产品中心（阿奇索/91卡券/卡盟/自建站 12 大工具）</th></tr>
+                <tr><th>对比维度</th><th>开店中心（淘宝/闲鱼/小红书等 10 大电商）</th><th>虚拟中心（阿奇索为主 · 其余 9 站为辅）</th></tr>
               </thead>
               <tbody>${diffRows}</tbody>
             </table>
           </div>
         </div>
         <div class="vc-section-box" style="margin-top:18px;">
-          <h3>国内 12 大虚拟平台定位、数量策略与引流要求总表</h3>
+          <h3>国内 12 大平台主辅定位、数量策略与引流要求总表</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
-                <tr><th>平台 / 工具</th><th>角色分类</th><th>曝光真相</th><th>公司建议开几个</th><th>流量靠哪里来</th><th>资金结算口径</th></tr>
+                <tr><th>平台 / 工具</th><th>主/辅定位</th><th>角色分类</th><th>曝光真相</th><th>公司建议开几个</th><th>流量靠哪里来</th><th>资金结算口径</th></tr>
               </thead>
               <tbody>${platRows}</tbody>
             </table>
@@ -688,12 +730,13 @@
           supportsGallery: true,
           searchPlaceholder: "搜国内平台 / 阿奇索 / 91卡券 / 亿乐卡盟 / 异次元 / 爱发电...",
           chips: [
-            { value: "ALL", label: "全部国内平台", count: vc.platforms.length },
-            { value: "public_fulfillment", label: "公域自动发货总控", count: countsByCat.public_fulfillment || 0, dot: "grn" },
-            { value: "kameng_supply", label: "上游卡盟供货源", count: countsByCat.kameng_supply || 0, dot: "amb" },
-            { value: "domestic_saas", label: "商业发卡收银台", count: countsByCat.domestic_saas || 0 },
-            { value: "open_source", label: "开源自建独立站", count: countsByCat.open_source || 0 },
-            { value: "creator_checkout", label: "创作资料收银", count: countsByCat.creator_checkout || 0 },
+            { value: "ALL", label: "全部平台", count: vc.platforms.length },
+            { value: "tier_primary", label: "⭐ 主用：阿奇索体系", count: vc.summary.primary_count || 3, dot: "grn" },
+            { value: "tier_aux", label: "🔧 辅助站点", count: vc.summary.auxiliary_count || 9 },
+            { value: "kameng_supply", label: "上游卡盟", count: countsByCat.kameng_supply || 0, dot: "amb" },
+            { value: "domestic_saas", label: "商业发卡", count: countsByCat.domestic_saas || 0 },
+            { value: "open_source", label: "开源自建", count: countsByCat.open_source || 0 },
+            { value: "creator_checkout", label: "创作收银", count: countsByCat.creator_checkout || 0 },
           ],
         })}
         ${renderGroupedOrPagedRows("virtual_center", filtered, {
@@ -708,8 +751,8 @@
       <div class="vc-root">
         <header class="vi-head">
           <div class="vi-title-row">
-            <h2>虚拟产品中心 ${qTip("virtual_center_rules")}</h2>
-            <span class="sub">国内虚拟生态统筹 · 平台无自然曝光须自带引流 · 阿奇索/91卡券/卡盟/自建站统一纳管</span>
+            <h2>虚拟中心 ${qTip("virtual_center_rules")}</h2>
+            <span class="sub">以阿奇索 + 91卡券为主干 · 卡盟/发卡网/自建站/创作平台为辅 · 平台零自然曝光须自带引流</span>
           </div>
           <div class="vi-actions">
             <button type="button" class="btn btn-primary btn-sm" data-vc-new-route="1">+ 登记账号/站点/供货链</button>
@@ -717,15 +760,15 @@
         </header>
 
         <details class="oc-strategy-pill">
-          <summary>💡 虚拟生态统筹原则：发卡网与卡盟 <b>0 自然曝光</b>（靠外部引流，全司只需 1~2 个总号/主站）；中小卡盟单仓死锁 <b>≤ ¥500</b> · 点开看 4 条完整规则 ▸</summary>
+          <summary>💡 核心架构：<b>阿奇索 + 91卡券为主</b>（承接全司公域店铺自动发货），其余卡盟/商业发卡/自建站/爱发电/面包多均为辅（按需补货或私域承接）；平台 <b>0 自然曝光</b>，中小卡盟单仓死锁 <b>≤ ¥500</b> · 点开看 4 条完整规则 ▸</summary>
           <div class="vc-risk-grid">${ruleRows}</div>
         </details>
 
         <nav class="vi-subnav">
           <div class="subnav-tabs">
-            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-vc-tab="gallery"><span>1. 国内平台开户与建站</span><em>${vc.summary.platform_count}</em></button>
-            <button type="button" class="sn-tab ${activeTab === "pipeline" ? "on" : ""}" data-vc-tab="pipeline"><span>2. 虚拟账号/发卡站与卡盟统筹</span><em>${vc.summary.route_count}</em></button>
-            <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-vc-tab="matrix"><span>3. 实体电商 vs 虚拟平台口径对照</span><em>${vc.summary.platform_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-vc-tab="gallery"><span>1. 阿奇索主控与辅助站</span><em>${vc.summary.platform_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "pipeline" ? "on" : ""}" data-vc-tab="pipeline"><span>2. 账号与链路统筹</span><em>${vc.summary.route_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-vc-tab="matrix"><span>3. 实体 vs 虚拟口径对照</span><em>${vc.summary.platform_count}</em></button>
           </div>
         </nav>
 

@@ -1375,15 +1375,20 @@ def main() -> None:
         assert gm_oc["data"].get("virtual_center") == {}, "gm_office must receive empty virtual_center"
         print("[PASS] Case 24: 开店中心(10大平台限额/B站+YT+抖音视频与官方直链/未审查标注/微信前置/税收首选与5步任务) 全绿通过")
 
-        # ── Case 25: 虚拟产品中心（国内12大平台 · 0曝光引流口径 · 7官网实景图 · 5统筹记录 · 小卡盟<=500熔断 · 批注/视频收录）──
+        # ── Case 25: 虚拟中心（阿奇索为主·其余为辅 · 国内12大平台 · 0曝光引流 · 7实景图 · 5统筹项 · 卡盟<=500熔断）──
         code, vc_boot = req_json(base, "/api/bootstrap?role=boss")
         vc = vc_boot["data"].get("virtual_center") or {}
         vplats = {p["platform_key"]: p for p in (vc.get("platforms") or [])}
         assert len(vplats) == 12, f"Expected 12 domestic virtual platforms, got {len(vplats)}"
+        assert (vc.get("summary") or {}).get("primary_count") == 3 and (vc.get("summary") or {}).get("auxiliary_count") == 9
         for ov_k in ("whop", "lemonsqueezy", "paddle", "gumroad", "sellapp", "sellix_blocked", "shoppy_blocked"):
             assert ov_k not in vplats, f"Overseas/banned platform must not exist: {ov_k}"
+        for pri_k in ("agiso", "kami91", "agiso_open"):
+            assert vplats[pri_k].get("tier") == "primary", f"{pri_k} must be primary tier"
         for dom_k in ("agiso", "kami91", "agiso_open", "kameng_yile", "kameng_rainbow", "faka_16688", "liandong_xiaopu", "shuka_yunmao", "acg_faka", "dujiaoka", "afdian", "mianbaoduo"):
             assert dom_k in vplats, f"Missing domestic platform {dom_k}"
+            if dom_k not in ("agiso", "kami91", "agiso_open"):
+                assert vplats[dom_k].get("tier") == "auxiliary", f"{dom_k} must be auxiliary tier"
             assert vplats[dom_k].get("traffic_reality") and vplats[dom_k].get("account_count_rule"), f"Missing traffic framing on {dom_k}"
             assert "score_total" not in vplats[dom_k], f"Removed rating field leaked on {dom_k}"
         assert len(vc.get("routes") or []) == 5, "Expected 5 seeded orchestration records"

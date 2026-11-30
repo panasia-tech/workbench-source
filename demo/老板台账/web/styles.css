@@ -8378,3 +8378,44 @@ html[data-theme="dark"] .vc-boss-note.is-red {
   color: var(--blue-dark);
   border: 1px solid var(--blue-border);
 }
+
+/* ==================== 主用核心 vs 辅助补充分层样式 (desktop only) ==================== */
+.vc-tier-block {
+  border-radius: 14px;
+  padding: 16px 18px 18px;
+  margin-bottom: 16px;
+}
+.vc-tier-block.is-primary {
+  background: var(--blue-bg);
+  border: 1.5px solid var(--blue-border);
+}
+.vc-tier-block.is-aux {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+}
+.vc-tier-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.vc-tier-hdr > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.vc-tier-hdr strong {
+  font-size: 14.5px;
+  color: var(--ink-primary);
+}
+.vc-card.is-primary-tier {
+  border-color: var(--blue-border);
+}
+.vc-tier-subhdr {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}

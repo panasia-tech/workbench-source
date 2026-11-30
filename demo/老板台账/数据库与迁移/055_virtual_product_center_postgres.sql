@@ -1,10 +1,11 @@
 -- ============================================================================
--- 055: 虚拟产品中心模块（国内虚拟生态统筹 · 无自然曝光引流承接 · 阿奇索×91卡券×卡盟×自建站）
+-- 055: 虚拟中心模块（阿奇索+91卡券为主 · 卡盟/发卡站/创作为辅 · 0自然曝光统筹）
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS virtual_platforms (
     platform_key TEXT PRIMARY KEY,
     platform_name TEXT NOT NULL,
+    tier TEXT NOT NULL DEFAULT 'auxiliary' CHECK (tier IN ('primary', 'auxiliary')),
     category_key TEXT NOT NULL CHECK (category_key IN ('public_fulfillment', 'kameng_supply', 'domestic_saas', 'open_source', 'creator_checkout')),
     category_name TEXT NOT NULL DEFAULT '',
     theme_color TEXT NOT NULL DEFAULT '#2563EB',

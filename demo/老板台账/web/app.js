@@ -322,13 +322,13 @@
       guard: "发起天猫任务若未选有限公司、或发起微信小店/抖店任务误选纯个人无照，后台自动拦截；全部任务沿用「1 家宽 = 1 浏览器窗口」与「一主4副只充主号」。"
     },
     virtual_center_rules: {
-      cat: "国内虚拟生态统筹",
-      title: "无自然曝光靠导流 · 阿奇索/91卡券统管 · 小卡盟 ≤ ¥500",
-      def: "区分于「开店中心」公域开店抓自然流量，国内 12 大虚拟平台（阿奇索/91卡券/卡盟/商业发卡/自建站/爱发电/面包多）自身没有公开曝光流量，全公司只需统筹维护 1~2 套主枢纽或收银站承接外部引流。",
+      cat: "国内虚拟生态统筹（阿奇索为主）",
+      title: "阿奇索为主 · 其余站为辅 · 无自然曝光靠导流 · 小卡盟 ≤ ¥500",
+      def: "区分于「开店中心」公域开店抓自然流量，「虚拟中心」以阿奇索 + 91卡券为主干（统管全司公域店铺自动发货），其余卡盟、商业发卡、自建站、爱发电与面包多均为辅助承接渠道；这些工具自身 0 自然曝光，只需统筹 1~2 套主枢纽承接外部引流。",
       logic: [
-        "公域店铺出单全部汇入「1 个阿奇索主号 + 1 个 91 卡券共享仓」，不拆分多号避免超卖与对账割裂；",
-        "私域与自媒体引流单统一导入「1 套 ACG-Faka 独立站」或爱发电/面包多直连自签商户号（0 二清）；",
-        "亿乐/彩虹协议等中小卡盟仅作后台上游补货源，单仓预存硬锁 ≤ ¥500、随用随充防跑路。"
+        "主干核心：公域店铺出单全部汇入「1 个阿奇索主号 + 1 个 91 卡券共享仓」，不拆分多号避免超卖与对账割裂；",
+        "辅助补充：私域与自媒体引流单按需导入「ACG-Faka 自建主站」或爱发电/面包多（0 二清），商业 SaaS 仅做轻量托管备选；",
+        "后台卡盟：亿乐/彩虹协议等中小卡盟仅作辅助补货源，单仓预存硬锁 ≤ ¥500、随用随充防跑路。"
       ],
       guard: "禁止无意义在商业发卡网/卡盟多开刷号；小卡盟预存超 ¥500 提交即被后台规则拦截。"
     }
@@ -400,7 +400,7 @@
     { key: "platforms", title: "账号矩阵" },
     { key: "store_directory", title: "店铺大全" },
     { key: "opening_center", title: "开店中心" },
-    { key: "virtual_center", title: "虚拟产品中心" },
+    { key: "virtual_center", title: "虚拟中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "overview", title: "全景导图" },
     { key: "alipay", title: "资金账户" },
@@ -431,7 +431,7 @@
     { key: "platforms", title: "账号矩阵" },
     { key: "store_directory", title: "店铺大全" },
     { key: "opening_center", title: "开店中心" },
-    { key: "virtual_center", title: "虚拟产品中心" },
+    { key: "virtual_center", title: "虚拟中心" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "ads_device_health", title: "主机监控" },
     { key: "alipay", title: "资金账户" },
@@ -456,7 +456,7 @@
   const EMP_NAV_ITEMS = [
     { key: "emp_tasks", title: "今日开店" },
     { key: "opening_center", title: "开店中心" },
-    { key: "virtual_center", title: "虚拟产品中心" },
+    { key: "virtual_center", title: "虚拟中心" },
     { key: "emp_adspower", title: "专窗领码" },
     { key: "emp_anomalies", title: "问题报备" },
     { key: "tutorial_ledger", title: "操作视频" },
