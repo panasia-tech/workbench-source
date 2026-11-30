@@ -1,2 +1,3 @@
 #!/usr/bin/env bash
-exec bash "$(dirname "$0")/启动全量台账.sh"
+cd "$(dirname "$0")"
+exec bash "./启动全量台账.sh"

@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1600" />
+  <meta name="viewport" content="width=1440" />
   <title>锚点中控 · 全量台账与全工作台治理总控台（老板 / 总经办 / 各主管 / 员工）</title>
-  <link rel="stylesheet" href="/styles.css?v=20261118v9" />
+  <link rel="stylesheet" href="/styles.css?v=20261124v11" />
 </head>
 <body>
   <div id="app" class="desktop-shell">
@@ -15,22 +15,17 @@
           <span></span><span></span><span></span>
         </div>
         <div class="brand-text">
-          <h1 id="sidebar-brand-title">锚点全量台账</h1>
-          <p id="sidebar-brand-sub">BOSS · SUP · STAFF</p>
+          <h1 id="sidebar-brand-title">老板台账</h1>
+          <p id="sidebar-brand-sub" class="hidden">BOSS · SUP · STAFF</p>
         </div>
       </div>
 
-      <div id="sidebar-group-label" class="nav-group-label">老板统筹与台账目录</div>
+      <div id="sidebar-group-label" class="nav-group-label">业务模块</div>
       <nav id="sidebar-nav" class="sidebar-nav"></nav>
 
       <div class="sidebar-footer">
-        <div class="oa-mini-pill">
-          <span class="oa-dot"></span>
-          <span>OA/钉钉充值接口已预留</span>
-          <button type="button" class="q-tip q-tip-dark" data-tip="sim_fee_oa" aria-label="说明">?</button>
-        </div>
         <button id="btn-reset-demo" class="btn btn-ghost btn-sm full-w" title="将测试修改重置回初始完整基准台账">
-          ↺ 重置演示数据
+          ↺ 重置演示
         </button>
       </div>
     </aside>
@@ -40,56 +35,52 @@
       <!-- 顶部全局控制栏（含三端角色工作台切换器） -->
       <header class="topbar">
         <div class="topbar-left">
-          <div class="role-portal-switcher" id="role-portal-switcher" title="同系统分角色与分专区隔离：切换老板端 / 总经办端 / 各工作台主管端 / 员工端">
-            <button type="button" class="portal-tab active" data-portal-role="boss">👑 老板端</button>
-            <button type="button" class="portal-tab" data-portal-role="gm_office">🏛 总经办(演示总经办)</button>
-            <button type="button" class="portal-tab" data-portal-role="supervisor">🧭 主管端</button>
+          <div class="tb-trail" id="tb-trail">
+            <span id="tb-group-name">高频工作区</span>
+            <span class="tb-slash">/</span>
+            <strong id="tb-view-name">账号矩阵</strong>
+          </div>
+          <div class="role-portal-switcher" id="role-portal-switcher" title="切换老板端 / 总经办端 / 各工作台主管端 / 员工端">
+            <button type="button" class="portal-tab active" data-portal-role="boss">老板</button>
+            <button type="button" class="portal-tab" data-portal-role="gm_office">总经办</button>
+            <button type="button" class="portal-tab" data-portal-role="supervisor">主管</button>
             <select id="supervisor-staff-select" class="select-control sup-staff-select hidden" title="切换各业务工作台主管视角">
-              <option value="演示开店主管">演示开店主管 · 开店中控主管</option>
-              <option value="演示销售主管">演示销售主管 · 销售工作台主管</option>
-              <option value="演示客服主管">演示客服主管 · 客服工作台主管</option>
-              <option value="演示采购主管">演示采购主管 · 采购工作台主管</option>
-              <option value="演示仓管主管">演示仓管主管 · 仓管工作台主管</option>
+              <option value="周安">周安 · 开店</option>
+              <option value="陆铭">陆铭 · 销售</option>
+              <option value="苏晴">苏晴 · 客服</option>
+              <option value="郑凯">郑凯 · 采购</option>
+              <option value="马强">马强 · 仓管</option>
             </select>
-            <button type="button" class="portal-tab" data-portal-role="employee">🛠 员工端</button>
+            <button type="button" class="portal-tab" data-portal-role="employee">员工</button>
             <select id="employee-staff-select" class="select-control emp-staff-select hidden" title="选择当前登录的开店/运营员工视角">
-              <option value="演示员工乙">员工：演示员工乙 (跨轨锁演示)</option>
-              <option value="演示员工甲">员工：演示员工甲 (打回重交演示)</option>
-              <option value="演示员工丙">员工：演示员工丙 (待审解锁上架)</option>
-              <option value="演示员工丁">员工：演示员工丁 (采购专窗)</option>
+              <option value="赵宇">赵宇 (跨轨锁)</option>
+              <option value="陈晓雯">陈晓雯 (重交)</option>
+              <option value="林婷">林婷 (待审)</option>
+              <option value="李航">李航 (采购)</option>
             </select>
+            <button type="button" class="q-tip" data-tip="role_3portals" title="四端角色协同规则">?</button>
           </div>
           <div id="lp-switcher-wrap" class="lp-switcher-wrap">
-            <label for="lp-filter">委托客户视角</label>
-            <select id="lp-filter" class="select-control lp-select"></select>
+            <select id="lp-filter" class="select-control lp-select" title="切换签约委托客户视角"></select>
           </div>
           <div class="search-wrap">
             <input
               id="global-search"
               type="search"
               class="input-control global-search"
-              placeholder="搜索执照 / 支付宝 / 手机号 / 家宽IP / Mac Pro / 店铺..."
+              placeholder="搜店铺、卖什么、网址、手机号..."
             />
           </div>
         </div>
 
         <div class="topbar-right">
-          <span id="role-scope-badge" class="badge badge-purple hidden"></span>
-          <button id="btn-vault-status" class="btn btn-vault-locked" title="点击通过 iPhone 扫码或 Authenticator 解锁全量密码保险箱">
-            🔒 密码库已锁
-          </button>
-          <button id="btn-dispatch-cap" class="btn btn-outline" title="一次性配置各店铺分组月度派单容量与负荷均衡阈值（仅老板端可见）">
-            ⚙ 派单容量配置
-          </button>
-          <button id="btn-open-glossary" class="btn btn-outline" title="查看全部名词解释与衍生业务逻辑">
-            📖 逻辑词典
-          </button>
-          <button id="btn-toggle-mask" class="btn btn-outline" title="切换身份证、手机号显示或脱敏">
-            👁 明文模式
+          <span id="role-scope-badge" class="badge badge-gray hidden"></span>
+          <button id="btn-vault-status" class="btn btn-vault-locked" title="点击通过 iPhone 扫码或 6 位动态码解锁全量密码保险箱">
+            🔒 密码库
           </button>
           <div id="boss-quick-create-wrap" class="dropdown-wrap">
-            <button id="btn-quick-create" class="btn btn-primary">+ 新增录入 ▾</button>
-            <div id="quick-create-menu" class="dropdown-menu hidden">
+            <button id="btn-quick-create" class="btn btn-primary">+ 新增 ▾</button>
+            <div id="quick-create-menu" class="dropdown-menu dropdown-right hidden">
               <button data-create="business_entities">🏛 新增营业执照主体</button>
               <button data-create="tax_registrations">🧾 新增税务局登记</button>
               <button data-create="annual_reports">📋 新增工商年报记录</button>
@@ -107,15 +98,24 @@
               <button data-create-vault="1">🔐 新增加密账号密码</button>
             </div>
           </div>
-          <div id="boss-export-wrap" class="dropdown-wrap">
-            <button id="btn-export-menu" class="btn btn-outline">⬇ 导出 CSV ▾</button>
-            <div id="export-menu" class="dropdown-menu dropdown-right hidden">
-              <a href="/api/export/entities_compliance.csv" target="_blank">导出：执照·4税务·4工商年报.csv</a>
-              <a href="/api/export/alipay_accounts.csv" target="_blank">导出：企业支付宝与因公支付.csv</a>
-              <a href="/api/export/account_finance.csv" target="_blank">导出：全账号财务结算与损益预留.csv</a>
-              <a href="/api/export/platform_accounts.csv" target="_blank">导出：全平台账号与小店矩阵.csv</a>
-              <a href="/api/export/proxy_ips.csv" target="_blank">导出：家宽代理到期与复用矩阵.csv</a>
-              <a href="/api/export/sim_cards.csv" target="_blank">导出：手机卡·外部合约·话费台账.csv</a>
+          <button type="button" id="btn-newbie-guide" class="btn btn-outline btn-newbie-guide" title="新手教程：界面聚光灯导览 + 糖果快答">🎓 新手教程</button>
+          <button type="button" id="btn-toggle-theme" class="btn-icon-theme" title="切换深浅色皮肤" aria-label="切换深浅色皮肤">🌙</button>
+          <div id="tools-menu-wrap" class="dropdown-wrap">
+            <button id="btn-tools-menu" type="button" class="btn btn-outline">⚙ 工具 ▾</button>
+            <div id="tools-menu" class="dropdown-menu dropdown-right hidden">
+              <button type="button" id="btn-toggle-density">📐 切换紧凑表格视图</button>
+              <button type="button" id="btn-toggle-mask">👁 切换为脱敏显示</button>
+              <button type="button" id="btn-open-glossary">📘 操作说明书与词典</button>
+              <button type="button" id="btn-dispatch-cap">⚙ 派单容量策略配置</button>
+              <div id="boss-export-wrap">
+                <hr />
+                <a href="/api/export/entities_compliance.csv" target="_blank">⬇ 导出：执照·税局·年报 CSV</a>
+                <a href="/api/export/alipay_accounts.csv" target="_blank">⬇ 导出：企业支付宝 CSV</a>
+                <a href="/api/export/account_finance.csv" target="_blank">⬇ 导出：全账号财务损益 CSV</a>
+                <a href="/api/export/platform_accounts.csv" target="_blank">⬇ 导出：全平台店铺矩阵 CSV</a>
+                <a href="/api/export/proxy_ips.csv" target="_blank">⬇ 导出：家宽代理复用 CSV</a>
+                <a href="/api/export/sim_cards.csv" target="_blank">⬇ 导出：手机卡与话费 CSV</a>
+              </div>
             </div>
           </div>
         </div>
@@ -128,16 +128,17 @@
     </div>
   </div>
 
-  <!-- 全局悬浮「?」名词解释与衍生逻辑卡片 -->
-  <div id="qtip-popover" class="qtip-popover hidden" role="dialog" aria-label="名词解释与衍生逻辑"></div>
+  <!-- 全局右侧滑出「?」操作指引抽屉（置顶16:9视频与PDF + 三段式大白话） -->
+  <div id="qtip-backdrop" class="drawer-backdrop hidden" style="z-index:215;"></div>
+  <aside id="qtip-popover" class="qtip-popover hidden" role="dialog" aria-label="当前节点操作指南与视频手册"></aside>
 
-  <!-- iPhone 扫码 / Authenticator 密码库安全验证弹窗 -->
+  <!-- Google Authenticator / iPhone 扫码密码库安全验证弹窗 -->
   <div id="vault-modal-backdrop" class="modal-backdrop hidden"></div>
   <div id="vault-modal" class="vault-modal hidden" role="dialog" aria-label="解锁全量密码保险箱">
     <div class="vault-modal-head">
       <div>
-        <span class="badge badge-purple">🔐 零信任二次验证 (Step-Up 2FA)</span>
-        <h3 id="vault-modal-title">iPhone 扫码 / Authenticator 解锁全量密码库</h3>
+        <span class="badge badge-purple">🔐 Google Authenticator 保护</span>
+        <h3 id="vault-modal-title">Google Authenticator / iPhone 扫码解锁全量密码库</h3>
       </div>
       <button id="vault-modal-close" class="btn-icon" title="关闭">✕</button>
     </div>
@@ -158,7 +159,7 @@
     <div id="drawer-footer" class="drawer-footer hidden"></div>
   </aside>
 
-  <!-- 开店全流程手把手步进教程大弹窗（支持 15步企支 ↔ 18步闲鱼双轨联动、只读预览、材料审核与跳步特批） -->
+  <!-- 5 步极速开店清单弹窗（含默认折叠的历史详细核对清单） -->
   <div id="wizard-modal-backdrop" class="modal-backdrop hidden"></div>
   <div id="wizard-modal" class="wizard-modal hidden" role="dialog" aria-label="开店流程与手把手教程">
     <div class="wizard-modal-head">
@@ -171,9 +172,12 @@
   <!-- 顶部通知弹窗 -->
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="/health_ext.js?v=20261118v9"></script>
-  <script src="/governance_ext.js?v=20261118v9"></script>
-  <script src="/portals_ext.js?v=20261118v9"></script>
-  <script src="/app.js?v=20261118v9"></script>
+  <script src="/health_ext.js?v=20261124v11"></script>
+  <script src="/governance_ext.js?v=20261124v11"></script>
+  <script src="/portals_ext.js?v=20261124v11"></script>
+  <script src="/tutorial_ledger_ext.js?v=20261124v11"></script>
+  <script src="/gallery_ext.js?v=20261124v12"></script>
+  <script src="/newbie_guide_ext.js?v=20261128"></script>
+  <script src="/app.js?v=20261124v11"></script>
 </body>
 </html>

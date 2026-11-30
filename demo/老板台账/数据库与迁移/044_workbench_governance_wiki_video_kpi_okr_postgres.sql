@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS ledger_governance_gap_items (
     item_type          VARCHAR(32)  NOT NULL CHECK (item_type IN ('wiki', 'video', 'kpi', 'okr')),
     title              VARCHAR(255) NOT NULL,
     owner_dept         VARCHAR(64)  NOT NULL DEFAULT '总经办',
-    assignee_staff     VARCHAR(64)  NOT NULL DEFAULT '演示总经办',
+    assignee_staff     VARCHAR(64)  NOT NULL DEFAULT '沈悦',
     priority           VARCHAR(32)  NOT NULL DEFAULT 'high' CHECK (priority IN ('critical', 'high', 'normal')),
     status             VARCHAR(32)  NOT NULL DEFAULT 'missing'
         CHECK (status IN ('missing', 'draft', 'pending_gm', 'pending_boss', 'published', 'rejected')),

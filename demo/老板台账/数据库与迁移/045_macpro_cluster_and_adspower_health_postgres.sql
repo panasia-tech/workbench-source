@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS ledger_mac_host_cluster_telemetry (
     host_code               VARCHAR(64)   NOT NULL UNIQUE,   -- MAC-PRO-01 ~ MAC-PRO-10
     rack_slot               VARCHAR(64)   NOT NULL,
     cluster_zone            VARCHAR(128)  NOT NULL,
-    cpu_spec                VARCHAR(128)  NOT NULL DEFAULT 'Apple M2 Ultra (24核CPU / 60核GPU)',
+    cpu_spec                VARCHAR(128)  NOT NULL DEFAULT 'Intel Xeon E5-2697 v2 (12核 · DDR3 ECC)',
     ram_total_gb            INTEGER       NOT NULL DEFAULT 64 CHECK (ram_total_gb > 0),
     ram_used_gb             NUMERIC(6,2)  NOT NULL DEFAULT 12.0 CHECK (ram_used_gb >= 0),
     swap_used_gb            NUMERIC(6,2)  NOT NULL DEFAULT 0.0 CHECK (swap_used_gb >= 0),
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS ledger_device_asset_and_compliance (
     purchase_date           DATE          NOT NULL DEFAULT CURRENT_DATE,
     purchase_cost_fen       BIGINT        NOT NULL DEFAULT 0 CHECK (purchase_cost_fen >= 0),
     salvage_value_fen       BIGINT        NOT NULL DEFAULT 0 CHECK (salvage_value_fen >= 0),
-    office_site             VARCHAR(128)  NOT NULL DEFAULT '演示办公区·3F',
+    office_site             VARCHAR(128)  NOT NULL DEFAULT '杭州滨江总部·3F',
     asset_lifecycle_status  VARCHAR(32)   NOT NULL DEFAULT 'in_use'
         CHECK (asset_lifecycle_status IN ('in_use', 'standby', 'repairing', 'retired_disposed')),
     control_agreement_no    VARCHAR(64)   NOT NULL DEFAULT '', -- 《公司设备受控使用协议》签署编号
@@ -100,12 +100,12 @@ CREATE TABLE IF NOT EXISTS ledger_device_asset_and_compliance (
     wfh_approval_ref        VARCHAR(64)   NOT NULL DEFAULT '',
     geo_fence_state         VARCHAR(32)   NOT NULL DEFAULT 'in_company'
         CHECK (geo_fence_state IN ('in_company', 'at_registered_home', 'outside_unregistered')),
-    geo_location_label      VARCHAR(255)  NOT NULL DEFAULT '演示办公区·3F运营区',
-    geo_coords              VARCHAR(64)   NOT NULL DEFAULT '',
+    geo_location_label      VARCHAR(255)  NOT NULL DEFAULT '杭州滨江总部·3F运营区',
+    geo_coords              VARCHAR(64)   NOT NULL DEFAULT '30.2084°N, 120.2120°E',
     distance_from_office_km NUMERIC(6,2)  NOT NULL DEFAULT 0.0,
     net_conn_kind           VARCHAR(48)   NOT NULL DEFAULT 'corp_wifi'
         CHECK (net_conn_kind IN ('corp_lan', 'corp_wifi', 'corp_vpn', 'cellular_5g', 'external_wifi_or_hotspot')),
-    connected_ssid_or_nic   VARCHAR(128)  NOT NULL DEFAULT 'Demo-Office-WiFi',
+    connected_ssid_or_nic   VARCHAR(128)  NOT NULL DEFAULT 'PanAsia-Corp-5G',
     gateway_egress_note     VARCHAR(255)  NOT NULL DEFAULT '公司软路由透明路由至独享家宽IP',
     remote_locked           BOOLEAN       NOT NULL DEFAULT FALSE,
     compliance_note         TEXT          NOT NULL DEFAULT '',

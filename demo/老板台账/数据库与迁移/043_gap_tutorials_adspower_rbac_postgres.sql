@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS ledger_tutorial_templates (
     title            VARCHAR(255) NOT NULL,
     version          VARCHAR(32)  NOT NULL DEFAULT 'v1.0',
     summary          TEXT         NOT NULL DEFAULT '',
-    author_staff     VARCHAR(64)  NOT NULL DEFAULT '演示开店主管(主管)',
+    author_staff     VARCHAR(64)  NOT NULL DEFAULT '周安(主管)',
     status           VARCHAR(32)  NOT NULL DEFAULT 'draft'
         CHECK (status IN ('draft', 'pending_boss', 'published', 'archived')),
     reward_points    INTEGER      NOT NULL DEFAULT 8,
@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS ledger_onboarding_cases (
     linked_alipay_case_id VARCHAR(64)  REFERENCES ledger_onboarding_cases(id) ON DELETE SET NULL,
     case_title            VARCHAR(255) NOT NULL,
     assigned_staff        VARCHAR(64)  NOT NULL,
-    supervisor_staff      VARCHAR(64)  NOT NULL DEFAULT '演示开店主管',
+    supervisor_staff      VARCHAR(64)  NOT NULL DEFAULT '周安',
     status                VARCHAR(32)  NOT NULL DEFAULT 'in_progress'
         CHECK (status IN ('in_progress', 'blocked', 'completed')),
     started_at            DATE         NOT NULL DEFAULT CURRENT_DATE,

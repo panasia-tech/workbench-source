@@ -8,14 +8,25 @@
 from __future__ import annotations
 import csv
 import datetime as dt
+import gzip
+import html as html_lib
 import io
+import ipaddress
 import json
 import mimetypes
 import os
+
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/svg+xml", ".svg")
+import re
+import socket
 import sqlite3
 import traceback
+import urllib.error
 import urllib.parse
+import urllib.request
 import uuid
+from html.parser import HTMLParser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +36,7 @@ from db_init_and_seed import (
     FLOW_DIRECTION_LABELS,
     PLATFORM_LABELS,
     SETTLEMENT_CHANNEL_LABELS,
+    ensure_store_catalog_schema_and_seed,
     init_db,
     sync_phone_bindings,
 )
@@ -66,21 +78,31 @@ from dispatch_capacity_seed import (
     list_dispatch_capacity_policies,
     save_dispatch_capacity_policies,
 )
+from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
+from anomaly_engine import build_classified_anomalies_payload, upsert_anomaly_ticket
+from tutorial_ledger_seed import (
+    TutorialLedgerError,
+    build_mcp_tutorial_coverage,
+    build_tutorial_ledger_payload,
+    ensure_tutorial_ledger_seeded,
+    get_tutorial_ledger_node,
+    update_tutorial_ledger_node,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 DB_PATH = Path(os.environ.get("LEDGER_DB_PATH", str(DEFAULT_DB_PATH)))
-BUILD_ID = "anchor-boss-master-ledger-desktop-20261118-v8-offline-demo"
+BUILD_ID = "anchor-boss-master-ledger-desktop-20261124-v10"
 
 ALLOWED_TABLES = {
     "legal_persons": [
-        "name", "id_card_no", "primary_phone", "residence_city", "face_verify_sla",
+        "name", "id_card_no", "birth_year", "personal_alipay_quota", "primary_phone", "residence_city", "face_verify_sla",
         "agency_contract_no", "contract_expires_at", "status", "notes"
     ],
     "business_entities": [
         "legal_person_id", "entity_code", "entity_name", "uscc", "entity_type",
         "registration_authority", "established_date", "registered_address",
-        "business_scope", "license_status", "target_store_slots", "notes"
+        "business_scope", "biz_major_type", "biz_sub_category", "fund_pooling_mode", "needs_procurement_split", "license_status", "target_store_slots", "notes"
     ],
     "tax_registrations": [
         "business_entity_id", "tax_bureau_name", "taxpayer_type", "collection_mode",
@@ -95,7 +117,7 @@ ALLOWED_TABLES = {
     ],
     "alipay_accounts": [
         "legal_person_id", "business_entity_id", "account_code", "account_name",
-        "login_email", "alipay_uid", "entity_fund_slot", "trade_direction",
+        "login_email", "alipay_uid", "account_ownership", "pooling_mode", "entity_fund_slot", "trade_direction",
         "is_entity_master_fund", "corporate_pay_enabled", "master_alipay_id",
         "daily_limit_fen", "single_tx_limit_fen", "bound_sim_id",
         "settlement_bank", "settlement_card_no", "balance_fen", "frozen_reserve_fen",
@@ -146,7 +168,11 @@ ALLOWED_TABLES = {
         "settlement_cycle", "commission_rate_bps", "deposit_fen", "deposit_source_ref",
         "frozen_balance_fen", "month_gmv_fen", "month_cost_fen", "month_refund_fen",
         "tax_invoice_mode", "finance_book_code",
-        "daily_quota_note", "operator_staff", "account_status", "notes"
+        "daily_quota_note", "operator_staff",
+        "biz_major_type", "selling_category", "selling_items", "store_url",
+        "homepage_crawl_status", "homepage_title", "homepage_bio",
+        "homepage_cover_url", "homepage_items_json", "homepage_crawled_at", "homepage_crawl_note",
+        "account_status", "notes"
     ],
 }
 
@@ -158,6 +184,7 @@ NULLABLE_FK_COLS = {
 }
 
 INT_COLS = {
+    "birth_year", "personal_alipay_quota", "needs_procurement_split",
     "target_store_slots", "quarter_sales_fen", "quarter_exempt_limit_fen",
     "report_year", "is_entity_master_fund", "corporate_pay_enabled",
     "daily_limit_fen", "single_tx_limit_fen", "balance_fen", "frozen_reserve_fen",
@@ -196,19 +223,518 @@ def rows_to_dicts(rows) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+BIZ_MAJOR_LABELS: dict[str, str] = {
+    "virtual": "虚拟",
+    "physical": "实物",
+    "service": "服务",
+    "procurement": "买券采购",
+    "marketing": "社媒引流",
+}
+
+FUND_POOLING_LABELS: dict[str, str] = {
+    "api_transfer": "有限公司·转账API自动归集",
+    "fund_manager_pool": "个体户·资金管家同执照归集",
+    "manual_sweep": "手工转账/同名卡归集",
+}
+
+
+def compute_client_age(lp_row: dict, today: dt.date | None = None) -> int:
+    ref = today or dt.date.today()
+    id_card = str(lp_row.get("id_card_no") or "").strip()
+    byear = int(lp_row.get("birth_year") or 0)
+    if len(id_card) == 18 and id_card[6:14].isdigit():
+        y, m, d = int(id_card[6:10]), int(id_card[10:12]), int(id_card[12:14])
+        if 1900 <= y <= ref.year and 1 <= m <= 12 and 1 <= d <= 31:
+            return ref.year - y - ((ref.month, ref.day) < (m, d))
+    if 1900 <= byear <= ref.year:
+        return ref.year - byear
+    return 40
+
+STORE_TAXONOMY_TREE: dict[str, dict] = {
+    "virtual": {
+        "label": "虚拟",
+        "sub_categories": ["综合餐饮卡券", "连锁餐饮单店代付", "电影票与演出票", "景区与乐园门票", "影音与数字会员"],
+    },
+    "physical": {
+        "label": "实物",
+        "sub_categories": ["扫地机器人与智能清洁", "电脑显示器", "音箱与桌面喇叭", "耳机与穿戴音频", "3C外设与快充配件"],
+    },
+    "service": {
+        "label": "服务",
+        "sub_categories": ["CAD描图与工程制图", "AI商业生图与视觉设计", "远程刷机与游戏排障"],
+    },
+}
+
+
+def build_store_directory_summary(
+    entities: list[dict], platform_accounts: list[dict], lp_map: dict[str, dict]
+) -> dict:
+    """Build 3-tier store taxonomy linking major class -> sub-category -> items <-> stores <-> entities <-> legal persons."""
+    sales_stores = [
+        p for p in platform_accounts if p.get("account_role") == "sales_only" and p.get("account_status") != "retired"
+    ]
+    major_summary: dict[str, dict] = {}
+    taxonomy: list[dict] = []
+
+    for m_key in ("virtual", "physical", "service"):
+        m_label = BIZ_MAJOR_LABELS[m_key]
+        m_stores = [p for p in sales_stores if p.get("biz_major_type") == m_key]
+        m_ent_ids = {p.get("business_entity_id") for p in m_stores if p.get("business_entity_id")}
+        m_lp_ids = {p.get("legal_person_id") for p in m_stores if p.get("legal_person_id")}
+        sub_map: dict[str, list[dict]] = {}
+        for p in m_stores:
+            sc = (p.get("selling_category") or "未分类").strip()
+            sub_map.setdefault(sc, []).append(p)
+        m_items = {t for p in m_stores for t in (p.get("selling_item_tags") or [])}
+        major_summary[m_key] = {
+            "major_type": m_key,
+            "major_label": m_label,
+            "store_count": len(m_stores),
+            "entity_count": len(m_ent_ids),
+            "legal_person_count": len(m_lp_ids),
+            "sub_category_count": len(sub_map),
+            "item_count": len(m_items),
+        }
+
+        sub_list = []
+        for sub_name, sub_stores in sorted(sub_map.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            ent_codes = sorted({s.get("entity_code") or "-" for s in sub_stores})
+            lps = sorted({lp_map.get(s.get("legal_person_id") or "", {}).get("name") or "-" for s in sub_stores})
+            item_tags = sorted({t for s in sub_stores for t in (s.get("selling_item_tags") or [])})
+            sub_list.append({
+                "name": sub_name,
+                "store_count": len(sub_stores),
+                "entity_codes": ent_codes,
+                "legal_persons": lps,
+                "item_tags": item_tags,
+                "store_ids": [s["id"] for s in sub_stores],
+            })
+
+        taxonomy.append({
+            "major_type": m_key,
+            "major_label": m_label,
+            "store_count": len(m_stores),
+            "entity_count": len(m_ent_ids),
+            "legal_person_count": len(m_lp_ids),
+            "sub_categories": sub_list,
+        })
+
+    return {
+        "total_sales_stores": len(sales_stores),
+        "major_summary": major_summary,
+        "taxonomy": taxonomy,
+        "presets": STORE_TAXONOMY_TREE,
+    }
+
+
 class BusinessRuleError(Exception):
     pass
+
+
+def normalize_store_url(raw: str | None) -> str:
+    """Normalize and validate an HTTP/HTTPS store homepage URL; return empty string if blank."""
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    if "://" not in s:
+        s = "https://" + s
+    try:
+        parsed = urllib.parse.urlparse(s)
+    except Exception:
+        raise BusinessRuleError("店铺网址格式不对，请填写完整网址（如 https://www.goofish.com/...）")
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise BusinessRuleError("店铺网址格式不对，只支持 http:// 或 https:// 开头的网页地址")
+    return parsed.geturl()
+
+
+def _check_crawl_target_safe(hostname: str) -> None:
+    """Block loopback/private SSRF targets unless explicitly allowed in test mode."""
+    host_l = (hostname or "").strip().lower()
+    if not host_l:
+        raise BusinessRuleError("店铺网址缺少域名")
+    allow_local = os.environ.get("LEDGER_ALLOW_LOCAL_CRAWL") == "1"
+    if host_l in ("localhost", "127.0.0.1", "::1"):
+        if allow_local:
+            return
+        raise BusinessRuleError("为保护内网安全，不支持直接抓取本机或局域网地址")
+    try:
+        infos = socket.getaddrinfo(host_l, None)
+    except Exception:
+        return
+    for info in infos:
+        ip_raw = info[4][0].split("%")[0]
+        try:
+            ip_obj = ipaddress.ip_address(ip_raw)
+        except ValueError:
+            continue
+        if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast:
+            if allow_local and ip_obj.is_loopback:
+                continue
+            raise BusinessRuleError("为保护内网安全，不支持抓取内网或保留网段地址")
+
+
+class _StoreHomepageHTMLParser(HTMLParser):
+    """Lightweight zero-dependency HTML parser for extracting store title, bio, cover, JSON-LD and item titles."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_title = False
+        self.skip_depth = 0
+        self.in_ld_json = False
+        self.capture_tag = ""
+        self.tag_buf: list[str] = []
+        self.ld_buf: list[str] = []
+        self.title_parts: list[str] = []
+        self.meta: dict[str, str] = {}
+        self.h1_list: list[str] = []
+        self.candidates: list[str] = []
+        self.ld_blocks: list[str] = []
+        self.text_chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        attr_map = {str(k).lower(): (v or "") for k, v in attrs}
+        if t == "title":
+            self.in_title = True
+        elif t == "meta":
+            key = (attr_map.get("property") or attr_map.get("name") or "").strip().lower()
+            content = attr_map.get("content", "").strip()
+            if key and content and key not in self.meta:
+                self.meta[key] = content
+        elif t == "script":
+            stype = attr_map.get("type", "").lower()
+            if "ld+json" in stype:
+                self.in_ld_json = True
+                self.ld_buf = []
+            else:
+                self.skip_depth += 1
+        elif t in ("style", "noscript", "svg", "template"):
+            self.skip_depth += 1
+        elif self.skip_depth == 0 and t in ("h1", "h2", "h3", "h4", "a", "li", "p", "span", "div"):
+            cls = attr_map.get("class", "").lower()
+            if t in ("h1", "h2", "h3", "h4", "a") or any(k in cls for k in ("title", "name", "item", "goods", "product", "card", "sku")):
+                self.capture_tag = t
+                self.tag_buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t == "title":
+            self.in_title = False
+        elif t == "script":
+            if self.in_ld_json:
+                raw = "".join(self.ld_buf).strip()
+                if raw:
+                    self.ld_blocks.append(raw)
+                self.in_ld_json = False
+                self.ld_buf = []
+            elif self.skip_depth > 0:
+                self.skip_depth -= 1
+        elif t in ("style", "noscript", "svg", "template") and self.skip_depth > 0:
+            self.skip_depth -= 1
+        elif self.capture_tag == t:
+            txt = re.sub(r"\s+", " ", "".join(self.tag_buf)).strip()
+            if txt:
+                if t == "h1" and len(self.h1_list) < 3:
+                    self.h1_list.append(txt)
+                if 2 <= len(txt) <= 80:
+                    self.candidates.append(txt)
+            self.capture_tag = ""
+            self.tag_buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_parts.append(data)
+        if self.in_ld_json:
+            self.ld_buf.append(data)
+            return
+        if self.skip_depth > 0:
+            return
+        clean = re.sub(r"\s+", " ", data).strip()
+        if clean:
+            self.text_chunks.append(clean)
+        if self.capture_tag:
+            self.tag_buf.append(data)
+
+
+def _extract_items_from_ld(blocks: list[str]) -> list[dict]:
+    items: list[dict] = []
+
+    def walk(node) -> None:
+        if isinstance(node, list):
+            for x in node:
+                walk(x)
+            return
+        if not isinstance(node, dict):
+            return
+        ntype = str(node.get("@type") or "").lower()
+        name = str(node.get("name") or "").strip()
+        if name and any(k in ntype for k in ("product", "offer", "service")):
+            price_str = ""
+            offers = node.get("offers")
+            if isinstance(offers, dict) and offers.get("price") is not None:
+                price_str = f"¥{offers.get('price')}"
+            items.append({"title": name[:48], "price": price_str})
+        for v in node.values():
+            if isinstance(v, (dict, list)):
+                walk(v)
+
+    for b in blocks:
+        try:
+            walk(json.loads(b))
+        except Exception:
+            continue
+    return items
+
+
+def _clean_item_candidates(raw_lines: list[str], existing: list[dict] | None = None) -> list[dict]:
+    stop_words = ("首页", "登录", "注册", "帮助", "关于我们", "联系客服", "隐私政策", "用户协议", "更多", "全部商品", "店铺首页", "手机版")
+    out: list[dict] = list(existing or [])
+    seen = {x["title"].lower() for x in out if x.get("title")}
+    for line in raw_lines:
+        s = re.sub(r"\s+", " ", str(line or "")).strip(" -|·•\t\r\n")
+        if len(s) < 2 or len(s) > 64:
+            continue
+        if any(s == sw or s.startswith(sw + " ") for sw in stop_words):
+            continue
+        if s.startswith(("http://", "https://")):
+            continue
+        m_price = re.search(r"([¥￥]\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*元)", s)
+        price = m_price.group(1).replace(" ", "") if m_price else ""
+        title = re.sub(r"([¥￥]\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*元)", "", s).strip(" -|·•/：:")
+        if len(title) < 2:
+            continue
+        key = title.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"title": title[:48], "price": price})
+        if len(out) >= 12:
+            break
+    return out
+
+
+def extract_from_pasted_homepage_text(text: str, page_url: str = "") -> dict:
+    """Extract store title, bio and product items from user-pasted homepage text."""
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in (text or "").splitlines()]
+    lines = [ln for ln in lines if ln]
+    title = lines[0][:80] if lines else ""
+    bio = lines[1][:160] if len(lines) > 1 else ""
+    body_lines = lines[1:] if len(lines) > 2 else lines
+    items = _clean_item_candidates(body_lines, [])
+    suggested = "、".join(x["title"] for x in items[:5])
+    return {
+        "store_url": page_url,
+        "crawl_status": "ok" if items or title else "failed",
+        "http_status": 200 if (items or title) else 0,
+        "page_title": title,
+        "page_bio": bio,
+        "cover_url": "",
+        "items": items,
+        "suggested_selling_items": suggested,
+        "raw_excerpt": "\n".join(lines[:15])[:800],
+        "crawl_note": (
+            "已从粘贴的主页文字中识别出在卖商品，点「一键填进卖什么」即可带入"
+            if items
+            else "粘贴文字里暂未识别出明显商品名，建议每行放 1 个商品名称"
+        ),
+    }
+
+
+def crawl_store_homepage_url(url: str) -> dict:
+    """Fetch a store homepage over HTTP/HTTPS and parse title, bio, cover image and product candidates."""
+    norm_url = normalize_store_url(url)
+    parsed = urllib.parse.urlparse(norm_url)
+    _check_crawl_target_safe(parsed.hostname or "")
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Accept-Encoding": "gzip",
+    }
+    req = urllib.request.Request(norm_url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            http_code = int(getattr(resp, "status", 200) or 200)
+            final_url = resp.geturl() or norm_url
+            raw = resp.read(524288)
+            enc = (resp.headers.get("Content-Encoding") or "").lower()
+            if "gzip" in enc:
+                try:
+                    raw = gzip.decompress(raw)
+                except Exception:
+                    pass
+            ctype = resp.headers.get("Content-Type") or ""
+            charset = "utf-8"
+            m_cs = re.search(r"charset=([A-Za-z0-9_-]+)", ctype, re.I)
+            if m_cs:
+                charset = m_cs.group(1)
+            try:
+                body_html = raw.decode(charset, errors="replace")
+            except LookupError:
+                body_html = raw.decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as he:
+        code = int(getattr(he, "code", 0) or 0)
+        if code in (401, 403):
+            return {
+                "store_url": norm_url,
+                "crawl_status": "login_required",
+                "http_status": code,
+                "page_title": "",
+                "page_bio": "",
+                "cover_url": "",
+                "items": [],
+                "suggested_selling_items": "",
+                "raw_excerpt": "",
+                "crawl_note": "该平台需要先登录才让看主页，请用下方「粘贴主页文字」一键提取在卖商品",
+            }
+        return {
+            "store_url": norm_url,
+            "crawl_status": "failed",
+            "http_status": code,
+            "page_title": "",
+            "page_bio": "",
+            "cover_url": "",
+            "items": [],
+            "suggested_selling_items": "",
+            "raw_excerpt": "",
+            "crawl_note": f"这个店铺网页暂时拒绝访问（状态码 {code}），请先用下方粘贴文字登记",
+        }
+    except Exception:
+        return {
+            "store_url": norm_url,
+            "crawl_status": "failed",
+            "http_status": 0,
+            "page_title": "",
+            "page_bio": "",
+            "cover_url": "",
+            "items": [],
+            "suggested_selling_items": "",
+            "raw_excerpt": "",
+            "crawl_note": "暂时连不上这个店铺网址，请检查网址是否有效、网络是否通畅，或直接手填/粘贴",
+        }
+
+    parser = _StoreHomepageHTMLParser()
+    try:
+        parser.feed(body_html)
+        parser.close()
+    except Exception:
+        pass
+
+    raw_title = (parser.meta.get("og:title") or "".join(parser.title_parts) or (parser.h1_list[0] if parser.h1_list else "")).strip()
+    page_title = html_lib.unescape(re.sub(r"\s+", " ", raw_title))[:120]
+    raw_bio = (parser.meta.get("og:description") or parser.meta.get("description") or "").strip()
+    page_bio = html_lib.unescape(re.sub(r"\s+", " ", raw_bio))[:240]
+    cover_raw = (parser.meta.get("og:image") or "").strip()
+    cover_url = urllib.parse.urljoin(final_url, cover_raw) if cover_raw else ""
+
+    ld_items = _extract_items_from_ld(parser.ld_blocks)
+    # Prioritize candidates that look like products (contain price or inside card tags)
+    priced = [c for c in parser.candidates if re.search(r"[¥￥]\s*\d", c)]
+    others = [c for c in parser.candidates if c not in priced and c != page_title]
+    items = _clean_item_candidates(priced + others, ld_items)
+
+    joined_text = " ".join(parser.text_chunks[:40])
+    raw_excerpt = re.sub(r"\s+", " ", joined_text)[:600]
+    login_markers = ("登录", "请先登录", "安全验证", "验证码", "滑块", "访问受限", "请用手机打开", "扫码登录", "captcha", "login")
+    hit_login = any(mk in page_title.lower() or mk in joined_text[:300].lower() for mk in login_markers)
+
+    if hit_login and len(items) < 2:
+        return {
+            "store_url": final_url,
+            "crawl_status": "login_required",
+            "http_status": http_code,
+            "page_title": page_title,
+            "page_bio": page_bio,
+            "cover_url": cover_url,
+            "items": items,
+            "suggested_selling_items": "、".join(x["title"] for x in items[:5]),
+            "raw_excerpt": raw_excerpt,
+            "crawl_note": "该平台要求先登录才能看全部在卖商品；可直接复制网页或手机里的主页文字粘贴到下方一键识别",
+        }
+
+    suggested = "、".join(x["title"] for x in items[:5])
+    return {
+        "store_url": final_url,
+        "crawl_status": "ok",
+        "http_status": http_code,
+        "page_title": page_title,
+        "page_bio": page_bio,
+        "cover_url": cover_url,
+        "items": items,
+        "suggested_selling_items": suggested,
+        "raw_excerpt": raw_excerpt,
+        "crawl_note": (
+            f"已抓到店铺主页「{page_title or '未命名'}」，共识别 {len(items)} 项展示商品"
+            if items
+            else f"已抓到主页标题与简介，暂未发现明确商品列表"
+        ),
+    }
 
 
 def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, record_id: str | None = None) -> None:
     cur = conn.cursor()
 
-    if table == "alipay_accounts":
+    if table == "business_entities":
+        ent_type = (data.get("entity_type") or "").strip()
+        p_mode = (data.get("fund_pooling_mode") or "").strip()
+        if not ent_type and record_id:
+            old_ent = cur.execute("SELECT entity_type FROM business_entities WHERE id = ?", (record_id,)).fetchone()
+            ent_type = old_ent["entity_type"] if old_ent else ""
+        if ent_type and ent_type != "company" and p_mode == "api_transfer":
+            raise BusinessRuleError(
+                "个体工商户无支付宝转账 API 权限：仅【有限责任公司】支持支付宝开放平台转账 API；个体户请选「资金管家同执照归集 (fund_manager_pool)」，将同执照钱汇入主池后开通因公支付！"
+            )
+
+    elif table == "alipay_accounts":
         be_id = data.get("business_entity_id")
+        lp_id = data.get("legal_person_id")
         direction = data.get("trade_direction")
         is_master = int(data.get("is_entity_master_fund") or 0)
         corp_pay = int(data.get("corporate_pay_enabled") or 0)
         master_id = data.get("master_alipay_id") or None
+        ownership = (data.get("account_ownership") or "").strip() or "enterprise"
+        pooling_mode = (data.get("pooling_mode") or "").strip()
+
+        ent_row = cur.execute(
+            "SELECT entity_type, entity_name, fund_pooling_mode FROM business_entities WHERE id = ?",
+            (be_id,),
+        ).fetchone()
+        if ent_row:
+            if not pooling_mode:
+                pooling_mode = "api_transfer" if ent_row["entity_type"] == "company" else (ent_row["fund_pooling_mode"] or "fund_manager_pool")
+                data["pooling_mode"] = pooling_mode
+            if ent_row["entity_type"] != "company" and pooling_mode == "api_transfer":
+                raise BusinessRuleError(
+                    f"个体工商户无支付宝转账 API 权限：「{ent_row['entity_name']}」不是有限公司，请用支付宝「资金管家 · 账户集管理」把同营业执照收款汇到一个主账户后再开通因公支付！"
+                )
+
+        if ownership == "personal_procurement":
+            if direction != "purchase_only" or corp_pay != 1 or not master_id:
+                raise BusinessRuleError(
+                    "个人采购支付宝规范阻断：个人支付宝只做因公支付采购（purchase_only + 开启因公付 + 绑定同执照主池），不能设为主资金池或销售收款号！"
+                )
+            if lp_id:
+                lp_row = cur.execute("SELECT * FROM legal_persons WHERE id = ?", (lp_id,)).fetchone()
+                if lp_row:
+                    age = compute_client_age(dict(lp_row))
+                    quota = int(lp_row["personal_alipay_quota"] or (3 if age >= 60 else 2))
+                    if age < 60 and quota > 2:
+                        quota = 2
+                    used = cur.execute(
+                        """SELECT COUNT(*) FROM alipay_accounts
+                           WHERE legal_person_id = ? AND account_ownership = 'personal_procurement'
+                             AND account_status <> 'retired' AND id <> ?""",
+                        (lp_id, record_id or ""),
+                    ).fetchone()[0]
+                    if used >= quota:
+                        age_hint = "60岁以上客户最多可配 3 个" if age >= 60 else "未满60岁常规客户留1个自用、最多配 2 个"
+                        raise BusinessRuleError(
+                            f"个人采购支付宝配额阻断：委托客户「{lp_row['name']}」（{age}岁，{age_hint}）当前已绑定 {used}/{quota} 个个人采购支付宝，无法继续超额绑定！"
+                        )
 
         if is_master == 1:
             if direction != "master_fund":
@@ -265,6 +791,8 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
                     )
 
     elif table == "platform_accounts":
+        if "store_url" in data:
+            data["store_url"] = normalize_store_url(data.get("store_url"))
         plat = data.get("platform")
         role = data.get("account_role")
         ali_id = data.get("alipay_account_id")
@@ -305,7 +833,7 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
                             f"为防单机浏览器缓存撑爆与硬件故障连坐，请将该账号分配至集群其他空闲 Mac Pro（如 MAC-PRO-07 ~ MAC-PRO-09）！"
                         )
 
-        # 校验1：一个平台必须一个家宽，不同平台可以复用！
+        # 校验1：1 条家宽只绑 1 个浏览器窗口，窗内同平台必须独占1店，仅不同平台可同窗复用！
         if proxy_id and status != "retired":
             conflict = cur.execute(
                 """SELECT pa.display_name, pa.account_code, px.proxy_code, px.exit_ip
@@ -318,7 +846,7 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
                 plat_cn = PLATFORM_LABELS.get(plat, plat)
                 raise BusinessRuleError(
                     f"同平台家宽冲突阻断：家宽代理 {conflict['proxy_code']} ({conflict['exit_ip']}) 下已存在【{plat_cn}】账号「{conflict['display_name']}」。"
-                    f"规则要求：同一个平台必须独占一条家宽IP，仅不同平台之间可以复用！"
+                    f"现行铁律：1 条家宽返代 IP 只能绑 1 个浏览器窗口；该窗口内可放淘宝、小红书、闲鱼等不同平台各 1 家店，严禁同平台多店共用！"
                 )
 
         # 校验2：平台角色固有红线（例如大众点评/抖省省必为采购，小店/网店/抖店必为销售）
@@ -421,6 +949,21 @@ def validate_before_write(conn: sqlite3.Connection, table: str, data: dict, reco
                         f"Mac Pro 50槽位容量红线阻断：宿主机「{m_row['host_code']}」({m_row['ram_total_gb']}GB) 已达 {max(acc_cnt, win_cnt)}/{max_q} 窗口/账号上限！"
                         f"单台 64GB Mac Pro 严格限制最多放 50 个账号槽位，请改选空闲 Mac Pro 机柜！"
                     )
+        px_id = data.get("proxy_ip_id")
+        if px_id:
+            win_conflict = cur.execute(
+                """SELECT a.profile_code, a.window_name, px.proxy_code, px.exit_ip
+                   FROM adspower_profiles a
+                   JOIN proxy_ips px ON px.id = a.proxy_ip_id
+                   WHERE a.proxy_ip_id = ? AND a.id <> ?""",
+                (px_id, record_id or ""),
+            ).fetchone()
+            if win_conflict:
+                raise BusinessRuleError(
+                    f"一宽带一窗口红线阻断：家宽代理 {win_conflict['proxy_code']} ({win_conflict['exit_ip']}) "
+                    f"已被浏览器窗口「{win_conflict['window_name']}」({win_conflict['profile_code']}) 独占绑定！"
+                    f"现行铁律：1 条家宽返代 IP 只能给 1 个 AdsPower 浏览器窗口使用（该窗口内可放淘宝/小红书/闲鱼等不同平台各 1 家店），严禁 2 个窗口共用 1 条家宽！"
+                )
 
 
 def validate_before_delete(conn: sqlite3.Connection, table: str, record_id: str) -> None:
@@ -453,8 +996,10 @@ def build_bootstrap_payload(
 ) -> dict:
     if today is None:
         today = dt.date.today()
+    ensure_store_catalog_schema_and_seed(conn)
     ensure_tutorials_and_gaps_seeded(conn)
     ensure_cluster_and_health_seeded(conn)
+    ensure_tutorial_ledger_seeded(conn)
     ensure_vault_tables_and_seed(conn)
     cur = conn.cursor()
 
@@ -493,6 +1038,15 @@ def build_bootstrap_payload(
 
     platform_accounts = rows_to_dicts(cur.execute("SELECT * FROM platform_accounts ORDER BY platform, account_code").fetchall())
     pa_map = {r["id"]: r for r in platform_accounts}
+    snaps_by_pa: dict[str, list[dict]] = {}
+    for srow in rows_to_dicts(
+        cur.execute("SELECT * FROM store_homepage_snapshots ORDER BY crawled_at DESC, id DESC").fetchall()
+    ):
+        try:
+            srow["items"] = json.loads(srow.get("extracted_items_json") or "[]")
+        except Exception:
+            srow["items"] = []
+        snaps_by_pa.setdefault(srow["platform_account_id"], []).append(srow)
 
     phone_bindings = rows_to_dicts(cur.execute("SELECT * FROM phone_bindings WHERE status = 'active' ORDER BY sim_card_id, rebind_priority, id").fetchall())
     bindings_by_sim: dict[str, list[dict]] = {}
@@ -593,7 +1147,22 @@ def build_bootstrap_payload(
         # 列表接口绝不下发明文密码（家宽代理密码统一经由 2FA 密码保险箱按需解密查看）
         px["proxy_pass"] = "••••••••"
 
-    # Enrich Alipays
+    # Enrich Alipays & compute personal procurement usage per client
+    personal_used_by_lp: dict[str, int] = {}
+    for a in alipays:
+        if (a.get("account_ownership") or "enterprise") == "personal_procurement" and a.get("account_status") != "retired":
+            personal_used_by_lp[a["legal_person_id"]] = personal_used_by_lp.get(a["legal_person_id"], 0) + 1
+
+    for lp in legal_persons:
+        age = compute_client_age(lp, today)
+        quota = int(lp.get("personal_alipay_quota") or (3 if age >= 60 else 2))
+        used = personal_used_by_lp.get(lp["id"], 0)
+        lp["client_age"] = age
+        lp["is_senior_60_plus"] = age >= 60
+        lp["personal_alipay_quota"] = quota
+        lp["personal_alipay_used_count"] = used
+        lp["personal_alipay_remaining"] = max(0, quota - used)
+
     subs_by_master: dict[str, list[dict]] = {}
     for a in alipays:
         if a["master_alipay_id"]:
@@ -606,9 +1175,21 @@ def build_bootstrap_payload(
 
     for a in alipays:
         ent = ent_map.get(a["business_entity_id"], {})
+        lp_d = lp_map.get(a["legal_person_id"], {})
         a["entity_name"] = ent.get("entity_name", "-")
         a["entity_code"] = ent.get("entity_code", "-")
-        a["legal_person_name"] = lp_map.get(a["legal_person_id"], {}).get("name", "-")
+        a["entity_type"] = ent.get("entity_type", "individual_business")
+        a["entity_biz_major_type"] = ent.get("biz_major_type") or ""
+        a["legal_person_name"] = lp_d.get("name", "-")
+        a["legal_person_age"] = lp_d.get("client_age", 40)
+        a["legal_person_personal_quota"] = lp_d.get("personal_alipay_quota", 2)
+        a["legal_person_personal_used"] = lp_d.get("personal_alipay_used_count", 0)
+        own = (a.get("account_ownership") or "enterprise").strip() or "enterprise"
+        a["account_ownership"] = own
+        a["account_ownership_label"] = "个人采购支付宝" if own == "personal_procurement" else "企业支付宝"
+        pmode = (a.get("pooling_mode") or "").strip() or ("api_transfer" if a["entity_type"] == "company" else (ent.get("fund_pooling_mode") or "fund_manager_pool"))
+        a["pooling_mode"] = pmode
+        a["pooling_mode_label"] = FUND_POOLING_LABELS.get(pmode, pmode)
         a["master_account_name"] = ali_map.get(a["master_alipay_id"], {}).get("account_name", "") if a["master_alipay_id"] else ""
         a["master_account_code"] = ali_map.get(a["master_alipay_id"], {}).get("account_code", "") if a["master_alipay_id"] else ""
         a["bound_phone"] = sim_map.get(a["bound_sim_id"], {}).get("phone_number", "") if a["bound_sim_id"] else ""
@@ -658,6 +1239,22 @@ def build_bootstrap_payload(
         e["legal_person_name"] = lp_map.get(e["legal_person_id"], {}).get("name", "-")
         ent_alis = [a for a in alipays if a["business_entity_id"] == e["id"]]
         ent_pas = [p for p in platform_accounts if p["business_entity_id"] == e["id"] and p["account_status"] != "retired"]
+        plat_counts: dict[str, int] = {}
+        for p in ent_pas:
+            if p["account_role"] == "sales_only":
+                plat_counts[p["platform"]] = plat_counts.get(p["platform"], 0) + 1
+        e["biz_major_type"] = e.get("biz_major_type") or "virtual"
+        e["biz_major_label"] = BIZ_MAJOR_LABELS.get(e["biz_major_type"], e["biz_major_type"])
+        e["biz_sub_category"] = e.get("biz_sub_category") or "餐饮茶饮券"
+        pmode = (e.get("fund_pooling_mode") or "").strip() or ("api_transfer" if e.get("entity_type") == "company" else "fund_manager_pool")
+        e["fund_pooling_mode"] = pmode
+        e["fund_pooling_label"] = FUND_POOLING_LABELS.get(pmode, pmode)
+        e["api_transfer_supported"] = e.get("entity_type") == "company"
+        e["needs_procurement_split"] = int(e.get("needs_procurement_split") or (1 if e["biz_major_type"] == "physical" else 0))
+        e["personal_procurement_alipay_count"] = sum(
+            1 for a in ent_alis if a.get("account_ownership") == "personal_procurement" and a.get("account_status") != "retired"
+        )
+        e["platform_store_counts"] = plat_counts
         e["alipay_count"] = len(ent_alis)
         e["master_alipay"] = next((a for a in ent_alis if a["is_entity_master_fund"] == 1), None)
         e["purchase_alipay_count"] = sum(1 for a in ent_alis if a["trade_direction"] == "purchase_only")
@@ -721,6 +1318,16 @@ def build_bootstrap_payload(
         ent = ent_map.get(p["business_entity_id"], {}) if p["business_entity_id"] else {}
         p["entity_code"] = ent.get("entity_code", "个人/非执照号")
         p["entity_name"] = ent.get("entity_name", "无需执照主体")
+        if p["account_role"] == "purchase_only":
+            maj = p.get("biz_major_type") or "procurement"
+        elif p["account_role"] == "marketing_only":
+            maj = p.get("biz_major_type") or "marketing"
+        else:
+            maj = p.get("biz_major_type") or ent.get("biz_major_type") or "virtual"
+        p["biz_major_type"] = maj
+        p["biz_major_label"] = BIZ_MAJOR_LABELS.get(maj, maj)
+        raw_items = (p.get("selling_items") or p.get("virtual_biz_usage") or "").strip()
+        p["selling_item_tags"] = [t.strip() for t in re.split(r"[、,，/;\n]+", raw_items) if t.strip()]
         ali = ali_map.get(p["alipay_account_id"], {}) if p["alipay_account_id"] else {}
         p["alipay_code"] = ali.get("account_code", "")
         p["alipay_name"] = ali.get("account_name", "")
@@ -758,6 +1365,13 @@ def build_bootstrap_payload(
         p["estimated_fee_fen"] = est_fee
         p["net_margin_fen"] = (gmv - rfd - cost - est_fee) if p["account_role"] == "sales_only" else 0
         p["net_purchase_fen"] = max(0, cost - rfd) if p["account_role"] == "purchase_only" else 0
+        try:
+            p["homepage_items"] = json.loads(p.get("homepage_items_json") or "[]")
+        except Exception:
+            p["homepage_items"] = []
+        pa_snaps = snaps_by_pa.get(p["id"], [])
+        p["homepage_snapshot_count"] = len(pa_snaps)
+        p["recent_snapshots"] = pa_snaps[:5]
 
     for sfr in sim_fee_records:
         sm = sim_map.get(sfr["sim_card_id"], {})
@@ -788,6 +1402,10 @@ def build_bootstrap_payload(
     ]
 
     same_plat_proxy_conflicts = [px["proxy_code"] for px in proxies if px["has_same_platform_conflict"]]
+    multi_window_proxy_conflicts = [
+        f"{px['proxy_code']}({px['bound_window_count']}窗)"
+        for px in proxies if int(px.get("bound_window_count") or 0) > 1
+    ]
     expiring_or_expired_proxies = [
         {"id": px["id"], "proxy_code": px["proxy_code"], "exit_ip": px["exit_ip"], "expires_at": px["expires_at"], "days_left": px["days_left"], "reused_count": px["reused_platform_count"]}
         for px in proxies if px["days_left"] is not None and px["days_left"] <= 7
@@ -804,6 +1422,13 @@ def build_bootstrap_payload(
     quota_overruns = [f"{q['holder_name']}-{q['carrier']}" for q in carrier_quotas if q["remaining_slots"] < 0]
     missing_tax_or_ar = [e["entity_code"] for e in entities if not e["tax_registration"] or not e["latest_annual_report"]]
 
+    illegal_api_entities = [
+        e["entity_code"] for e in entities if e.get("entity_type") != "company" and e.get("fund_pooling_mode") == "api_transfer"
+    ]
+    personal_quota_overruns = [
+        f"{lp['name']}({lp['personal_alipay_used_count']}/{lp['personal_alipay_quota']})"
+        for lp in legal_persons if lp["personal_alipay_used_count"] > lp["personal_alipay_quota"]
+    ]
     guardrails = [
         {
             "code": "RULE_TAX_ENTITY_ISOLATION",
@@ -811,6 +1436,17 @@ def build_bootstrap_payload(
             "passed": len(cross_entity_violations) == 0 and len(missing_master_entities) == 0,
             "summary": f"已核验 {len(entities)} 个营业执照主体、{len(alipays)} 个企业支付宝：每主体唯一主资金池，跨主体因公支付串户 {len(cross_entity_violations)} 起。",
             "violations": cross_entity_violations + missing_master_entities,
+        },
+        {
+            "code": "RULE_ALIPAY_POOLING_AND_PERSONAL_QUOTA",
+            "title": "归集与个人采购配额：有限公司API转账 vs 个体户资金管家归集 · 年龄限2/3个个人采购户",
+            "passed": len(illegal_api_entities) == 0 and len(personal_quota_overruns) == 0,
+            "summary": (
+                f"有限公司转账API主体 {sum(1 for e in entities if e.get('api_transfer_supported'))} 家，"
+                f"个体户资金管家归集 {sum(1 for e in entities if not e.get('api_transfer_supported'))} 家（越权API {len(illegal_api_entities)} 起）；"
+                f"个人采购支付宝配额超限 {len(personal_quota_overruns)} 起。"
+            ),
+            "violations": illegal_api_entities + personal_quota_overruns,
         },
         {
             "code": "RULE_BUY_SELL_SEGREGATION",
@@ -821,10 +1457,10 @@ def build_bootstrap_payload(
         },
         {
             "code": "RULE_PROXY_ONE_PER_PLATFORM",
-            "title": "家宽防关联红线：同一平台必须独占一条家宽IP，不同平台允许安全复用",
-            "passed": len(same_plat_proxy_conflicts) == 0,
-            "summary": f"在用 {len(proxies)} 条 ¥10/月家宽代理，承载 {len(platform_accounts)} 个跨平台账号，同平台撞IP {len(same_plat_proxy_conflicts)} 起；7天内到期/已过期家宽 {len(expiring_or_expired_proxies)} 条。",
-            "violations": same_plat_proxy_conflicts,
+            "title": "家宽与专窗铁律：1 条家宽只绑 1 个浏览器窗口 · 窗内可放不同平台各 1 店，严禁同平台多店",
+            "passed": len(same_plat_proxy_conflicts) == 0 and len(multi_window_proxy_conflicts) == 0,
+            "summary": f"在用 {len(proxies)} 条 ¥10/月家宽代理，严格 1:1 对应唯一浏览器窗口（跨窗复用违规 {len(multi_window_proxy_conflicts)} 起），承载 {len(platform_accounts)} 个账号（同平台撞IP {len(same_plat_proxy_conflicts)} 起）；7天内到期/已过期家宽 {len(expiring_or_expired_proxies)} 条。",
+            "violations": same_plat_proxy_conflicts + multi_window_proxy_conflicts,
         },
         {
             "code": "RULE_SIM_QUOTA_AND_CONTRACT",
@@ -957,7 +1593,7 @@ def build_bootstrap_payload(
             "level": "red",
             "category": "定位×公司受控网红线",
             "legal_person_id": "",
-            "assigned_staff": "演示开店主管/各保管人",
+            "assigned_staff": "周安/各保管人",
             "title": f"【上班设备在岗与公司网巡检】检出 {cluster_health['summary']['loc_net_violation_count']} 台设备违规（人在公司未连公司网 / 未报备私带离司）",
             "detail": "按《公司设备使用协议》：上班时间在公司必须连接公司受控网，离司必须持有居家审批并拨通公司 VPN",
             "action_type": "jump_health",
@@ -970,7 +1606,7 @@ def build_bootstrap_payload(
             "level": "red",
             "category": "Mac Pro 负载与温度",
             "legal_person_id": "",
-            "assigned_staff": "演示员工丙/演示开店主管",
+            "assigned_staff": "林婷/周安",
             "title": f"【64GB Mac Pro 负载/高温红灯】{cluster_health['summary']['critical_host_count']} 台宿主机内存高压/高温告警（总槽位已用 {cluster_health['summary']['total_mounted_accounts']}/500）",
             "detail": "点击进入『07 Ads·设备健康·定位』专页一键清理浏览器冗余缓存降温降载",
             "action_type": "jump_health",
@@ -996,7 +1632,7 @@ def build_bootstrap_payload(
         gap_overview = {**gap_overview, "action_issues": merged_issues, "issues": merged_issues}
 
     # 按角色严格隔离数据（总经办与非开店部门主管不接触底层支付宝余额、税表、家宽代理IP与号卡隐私！）
-    is_asset_role = viewer_role == "boss" or (viewer_role == "supervisor" and viewer_staff in ("", "演示开店主管"))
+    is_asset_role = viewer_role == "boss" or (viewer_role == "supervisor" and viewer_staff in ("", "周安"))
     if viewer_role == "employee" and viewer_staff:
         visible_cases = [c for c in cases_summary if c["assigned_staff"] == viewer_staff]
         visible_alis = [a for a in alipays if a.get("onboarding_case_id") in {c["id"] for c in visible_cases}]
@@ -1018,16 +1654,16 @@ def build_bootstrap_payload(
             "today": today.isoformat(),
             "viewer_role": viewer_role,
             "viewer_staff": viewer_staff,
-            "staff_roster": ["演示员工甲", "演示员工乙", "演示员工丙", "演示员工丁"],
+            "staff_roster": ["陈晓雯", "赵宇", "林婷", "李航"],
             "supervisor_roster": [
-                {"staff": "演示开店主管", "label": "演示开店主管 · 开店中控主管", "workbench": "account_ops"},
-                {"staff": "演示销售主管", "label": "演示销售主管 · 销售工作台主管", "workbench": "sales"},
-                {"staff": "演示客服主管", "label": "演示客服主管 · 客服工作台主管", "workbench": "cs"},
-                {"staff": "演示采购主管", "label": "演示采购主管 · 采购工作台主管", "workbench": "procurement"},
-                {"staff": "演示仓管主管", "label": "演示仓管主管 · 仓管工作台主管", "workbench": "warehouse"},
+                {"staff": "周安", "label": "周安 · 开店中控主管", "workbench": "account_ops"},
+                {"staff": "陆铭", "label": "陆铭 · 销售工作台主管", "workbench": "sales"},
+                {"staff": "苏晴", "label": "苏晴 · 客服工作台主管", "workbench": "cs"},
+                {"staff": "郑凯", "label": "郑凯 · 采购工作台主管", "workbench": "procurement"},
+                {"staff": "马强", "label": "马强 · 仓管工作台主管", "workbench": "warehouse"},
             ],
-            "gm_office_name": "演示总经办",
-            "supervisor_name": "演示开店主管",
+            "gm_office_name": "沈悦",
+            "supervisor_name": "周安",
             "platform_labels": PLATFORM_LABELS,
             "settlement_channel_labels": SETTLEMENT_CHANNEL_LABELS,
             "flow_direction_labels": FLOW_DIRECTION_LABELS,
@@ -1052,6 +1688,22 @@ def build_bootstrap_payload(
         "tutorial_templates": gap_overview["templates"] if is_asset_role else [],
         "pending_skip_requests": gap_overview["pending_skips"] if viewer_role == "boss" else [],
         "gap_overview": gap_overview,
+        "classified_anomalies": (
+            build_classified_anomalies_payload(
+                conn,
+                viewer_role=viewer_role,
+                viewer_staff=viewer_staff,
+                today=today,
+                cluster_health=cluster_health,
+                cases_summary=cases_summary,
+                page=1,
+                page_size=200,
+            )
+            if (is_asset_role or viewer_role == "employee")
+            else {}
+        ),
+        "tutorial_video_library": build_video_library_payload() if (is_asset_role or viewer_role == "employee") else {},
+        "tutorial_ledger": build_tutorial_ledger_payload(conn, viewer_role=viewer_role, viewer_staff=viewer_staff),
         "cluster_health": cluster_health if is_asset_role else {},
         "governance": governance,
         "alerts": {
@@ -1060,14 +1712,33 @@ def build_bootstrap_payload(
             "expiring_external_sims": expiring_external_sims if is_asset_role else [],
         },
         "guardrails": guardrails if is_asset_role else [],
+        "store_directory": build_store_directory_summary(entities, visible_plats, lp_map),
         "dispatch_capacity_policies": list_dispatch_capacity_policies(conn) if viewer_role == "boss" else [],
         "vault": get_vault_public_summary(conn, vault_token, viewer_role=viewer_role, viewer_staff=viewer_staff),
     }
 
 
 def _adspower_local_call(method: str, api_path: str, payload: dict | None = None) -> tuple[bool, dict]:
-    """维护 AdsPower 调用契约，离线演示始终返回暂存标识。"""
-    return False, {"code": -1, "offline": True, "msg": "离线 Demo 已禁用外部 AdsPower 调用"}
+    """对接本机 AdsPower Local API (http://127.0.0.1:50325)，若未启动客户端则诚实返回离线暂存标识"""
+    ads_base = os.environ.get("ADSPOWER_LOCAL_API", "http://127.0.0.1:50325").rstrip("/")
+    try:
+        if method == "GET":
+            q = urllib.parse.urlencode(payload or {})
+            url = f"{ads_base}{api_path}" + (f"?{q}" if q else "")
+            req = urllib.request.Request(url, method="GET")
+        else:
+            raw = json.dumps(payload or {}, ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(
+                f"{ads_base}{api_path}",
+                data=raw,
+                method=method,
+                headers={"Content-Type": "application/json"},
+            )
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
+            res_json = json.loads(resp.read().decode("utf-8", errors="replace"))
+            return res_json.get("code") == 0, res_json
+    except Exception as exc:
+        return False, {"code": -1, "offline": True, "msg": str(exc)}
 
 
 def _get_template_full(conn: sqlite3.Connection, tpl_id: str) -> dict | None:
@@ -1130,7 +1801,7 @@ CSV_EXPORTERS = {
     ),
     "platform_accounts": (
         "全平台账号与小店矩阵台账",
-        ["account_code", "platform_label", "display_name", "platform_login_id", "account_role", "entity_code", "settlement_channel_label", "merchant_account_no", "alipay_code", "commission_rate_pct", "bound_phone", "ads_profile_code", "proxy_code", "proxy_exit_ip", "proxy_expires_at", "device_code", "virtual_biz_usage", "finance_book_code", "operator_staff", "account_status", "notes"],
+        ["account_code", "platform_label", "display_name", "platform_login_id", "account_role", "entity_code", "selling_category", "selling_items", "store_url", "homepage_title", "homepage_crawl_status", "homepage_crawled_at", "settlement_channel_label", "merchant_account_no", "alipay_code", "commission_rate_pct", "bound_phone", "ads_profile_code", "proxy_code", "proxy_exit_ip", "proxy_expires_at", "device_code", "virtual_biz_usage", "finance_book_code", "operator_staff", "account_status", "notes"],
         lambda d: d["platform_accounts"],
     ),
     "account_finance": (
@@ -1214,6 +1885,55 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _serve_range_media(self, f: Path, content_type: str) -> None:
+        file_size = f.stat().st_size
+        range_hdr = self.headers.get("Range") or ""
+        start = 0
+        end = file_size - 1
+        status_code = 200
+        if range_hdr.startswith("bytes="):
+            m = re.match(r"^bytes=(\d*)-(\d*)$", range_hdr.strip())
+            if not m or (not m.group(1) and not m.group(2)):
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{file_size}")
+                self.end_headers()
+                return
+            s_str, e_str = m.group(1), m.group(2)
+            if not s_str:
+                start = max(0, file_size - int(e_str))
+            else:
+                start = int(s_str)
+                end = int(e_str) if e_str else file_size - 1
+            end = min(end, file_size - 1)
+            if start < 0 or start > end or end >= file_size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{file_size}")
+                self.end_headers()
+                return
+            status_code = 206
+
+        length = end - start + 1
+        self.send_response(status_code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        if status_code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+        self.end_headers()
+        try:
+            with f.open("rb") as fp:
+                fp.seek(start)
+                rem = length
+                while rem > 0:
+                    chunk = fp.read(min(131072, rem))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    rem -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _read_json_body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0:
@@ -1239,11 +1959,11 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
         )
         staff = str(raw_staff).strip()
         if role == "employee" and not staff:
-            staff = "演示员工甲"
+            staff = "陈晓雯"
         elif role == "gm_office" and not staff:
-            staff = "演示总经办"
+            staff = "沈悦"
         elif role == "supervisor" and not staff:
-            staff = "演示开店主管"
+            staff = "周安"
         return role, staff
 
     def do_GET(self) -> None:
@@ -1321,6 +2041,123 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 conn.close()
             return
 
+        if path == "/api/tutorials/video-library":
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            if not (v_role in ("boss", "employee") or (v_role == "supervisor" and v_staff in ("", "周安"))):
+                self._send_json({"ok": False, "error": "权限隔离：当前角色无权访问开店实操教学视频库"}, 403)
+                return
+            self._send_json({"ok": True, "data": build_video_library_payload()})
+            return
+
+        if path == "/api/tutorial-ledger":
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            if v_role == "supervisor" and v_staff not in ("", "周安"):
+                self._send_json({"ok": False, "error": "权限隔离：当前业务主管仅看本工作台治理节点，不跨权访问台账教程节点"}, 403)
+                return
+            conn = get_conn()
+            try:
+                self._send_json({"ok": True, "data": build_tutorial_ledger_payload(conn, viewer_role=v_role, viewer_staff=v_staff)})
+            finally:
+                conn.close()
+            return
+
+        if path == "/api/tutorial-ledger/node":
+            nid = ((qs.get("id") or [""])[0]).strip()
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            conn = get_conn()
+            try:
+                item = get_tutorial_ledger_node(conn, nid, viewer_role=v_role, viewer_staff=v_staff)
+                if not item:
+                    self._send_json({"ok": False, "error": f"未找到教程台账节点: {nid}"}, 404)
+                else:
+                    self._send_json({"ok": True, "data": item})
+            except TutorialLedgerError as tle:
+                self._send_json({"ok": False, "error": str(tle), "rule_blocked": tle.status_code == 400}, tle.status_code)
+            finally:
+                conn.close()
+            return
+
+        if path == "/api/tutorial-ledger/mcp-coverage":
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            if not (v_role == "boss" or (v_role == "supervisor" and v_staff in ("", "周安"))):
+                self._send_json({"ok": False, "error": "权限隔离：仅老板端与开店主管周安可导出 MCP tutorial_coverage 清单"}, 403)
+                return
+            req_raw = ((qs.get("required_nodes") or [""])[0]).strip()
+            req_ids = [x.strip() for x in req_raw.split(",") if x.strip()] if req_raw else None
+            idx_url = ((qs.get("index_url") or [""])[0]).strip() or None
+            conn = get_conn()
+            try:
+                kw = {"required_node_ids": req_ids}
+                if idx_url:
+                    kw["index_url"] = idx_url
+                self._send_json({"ok": True, "data": build_mcp_tutorial_coverage(conn, **kw)})
+            finally:
+                conn.close()
+            return
+
+        if path.startswith("/api/media/tutorial/"):
+            slug = urllib.parse.unquote(path[len("/api/media/tutorial/"):]).strip("/")
+            f = resolve_video_file(slug)
+            if not f:
+                self._send_json({"ok": False, "error": f"教学视频不存在或未就位: {slug}"}, 404)
+                return
+            self._serve_range_media(f, "video/mp4")
+            return
+
+        if path.startswith("/api/media/node-tutorial/"):
+            fname = urllib.parse.unquote(path[len("/api/media/node-tutorial/"):]).strip("/")
+            f = resolve_node_tutorial_file(fname)
+            if not f:
+                self._send_json({"ok": False, "error": f"节点成品媒体不存在或未就位: {fname}"}, 404)
+                return
+            ctype = (
+                "video/mp4"
+                if fname.endswith(".mp4")
+                else ("audio/wav" if fname.endswith(".wav") else ("image/jpeg" if fname.endswith(".jpg") else "text/plain; charset=utf-8"))
+            )
+            self._serve_range_media(f, ctype)
+            return
+
+        if path == "/api/anomalies":
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            if v_role == "gm_office" or (v_role == "supervisor" and v_staff not in ("", "周安")):
+                self._send_json({"ok": False, "error": "权限隔离：当前角色不接触底层账号与设备异常明细"}, 403)
+                return
+            conn = get_conn()
+            try:
+                ensure_cluster_and_health_seeded(conn)
+                ensure_tutorials_and_gaps_seeded(conn)
+                cluster_health = build_cluster_health_overview(conn)
+                cases_summary, _ = build_all_cases_summary(conn)
+                try:
+                    page = max(1, int(((qs.get("page") or ["1"])[0]).strip() or "1"))
+                except ValueError:
+                    page = 1
+                try:
+                    page_size = max(1, min(200, int(((qs.get("page_size") or ["50"])[0]).strip() or "50")))
+                except ValueError:
+                    page_size = 50
+                data = build_classified_anomalies_payload(
+                    conn,
+                    viewer_role=v_role,
+                    viewer_staff=v_staff,
+                    today=dt.date.today(),
+                    cluster_health=cluster_health,
+                    cases_summary=cases_summary,
+                    category=((qs.get("category") or ["all"])[0]).strip() or "all",
+                    sub_type=((qs.get("sub_type") or ["all"])[0]).strip() or "all",
+                    severity=((qs.get("severity") or ["all"])[0]).strip() or "all",
+                    scope=((qs.get("scope") or ["all"])[0]).strip() or "all",
+                    ticket_state=((qs.get("ticket_state") or ["all"])[0]).strip() or "all",
+                    q=((qs.get("q") or [""])[0]).strip(),
+                    page=page,
+                    page_size=page_size,
+                )
+                self._send_json({"ok": True, "data": data})
+            finally:
+                conn.close()
+            return
+
         if path == "/api/vault/setup-qr":
             vtoken = self.headers.get("X-Vault-Token")
             conn = get_conn()
@@ -1343,6 +2180,38 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
             try:
                 items = list_dispatch_capacity_policies(conn)
                 self._send_json({"ok": True, "data": items})
+            finally:
+                conn.close()
+            return
+
+        if path == "/api/store-homepage/snapshots":
+            v_role, v_staff = self._get_viewer_context(qs=qs)
+            if v_role == "gm_office":
+                self._send_json({"ok": False, "error": "权限隔离：当前角色不接触单店网址与主页抓取明细"}, 403)
+                return
+            pa_id = ((qs.get("platform_account_id") or [""])[0]).strip()
+            conn = get_conn()
+            try:
+                ensure_store_catalog_schema_and_seed(conn)
+                if pa_id:
+                    rows = rows_to_dicts(
+                        conn.execute(
+                            "SELECT * FROM store_homepage_snapshots WHERE platform_account_id = ? ORDER BY crawled_at DESC, id DESC LIMIT 20",
+                            (pa_id,),
+                        ).fetchall()
+                    )
+                else:
+                    rows = rows_to_dicts(
+                        conn.execute(
+                            "SELECT * FROM store_homepage_snapshots ORDER BY crawled_at DESC, id DESC LIMIT 50"
+                        ).fetchall()
+                    )
+                for r in rows:
+                    try:
+                        r["items"] = json.loads(r.get("extracted_items_json") or "[]")
+                    except Exception:
+                        r["items"] = []
+                self._send_json({"ok": True, "data": rows})
             finally:
                 conn.close()
             return
@@ -1377,7 +2246,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
         # Serve static desktop web app
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (WEB_DIR / rel).resolve()
-        if not target.is_relative_to(WEB_DIR.resolve()) or not target.is_file():
+        if not str(target).startswith(str(WEB_DIR.resolve())) or not target.is_file():
             target = WEB_DIR / "index.html"
         if not target.is_file():
             self.send_error(HTTPStatus.NOT_FOUND, "Frontend asset not found")
@@ -1523,6 +2392,121 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 sync_phone_bindings(conn)
                 conn.commit()
                 self._send_json({"ok": True})
+                return
+
+            if path in ("/api/actions/store-quick-catalog", "/api/actions/crawl-store-homepage"):
+                v_role, v_staff = self._get_viewer_context(body=body)
+                if v_role == "gm_office":
+                    self._send_json({"ok": False, "error": "权限隔离：总经办仅看脱敏经营汇总，不直接维护单店商品或网址"}, 403)
+                    return
+                ensure_store_catalog_schema_and_seed(conn)
+                pa_id = str(body.get("platform_account_id") or "").strip()
+                if not pa_id:
+                    raise BusinessRuleError("请先选择具体的店铺或账号")
+                pa_row = conn.execute("SELECT * FROM platform_accounts WHERE id = ?", (pa_id,)).fetchone()
+                if not pa_row:
+                    self._send_json({"ok": False, "error": "店铺或账号不存在"}, 404)
+                    return
+                if v_role == "employee" and v_staff and pa_row["operator_staff"] != v_staff:
+                    self._send_json({"ok": False, "error": "权限隔离：只能修改本人负责的店铺登记与主页"}, 403)
+                    return
+
+                def _save_crawl_snapshot(target_url: str, res_obj: dict) -> dict:
+                    now_s = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    items_json = json.dumps(res_obj.get("items") or [], ensure_ascii=False)
+                    snap_id = f"snap-{uuid.uuid4().hex[:10]}"
+                    st_val = res_obj.get("crawl_status") or "failed"
+                    conn.execute(
+                        """UPDATE platform_accounts
+                           SET store_url = ?, homepage_crawl_status = ?, homepage_title = ?,
+                               homepage_bio = ?, homepage_cover_url = ?, homepage_items_json = ?,
+                               homepage_crawled_at = ?, homepage_crawl_note = ?,
+                               updated_at = datetime('now','localtime')
+                           WHERE id = ?""",
+                        (
+                            target_url,
+                            st_val,
+                            res_obj.get("page_title") or "",
+                            res_obj.get("page_bio") or "",
+                            res_obj.get("cover_url") or "",
+                            items_json,
+                            now_s,
+                            res_obj.get("crawl_note") or "",
+                            pa_id,
+                        ),
+                    )
+                    conn.execute(
+                        """INSERT INTO store_homepage_snapshots
+                           (id, platform_account_id, store_url, crawl_status, http_status, page_title,
+                            page_bio, cover_url, extracted_items_json, raw_excerpt, crawl_note, crawled_by, crawled_at)
+                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (
+                            snap_id,
+                            pa_id,
+                            target_url,
+                            st_val,
+                            int(res_obj.get("http_status") or 0),
+                            res_obj.get("page_title") or "",
+                            res_obj.get("page_bio") or "",
+                            res_obj.get("cover_url") or "",
+                            items_json,
+                            res_obj.get("raw_excerpt") or "",
+                            res_obj.get("crawl_note") or "",
+                            v_staff or ("老板" if v_role == "boss" else v_role),
+                            now_s,
+                        ),
+                    )
+                    return {**res_obj, "snapshot_id": snap_id, "crawled_at": now_s, "platform_account_id": pa_id}
+
+                if path == "/api/actions/store-quick-catalog":
+                    req_major = str(body.get("biz_major_type") if body.get("biz_major_type") is not None else (pa_row["biz_major_type"] or "")).strip()
+                    if req_major and req_major not in ("virtual", "physical", "service", "procurement", "marketing"):
+                        raise BusinessRuleError("主营大类只能选：虚拟(virtual)、实物(physical)或服务(service)")
+                    s_cat = str(body.get("selling_category") if body.get("selling_category") is not None else (pa_row["selling_category"] or "")).strip()[:64]
+                    s_items = str(body.get("selling_items") if body.get("selling_items") is not None else (pa_row["selling_items"] or "")).strip()[:400]
+                    raw_url = body.get("store_url") if body.get("store_url") is not None else (pa_row["store_url"] or "")
+                    norm_url = normalize_store_url(raw_url)
+                    new_usage = s_items if s_items else (pa_row["virtual_biz_usage"] or "")
+                    conn.execute(
+                        """UPDATE platform_accounts
+                           SET biz_major_type = ?, selling_category = ?, selling_items = ?, store_url = ?,
+                               virtual_biz_usage = ?, updated_at = datetime('now','localtime')
+                           WHERE id = ?""",
+                        (req_major, s_cat, s_items, norm_url, new_usage, pa_id),
+                    )
+                    crawl_res = None
+                    if body.get("auto_crawl") and norm_url:
+                        crawl_res = _save_crawl_snapshot(norm_url, crawl_store_homepage_url(norm_url))
+                    conn.commit()
+                    self._send_json({
+                        "ok": True,
+                        "data": {
+                            "platform_account_id": pa_id,
+                            "biz_major_type": req_major,
+                            "biz_major_label": BIZ_MAJOR_LABELS.get(req_major, req_major),
+                            "selling_category": s_cat,
+                            "selling_items": s_items,
+                            "store_url": norm_url,
+                            "crawl_result": crawl_res,
+                        },
+                    })
+                    return
+
+                pasted_text = str(body.get("pasted_text") or "").strip()
+                raw_url = body.get("store_url") if body.get("store_url") is not None else (pa_row["store_url"] or "")
+                norm_url = normalize_store_url(raw_url) if str(raw_url or "").strip() else ""
+                if pasted_text:
+                    res_obj = extract_from_pasted_homepage_text(pasted_text, page_url=norm_url)
+                    saved = _save_crawl_snapshot(norm_url or (pa_row["store_url"] or ""), res_obj)
+                    conn.commit()
+                    self._send_json({"ok": True, "data": saved})
+                    return
+                if not norm_url:
+                    raise BusinessRuleError("请先填写店铺主页网址，或者直接点下方「粘贴主页文字」一键识别")
+                res_obj = crawl_store_homepage_url(norm_url)
+                saved = _save_crawl_snapshot(res_obj.get("store_url") or norm_url, res_obj)
+                conn.commit()
+                self._send_json({"ok": True, "data": saved})
                 return
 
             if path == "/api/dispatch-capacity-policies/save":
@@ -1716,7 +2700,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 if not title or not login_acc:
                     raise BusinessRuleError("密码条目标题与登录账号不能为空！")
 
-                lp_id = body.get("legal_person_id") if "legal_person_id" in body else (existing["legal_person_id"] if existing else "lp-demo-a")
+                lp_id = body.get("legal_person_id") if "legal_person_id" in body else (existing["legal_person_id"] if existing else "lp-ljg")
                 t_tbl = str(body.get("target_table") if "target_table" in body else (existing["target_table"] if existing else ""))
                 t_id = str(body.get("target_id") if "target_id" in body else (existing["target_id"] if existing else ""))
                 sec_lbl = str(body.get("secondary_label") or (existing["secondary_label"] if existing else "支付/交易密码"))
@@ -1834,7 +2818,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 today_s = dt.date.today().isoformat()
 
                 # 查找绑定的 AdsPower 专窗与所属委托客户
-                lp_id = "lp-demo-a"
+                lp_id = "lp-ljg"
                 ads_pid = ""
                 title = str(body.get("title") or login_acc).strip()
                 cat = "alipay" if t_tbl == "alipay_accounts" else "platform"
@@ -2051,7 +3035,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 ).fetchone()[0]
                 next_ver = int(prev_ver) + 1
                 now_s = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                actor = v_staff or ("演示开店主管" if v_role == "supervisor" else "老板")
+                actor = v_staff or ("主管周安" if v_role == "supervisor" else "老板")
                 new_status = "submitted" if target_step["require_review"] else "approved"
 
                 conn.execute(
@@ -2112,7 +3096,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     raise BusinessRuleError("当前步骤没有处于『待审核(submitted)』状态的提交记录！")
 
                 now_s = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                reviewer = f"{v_staff or ('演示开店主管' if v_role == 'supervisor' else '老板')}({v_role})"
+                reviewer = f"{v_staff or ('周安' if v_role == 'supervisor' else '老板')}({v_role})"
                 final_st = "approved" if verdict == "approve" else "rejected"
                 conn.execute(
                     "UPDATE onboarding_step_submissions SET status=?, reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?",
@@ -2249,14 +3233,14 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     conn.execute("DELETE FROM tutorial_stages WHERE template_id = ?", (tpl_id,))
                     conn.execute(
                         "UPDATE tutorial_templates SET platform=?, title=?, summary=?, version=?, author_staff=?, status=?, updated_at=? WHERE id=?",
-                        (platform, title, summary, ver, v_staff or "演示开店主管(主管)", new_status, now_s, tpl_id),
+                        (platform, title, summary, ver, v_staff or "周安(主管)", new_status, now_s, tpl_id),
                     )
                 else:
                     conn.execute(
                         """INSERT INTO tutorial_templates
                            (id, code, target_kind, platform, title, version, summary, author_staff, status, published_at, updated_at)
                            VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                        (tpl_id, code, target_kind, platform, title, ver, summary, v_staff or "演示开店主管(主管)", new_status, dt.date.today().isoformat() if new_status == "published" else "", now_s),
+                        (tpl_id, code, target_kind, platform, title, ver, summary, v_staff or "周安(主管)", new_status, dt.date.today().isoformat() if new_status == "published" else "", now_s),
                     )
 
                 g_order = 0
@@ -2333,11 +3317,11 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 if v_role == "employee":
                     self._send_json({"ok": False, "error": "权限阻断：仅老板与主管可统筹派发新开店任务！", "rbac_blocked": True}, 403)
                     return
-                lp_id = str(body.get("legal_person_id") or "lp-demo-b").strip()
+                lp_id = str(body.get("legal_person_id") or "lp-wyq").strip()
                 be_id = str(body.get("business_entity_id") or "").strip() or None
                 platform = str(body.get("platform") or "xianyu").strip()
                 display_name = str(body.get("display_name") or "").strip()
-                assigned_staff = str(body.get("assigned_staff") or "演示员工甲").strip()
+                assigned_staff = str(body.get("assigned_staff") or "陈晓雯").strip()
                 ali_id = str(body.get("alipay_account_id") or "").strip() or None
                 sim_id = str(body.get("bound_sim_id") or "").strip() or None
                 px_id = str(body.get("proxy_ip_id") or "").strip() or None
@@ -2404,7 +3388,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                        VALUES (?,?,?,?,?,?,?,?,?,?,'in_progress',?,?,?)""",
                     (
                         case_id, tpl_row["id"], "platform", pa_id, lp_id, be_id, linked_ali_case,
-                        f"{acc_code} · {display_name}", assigned_staff, "演示开店主管",
+                        f"{acc_code} · {display_name}", assigned_staff, "周安",
                         today_d.isoformat(), (today_d + dt.timedelta(days=14)).isoformat(),
                         f"缺口统筹派单：按《{tpl_row['title']}》步进执行",
                     ),
@@ -2496,7 +3480,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 prev_ver = conn.execute("SELECT COALESCE(MAX(version_no), 0) FROM governance_item_submissions WHERE item_id = ?", (item_id,)).fetchone()[0]
                 next_ver = int(prev_ver) + 1
                 now_s = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                actor = v_staff or ("演示总经办" if v_role == "gm_office" else ("老板" if v_role == "boss" else "主管"))
+                actor = v_staff or ("沈悦" if v_role == "gm_office" else ("老板" if v_role == "boss" else "主管"))
 
                 # 业务主管提交先入 pending_gm 由总经办统筹初审（也可勾选直报老板）；总经办提交直入 pending_boss；老板直接提交即 published！
                 if v_role == "boss":
@@ -2582,7 +3566,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 if v_role == "gm_office":
                     if item_row["status"] != "pending_gm":
                         raise BusinessRuleError(f"当前条目状态为「{item_row['status']}」，不在总经办待初审队列（终审拍板须由老板端操作）！")
-                    reviewer = f"{v_staff or '演示总经办'}(总经办)"
+                    reviewer = f"{v_staff or '沈悦'}(总经办)"
                     if verdict == "approve":
                         next_item_st = "pending_boss"
                         next_sub_st = "pending_boss"
@@ -2771,7 +3755,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
 
                 if action == "enforce_corp_wifi":
                     net_k = "corp_lan" if d_row["device_kind"] == "adspower_pc_host" else "corp_wifi"
-                    ssid = "公司千兆内网 VLAN-20" if net_k == "corp_lan" else ("Demo-Procure-VLAN (公司采购受控网)" if d_row["device_kind"] == "procurement_phone" else "Demo-Office-WiFi (公司业务受控Wi-Fi)")
+                    ssid = "公司千兆内网 VLAN-20" if net_k == "corp_lan" else ("PanAsia-Procure-VLAN (公司采购受控网)" if d_row["device_kind"] == "procurement_phone" else "PanAsia-Corp-5G (公司业务受控Wi-Fi)")
                     conn.execute(
                         """UPDATE device_asset_and_compliance
                            SET geo_fence_state = 'in_company', distance_from_office_km = 0.0,
@@ -2790,7 +3774,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                            SET work_schedule_mode = 'wfh_approved', wfh_approval_ref = ?,
                                geo_fence_state = 'at_registered_home',
                                net_conn_kind = 'corp_vpn',
-                               connected_ssid_or_nic = 'Demo-Office-VPN (居家加密回传公司内网)',
+                               connected_ssid_or_nic = 'PanAsia-HQ-VPN (居家加密回传公司内网)',
                                gateway_egress_note = '已验证居家审批单并强制接通公司 WireGuard 受控网关',
                                remote_locked = 0,
                                compliance_note = ?,
@@ -2801,7 +3785,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     msg = f"{d_row['device_code']} ({d_row['asset_no']}) 已登记居家办公审批 ({wfh_ref}) 并强制接通公司受控 VPN！"
                 elif action == "enforce_return_office":
                     net_k = "corp_lan" if d_row["device_kind"] == "adspower_pc_host" else "corp_wifi"
-                    ssid = "公司千兆内网 VLAN-20" if net_k == "corp_lan" else "Demo-Office-WiFi (公司业务受控Wi-Fi)"
+                    ssid = "公司千兆内网 VLAN-20" if net_k == "corp_lan" else "PanAsia-Corp-5G (公司业务受控Wi-Fi)"
                     conn.execute(
                         """UPDATE device_asset_and_compliance
                            SET work_schedule_mode = 'office_onsite', wfh_approval_ref = '',
@@ -2812,7 +3796,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                                compliance_note = '✓ 员工已携设备回到公司工位并连接公司受控网络',
                                last_located_at = ?, updated_at = ?
                            WHERE device_id = ?""",
-                        (f"演示办公区·3F ({d_row['workstation_loc']})", net_k, ssid, now_s, now_s, dev_id),
+                        (f"杭州滨江总部·3F ({d_row['workstation_loc']})", net_k, ssid, now_s, now_s, dev_id),
                     )
                     msg = f"{d_row['device_code']} ({d_row['asset_no']}) 已确认回到公司工位并接入公司受控网络！"
                 elif action == "remote_lock_device":
@@ -2901,6 +3885,47 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "request_no": req_no, "asset_no": ac_row["asset_no"]})
                 return
 
+            if path == "/api/anomalies/report-action":
+                v_role, v_staff = self._get_viewer_context(body=body)
+                if v_role == "gm_office" or (v_role == "supervisor" and v_staff not in ("", "周安")):
+                    self._send_json({"ok": False, "error": "权限隔离：当前角色无权提报异常工单"}, 403)
+                    return
+                anomaly_key = (body.get("anomaly_key") or "").strip()
+                category = (body.get("category") or "").strip()
+                sub_type = (body.get("sub_type") or "").strip()
+                node_code = (body.get("node_code") or "").strip()
+                action_kind = (body.get("action_kind") or "shop_escalate").strip()
+                note = (body.get("note") or "").strip()
+                if not anomaly_key or not category:
+                    self._send_json({"ok": False, "error": "缺少 anomaly_key 或 category 参数"}, 400)
+                    return
+                if not note or note == "0":
+                    self._send_json({"ok": False, "error": "校验阻断：异常处置/催办说明不能为空，严禁填 0 敷衍过关"}, 400)
+                    return
+                reported_by = (body.get("reported_by") or v_staff or ("老板" if v_role == "boss" else "员工")).strip()
+                ticket = upsert_anomaly_ticket(
+                    conn,
+                    anomaly_key=anomaly_key,
+                    category=category,
+                    sub_type=sub_type,
+                    node_code=node_code,
+                    action_kind=action_kind,
+                    reported_by=reported_by,
+                    note=note,
+                )
+                self._send_json({"ok": True, "ticket": ticket})
+                return
+
+            if path == "/api/tutorial-ledger/save":
+                v_role, v_staff = self._get_viewer_context(body=body)
+                try:
+                    updated = update_tutorial_ledger_node(conn, body, actor_role=v_role, actor_staff=v_staff)
+                    self._send_json({"ok": True, "data": updated})
+                except TutorialLedgerError as tle:
+                    conn.rollback()
+                    self._send_json({"ok": False, "error": str(tle), "rule_blocked": tle.status_code == 400}, tle.status_code)
+                return
+
             if path == "/api/actions/reset-baseline":
                 VAULT_SESSIONS.revoke_all()
                 conn.close()
@@ -2917,7 +3942,9 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
             conn.rollback()
             msg = str(ie)
             if "idx_unique_proxy_per_platform" in msg:
-                msg = "同平台家宽冲突阻断：同一条家宽代理IP在同一个平台只能挂载1个账号，仅不同平台允许复用！"
+                msg = "同平台家宽冲突阻断：同一条家宽代理IP在同一个平台只能挂载1个账号，仅不同平台允许在同一个浏览器窗口内复用！"
+            elif "idx_unique_proxy_per_adspower_window" in msg:
+                msg = "一宽带一窗口阻断：1 条家宽返代 IP 只能独占绑定 1 个 AdsPower 浏览器窗口，严禁把 1 条家宽同时挂给 2 个窗口！"
             elif "idx_one_master_fund_per_entity" in msg:
                 msg = "主体3选1阻断：同一个营业执照主体下最多只能指定 1 个主资金账号！"
             self._send_json({"ok": False, "error": msg, "rule_blocked": True}, 400)
@@ -3006,7 +4033,7 @@ def run_server() -> None:
     c = init_db(DB_PATH, force_reset=False)
     ensure_dispatch_capacity_seeded(c)
     c.close()
-    host = "127.0.0.1"
+    host = os.environ.get("LEDGER_HOST", "127.0.0.1")
     port = int(os.environ.get("LEDGER_PORT", "5370"))
     srv = ThreadingHTTPServer((host, port), LedgerHTTPHandler)
     print(f"[Anchor Boss Master Ledger] Desktop server listening on http://{host}:{port}")

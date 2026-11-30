@@ -1,3 +1,6 @@
 /.demo-runtime/
 __pycache__/
 *.pyc
+media
+.vault_master.key
+*.sqlite*

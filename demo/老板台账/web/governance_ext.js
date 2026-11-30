@@ -35,40 +35,31 @@
   }
 
   function renderGovIssuesBox(issues, titleText) {
-    const { esc, qTip } = B();
+    const { esc, renderTriageBar } = B();
     const list = issues || [];
     const redN = list.filter((x) => x.level === "red").length;
     const yelN = list.filter((x) => x.level === "yellow").length;
-    return `
-      <section class="issue-box">
-        <div class="issue-box-head">
-          <div class="issue-box-title">
-            <span>🚦 ${esc(titleText)}</span>
-            ${qTip("gov_isolation")}
-            ${redN ? `<span class="badge badge-red">🔴 紧急缺口/被打回 ${redN}</span>` : ""}
-            ${yelN ? `<span class="badge badge-amber">🟡 待初审/待终审 ${yelN}</span>` : ""}
-            ${!redN && !yelN ? `<span class="badge badge-green">🟢 当前全部达标</span>` : ""}
-          </div>
-          <span class="cell-sub">一处终审通过 → 对应工作台 ? 帮助弹窗与培训视频槽自动同步点亮</span>
-        </div>
-        <div class="issue-list">
-          ${list.length === 0 ? `<div class="issue-row green"><div class="issue-main"><div class="issue-headline">🎉 当前视角下无阻塞或待补齐缺口</div></div></div>` : list.slice(0, 7).map((it) => `
-            <div class="issue-row ${esc(it.level)}">
-              <div class="issue-main">
-                <div class="issue-headline">
-                  <span class="badge ${it.level === "red" ? "badge-red" : "badge-amber"}">${esc(it.category)}</span>
-                  <span>${esc(it.title)}</span>
-                </div>
-                <div class="issue-detail">${esc(it.detail)}</div>
-              </div>
-              <div class="op-btns">
-                <button type="button" class="btn ${it.level === "red" ? "btn-danger" : "btn-amber"} btn-xs" data-open-gov-item="${esc(it.item_id)}">${esc(it.action_label || "立即处理 ›")}</button>
-              </div>
+    const bodyHtml = list.length === 0
+      ? `<div class="triage-row"><span class="triage-row-text">🟢 当前视角下无阻塞或待补齐缺口</span></div>`
+      : list.slice(0, 7).map((it) => `
+          <div class="triage-row">
+            <div class="triage-row-title">
+              <span class="badge ${it.level === "red" ? "badge-red" : "badge-amber"}">${esc(it.category)}</span>
+              <span class="triage-row-text" title="${esc(it.detail)}">${esc(it.title)} · ${esc(it.detail)}</span>
             </div>
-          `).join("")}
-        </div>
-      </section>
-    `;
+            <button type="button" class="btn ${it.level === "red" ? "btn-danger" : "btn-amber"} btn-xs" data-open-gov-item="${esc(it.item_id)}">${esc(it.action_label || "立即处理 ›")}</button>
+          </div>
+        `).join("");
+    return renderTriageBar({
+      id: "triage:gov",
+      title: `🚦 ${titleText}`,
+      tipKey: "gov_isolation",
+      redCnt: redN,
+      yelCnt: yelN,
+      totalCnt: list.length,
+      topHeadline: list[0] ? `${list[0].category}：${list[0].title}` : "当前全部达标",
+      bodyHtml,
+    });
   }
 
   function renderGovItemsTable(rows) {
@@ -98,11 +89,18 @@
                   <strong>${esc(it.assignee_staff)}</strong>
                   <span class="cell-sub mono">${esc(it.owner_dept)} · 限 ${esc(it.due_date)}</span>
                 </td>
-                <td style="max-width:440px;">
+                <td style="max-width:380px;">
                   <div>${esc(it.summary_note || "-")}</div>
-                  ${it.kpi_formula ? `<div class="kpi-formula-box mono"><strong>公式：</strong>${esc(it.kpi_formula)}<br/><span style="color:var(--ink-secondary);">${esc(it.kpi_thresholds)}</span></div>` : ""}
-                  ${(it.okr_krs && it.okr_krs.length > 0) ? `<div class="kpi-formula-box">${it.okr_krs.map((kr) => `<div>• ${esc(kr)}</div>`).join("")}</div>` : ""}
-                  ${it.resource_url ? `<span class="cell-sub mono">🔗 <a href="${esc(it.resource_url)}" target="_blank">${esc(it.resource_url)}</a>${it.video_duration ? ` (${esc(it.video_duration)})` : ""}</span>` : `<span class="cell-sub" style="color:var(--amber-ink);">尚未回填外部文档/视频链接</span>`}
+                  ${(it.kpi_formula || (it.okr_krs && it.okr_krs.length > 0) || it.resource_url) ? `
+                    <details class="cell-inline-details">
+                      <summary>展开公式 / 链接</summary>
+                      <div style="margin-top:4px;">
+                        ${it.kpi_formula ? `<div class="kpi-formula-box mono"><strong>公式：</strong>${esc(it.kpi_formula)}<br/><span style="color:var(--ink-secondary);">${esc(it.kpi_thresholds)}</span></div>` : ""}
+                        ${(it.okr_krs && it.okr_krs.length > 0) ? `<div class="kpi-formula-box">${it.okr_krs.map((kr) => `<div>• ${esc(kr)}</div>`).join("")}</div>` : ""}
+                        ${it.resource_url ? `<span class="cell-sub mono">🔗 <a href="${esc(it.resource_url)}" target="_blank">${esc(it.resource_url)}</a>${it.video_duration ? ` (${esc(it.video_duration)})` : ""}</span>` : ""}
+                      </div>
+                    </details>
+                  ` : `<span class="cell-sub" style="color:var(--amber-ink);">待回填链接</span>`}
                   ${it.status === "rejected" && it.last_reject_reason ? `<div style="margin-top:4px;color:var(--red-ink);font-weight:700;font-size:11.5px;">💬 ${esc(it.last_reject_reason)}</div>` : ""}
                 </td>
                 <td>
@@ -146,15 +144,18 @@
     return `
       <div class="page-header">
         <div>
-          <h2>${isBoss ? "👑 老板终审与工作台治理专区" : "🏛 总经办统筹工作台"} · 全司 Wiki / 培训视频 / KPI / OKR 缺口台账 ${qTip("gov_isolation")}</h2>
-          <span class="cell-sub">独立于「委托客户/执照/支付宝/号卡」受托资产线之外的管理运营公司组织基建专区：总经办与各主管在此提报补缺，老板一键终审锁死后全工作台 ? 帮助槽实时点亮</span>
+          <h2>${isBoss ? "👑 工作台基建与制度预留" : "🏛 总经办 · 工作台制度预留"} ${qTip("gov_isolation")}</h2>
         </div>
         <div class="op-btns">
-          <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="${esc(localFilter.wb === "ALL" ? "sales" : localFilter.wb)}">+ 登记/派发新缺口槽位</button>
+          <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="${esc(localFilter.wb === "ALL" ? "sales" : localFilter.wb)}">+ 新增待补缺口</button>
         </div>
       </div>
 
-      ${renderGovIssuesBox(gov.gov_issues || [], isBoss ? "工作台软基建 · 待老板拍板与高危制度缺口箱" : "总经办演示总经办 · 今日待初审与催办缺口行动箱")}
+      <div class="quiet-notice-bar" style="margin-bottom:12px;">
+        <span>📌 <strong>后期行政与后台预留区</strong>：Wiki、培训视频、KPI/OKR 口径与审批流仅在团队扩张后按需启用，<strong>现阶段不阻塞日常开店、上架与发单</strong>。</span>
+      </div>
+
+      ${renderGovIssuesBox(gov.gov_issues || [], isBoss ? "工作台软基建 · 待老板拍板与高危制度缺口箱" : "总经办沈悦 · 今日待初审与催办缺口行动箱")}
 
       <!-- 四大治理维度汇总条 -->
       <div class="stat-strip" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
@@ -202,7 +203,7 @@
       ${isBoss && pendingBoss.length > 0 ? `
         <div class="panel-card" style="border:2px solid var(--purple);margin-bottom:14px;">
           <div class="panel-head" style="background:var(--purple-bg);">
-            <h3>👑 待老板终审拍板队列 (${pendingBoss.length} 项 · 批准即全公司锁死生效并点亮对应工作台/教程槽位)</h3>
+            <h3>👑 待老板终审拍板队列 (${pendingBoss.length} 项 · 批准后同步至后台预留库)</h3>
             <span class="badge badge-purple">总经办已初审把关</span>
           </div>
           <div class="table-wrap">
@@ -222,11 +223,13 @@
                     </td>
                     <td>${esc(it.assignee_staff)}</td>
                     <td>
-                      <div class="op-btns">
-                        <button type="button" class="btn btn-outline btn-xs" data-open-gov-item="${esc(it.id)}">详情</button>
-                        <button type="button" class="btn btn-success btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="approve">✓ 批准锁死生效</button>
-                        <button type="button" class="btn btn-danger btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="reject">✕ 打回重改</button>
-                      </div>
+                      ${B().renderRowActions(
+                        `<button type="button" class="btn btn-success btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="approve">✓ 批准生效</button>`,
+                        [
+                          `<button type="button" data-open-gov-item="${esc(it.id)}">🔍 查看详情</button>`,
+                          `<button type="button" class="kebab-danger" data-gov-quick-verdict="${esc(it.id)}" data-verdict="reject">✕ 打回重改</button>`,
+                        ]
+                      )}
                     </td>
                   </tr>
                 `).join("")}
@@ -240,7 +243,7 @@
       ${!isBoss && pendingGm.length > 0 ? `
         <div class="panel-card" style="border:2px solid var(--cyan);margin-bottom:14px;">
           <div class="panel-head" style="background:var(--cyan-bg);">
-            <h3>🏛 待总经办初审队列 (${pendingGm.length} 项 · 核验口径与格式无误后转呈老板终审)</h3>
+            <h3>🏛 待总经办初审队列 (${pendingGm.length} 项)</h3>
           </div>
           <div class="table-wrap">
             <table class="ledger-table">
@@ -257,11 +260,13 @@
                     </td>
                     <td>${esc(it.assignee_staff)}</td>
                     <td>
-                      <div class="op-btns">
-                        <button type="button" class="btn btn-outline btn-xs" data-open-gov-item="${esc(it.id)}">审阅详情</button>
-                        <button type="button" class="btn btn-primary btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="approve">✓ 初审通过呈老板</button>
-                        <button type="button" class="btn btn-danger btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="reject">✕ 退回补改</button>
-                      </div>
+                      ${B().renderRowActions(
+                        `<button type="button" class="btn btn-primary btn-xs" data-gov-quick-verdict="${esc(it.id)}" data-verdict="approve">✓ 初审通过</button>`,
+                        [
+                          `<button type="button" data-open-gov-item="${esc(it.id)}">🔍 审阅详情</button>`,
+                          `<button type="button" class="kebab-danger" data-gov-quick-verdict="${esc(it.id)}" data-verdict="reject">✕ 退回补改</button>`,
+                        ]
+                      )}
                     </td>
                   </tr>
                 `).join("")}
@@ -319,10 +324,9 @@
     return `
       <div class="page-header">
         <div>
-          <h2>🎯 全司六大工作台 KPI 考核公式与季度 OKR 口径总库</h2>
-          <span class="cell-sub">只管考核规则定义、数据取数映射表与红黄绿阈值锁死（防私改标准），日常算薪跑分留在各业务表自动执行</span>
+          <h2>🎯 全司 KPI 公式与 OKR 口径总库</h2>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="gm_office" data-preset-type="kpi">+ 新建 KPI / OKR 缺口项</button>
+        <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="gm_office" data-preset-type="kpi">+ 新建 KPI / OKR</button>
       </div>
       <div class="panel-card">
         ${renderGovItemsTable(rows)}
@@ -338,10 +342,9 @@
     return `
       <div class="page-header">
         <div>
-          <h2>🎬 全工作台 ? 帮助弹窗 Wiki 文档与实操培训视频槽位表</h2>
-          <span class="cell-sub">文档写在钉钉/飞书 Wiki，视频存在钉钉盘/OSS；此处统一追踪各工作台「待录/待补」缺口并在终审后自动点亮前端链接</span>
+          <h2>🎬 Wiki 文档与实操培训视频槽位表</h2>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="sales" data-preset-type="video">+ 登记待录视频 / Wiki 缺口</button>
+        <button type="button" class="btn btn-primary btn-sm" data-open-gov-create="sales" data-preset-type="video">+ 登记视频 / Wiki 缺口</button>
       </div>
       <div class="panel-card">
         ${renderGovItemsTable(rows)}
@@ -362,10 +365,13 @@
     return `
       <div class="page-header">
         <div>
-          <h2>🧭 ${esc(myCard ? myCard.workbench_label : `${state.viewerStaff} 主管端`)} · ${onlyPublished ? "已生效制度·视频·KPI标准库" : "待补 Wiki / 培训视频 / KPI 缺口交件台"}</h2>
-          <span class="cell-sub">职责隔离：您仅需在此认领并提报本工作台的 SOP 链接、实操培训视频与岗位 KPI 草案，经总经办初审与老板终审后全司生效</span>
+          <h2>🧭 ${esc(myCard ? myCard.workbench_label : `${state.viewerStaff} 主管端`)} · ${onlyPublished ? "已生效标准库" : "本台规范与视频预留"}</h2>
         </div>
-        ${!onlyPublished ? `<button type="button" class="btn btn-outline btn-sm" data-open-gov-create="${esc(gov.focus_workbench || "sales")}">+ 主动申报本台新制度/视频槽</button>` : ""}
+        ${!onlyPublished ? `<button type="button" class="btn btn-outline btn-sm" data-open-gov-create="${esc(gov.focus_workbench || "sales")}">+ 申报新缺口</button>` : ""}
+      </div>
+
+      <div class="quiet-notice-bar" style="margin-bottom:12px;">
+        <span>📌 <strong>后期行政与后台预留区</strong>：本台 Wiki、视频与 KPI 口径属于后期团队扩张按需启用项，<strong>现阶段不阻塞日常开店与发单</strong>。</span>
       </div>
 
       ${!onlyPublished ? renderGovIssuesBox(gov.gov_issues || [], `${state.viewerStaff}主管 · 本工作台待补齐与被打回修订项`) : ""}
@@ -426,7 +432,7 @@
         ${(canGmReview || canBossReview) ? `
           <div class="panel-card" style="border:2px solid ${canBossReview ? "var(--purple)" : "var(--cyan)"};background:${canBossReview ? "var(--purple-bg)" : "var(--cyan-bg)"};padding:13px 15px;">
             <div style="font-weight:800;margin-bottom:8px;">
-              ${canBossReview ? "👑 老板终审拍板台（批准后全司锁死生效，若绑教程步骤则实时点亮视频/Wiki）" : "🏛 总经办初审把关台（通过后自动转呈老板终审队列）"}
+              ${canBossReview ? "👑 老板终审台（批准后同步至后台预留库，不阻塞日常开店）" : "🏛 总经办初审把关台（通过后呈老板队列）"}
             </div>
             <div class="op-btns">
               <input id="gov-review-note" class="input-control" style="flex:1;background:#fff;" placeholder="填写审批评语；若打回重改必须写明 ≥4 字具体缺失原因..." />
@@ -450,7 +456,7 @@
               ` : `
                 <div class="form-field span-2">
                   <label>关联制度备份文档链接（选填，钉钉/飞书 Wiki）</label>
-                  <input id="gf-url" class="input-control mono" value="${esc(it.resource_url || "")}" placeholder="选填：https://wiki.example.invalid/..." />
+                  <input id="gf-url" class="input-control mono" value="${esc(it.resource_url || "")}" placeholder="选填：https://alidocs.dingtalk.com/..." />
                 </div>
               `}
 
@@ -507,7 +513,7 @@
                 </div>
                 <span class="cell-sub mono">${esc(h.submitted_at)}</span>
               </div>
-              <div class="cell-sub mono" style="margin-top:4px;color:var(--ink-primary);">快照：${esc(JSON.stringify(h.payload || {}))}</div>
+              <div class="cell-sub" style="margin-top:4px;color:var(--ink-primary);">提报内容：${esc(Object.entries(h.payload || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ") || "常规提交")}</div>
               ${h.gm_note ? `<div style="margin-top:4px;font-size:12px;color:var(--cyan-ink);">🏛 总经办初审（${esc(h.gm_reviewed_by)}）：${esc(h.gm_note)}</div>` : ""}
               ${h.boss_note ? `<div style="margin-top:4px;font-size:12px;font-weight:700;color:${h.status === "rejected" ? "var(--red-ink)" : "var(--green)"};">👑 老板裁决：${esc(h.boss_note)}</div>` : ""}
             </div>
@@ -597,12 +603,12 @@
         <div class="form-field">
           <label>指派具体责任人 *</label>
           <select id="gc-staff" class="select-control">
-            <option value="演示总经办">演示总经办（总经办）</option>
-            <option value="演示销售主管" ${presetWb === "sales" ? "selected" : ""}>演示销售主管（销售主管）</option>
-            <option value="演示客服主管" ${presetWb === "cs" ? "selected" : ""}>演示客服主管（客服主管）</option>
-            <option value="演示采购主管" ${presetWb === "procurement" ? "selected" : ""}>演示采购主管（采购主管）</option>
-            <option value="演示仓管主管" ${presetWb === "warehouse" ? "selected" : ""}>演示仓管主管（仓管主管）</option>
-            <option value="演示开店主管" ${presetWb === "account_ops" ? "selected" : ""}>演示开店主管（开店中控主管）</option>
+            <option value="沈悦">沈悦（总经办）</option>
+            <option value="陆铭" ${presetWb === "sales" ? "selected" : ""}>陆铭（销售主管）</option>
+            <option value="苏晴" ${presetWb === "cs" ? "selected" : ""}>苏晴（客服主管）</option>
+            <option value="郑凯" ${presetWb === "procurement" ? "selected" : ""}>郑凯（采购主管）</option>
+            <option value="马强" ${presetWb === "warehouse" ? "selected" : ""}>马强（仓管主管）</option>
+            <option value="周安" ${presetWb === "account_ops" ? "selected" : ""}>周安（开店中控主管）</option>
           </select>
         </div>
         <div class="form-field">
