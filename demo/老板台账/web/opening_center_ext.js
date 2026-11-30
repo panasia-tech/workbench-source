@@ -8,8 +8,23 @@
   let lightboxEl = null;
   let modalState = {
     platformKey: null,
-    mode: "steps", // "steps" | "side_hustle" | "quotas"
+    mode: "steps", // "steps" | "videos" | "side_hustle" | "quotas"
     stepIdx: 0,
+    videoIdx: 0,
+    videoFilter: "ALL",
+  };
+
+  const VIDEO_CHANNEL_META = {
+    bilibili: { label: "Bilibili", short: "B站", cls: "ch-bilibili" },
+    youtube: { label: "YouTube", short: "YouTube", cls: "ch-youtube" },
+    douyin: { label: "抖音", short: "抖音", cls: "ch-douyin" },
+    official_video: { label: "官方教程", short: "官方视频", cls: "ch-official" },
+  };
+
+  const OFFICIAL_LINK_KIND = {
+    portal: "🏢 官方开店直链",
+    official_video: "🎥 官方教学视频页",
+    official_guide: "📘 官方文档中心",
   };
 
   const ENTITY_BADGE = {
@@ -287,6 +302,7 @@
 
           <div class="oc-wt-nav-foot">
             <button type="button" class="btn btn-outline btn-sm" id="oc-wt-prev" ${safeIdx === 0 ? "disabled" : ""}>← 上一步</button>
+            <button type="button" class="btn btn-outline btn-sm" data-wt-mode="videos">🎬 看视频与官方直链</button>
             ${safeIdx < steps.length - 1
               ? `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-next">下一步（${safeIdx + 2}/${steps.length}）→</button>`
               : `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-done-launch">⚡ 照图发起开店</button>`}
@@ -427,6 +443,157 @@
     `;
   }
 
+  function renderWalkthroughVideosBody(g, videoIdx, canEdit) {
+    const { esc } = B();
+    const links = Array.isArray(g.official_links) ? g.official_links : [];
+    const allVideos = Array.isArray(g.tutorial_videos) ? g.tutorial_videos : [];
+    const filterKey = modalState.videoFilter || "ALL";
+    const filtered = filterKey === "ALL" ? allVideos : allVideos.filter((v) => v.channel === filterKey);
+    const list = filtered.length ? filtered : allVideos;
+    const safeIdx = Math.max(0, Math.min(videoIdx, Math.max(0, list.length - 1)));
+    const cur = list[safeIdx] || null;
+    const chMeta = cur ? (VIDEO_CHANNEL_META[cur.channel] || { label: cur.channel, short: cur.channel, cls: "ch-official" }) : null;
+    const isUnreviewed = cur && cur.review_status !== "official";
+    const statusText = !cur ? "-" : cur.review_status === "official" ? "官方直链" : cur.review_status === "reviewed" ? "已人工复核" : "此内容未经过审查";
+
+    return `
+      <div class="oc-official-strip">
+        <span class="oc-official-hdr">🏢 官方开店 & 学习中心直链</span>
+        <div class="oc-official-pills">
+          ${links.map((lk) => `
+            <a class="oc-official-pill" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer" title="${esc(lk.scope || lk.url)}">
+              <span>${esc(OFFICIAL_LINK_KIND[lk.kind] || "🌐 官方直链")}：${esc(lk.label)}</span>
+              <em>↗</em>
+            </a>
+          `).join("")}
+        </div>
+      </div>
+
+      ${cur ? `
+      <div class="oc-vid-stage-grid">
+        <div class="oc-vid-player-col">
+          ${isUnreviewed ? `
+            <div class="oc-unreviewed-banner">
+              ⚠️ <strong>此内容未经过审查</strong> · 第三方公开教程仅作界面参考，开店主体与限额请严格按我司「个体工商户首选」与台账口径执行
+            </div>
+          ` : ""}
+
+          ${cur.embed_url ? `
+            <div class="oc-video-player-box">
+              <iframe class="oc-video-iframe"
+                      src="${esc(cur.embed_url)}"
+                      title="${esc(cur.title)}"
+                      referrerpolicy="no-referrer"
+                      sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                      allow="fullscreen; picture-in-picture"
+                      allowfullscreen></iframe>
+              ${isUnreviewed ? `<span class="oc-video-watermark">此内容未经过审查</span>` : ""}
+            </div>
+          ` : `
+            <div class="oc-video-ext-card">
+              <img src="${esc(g.hero_image || g.logo_file)}" alt="${esc(cur.title)}" class="oc-video-ext-bg" />
+              <div class="oc-video-ext-mask">
+                ${isUnreviewed ? `<span class="badge badge-red">⚠️ 此内容未经过审查</span>` : ""}
+                <strong style="font-size:17px;color:#ffffff;text-align:center;max-width:520px;">${esc(cur.title)}</strong>
+                <div style="font-size:12.5px;color:#e2e8f0;text-align:center;">
+                  即将跳出至第三方播放器（${esc(chMeta.label)}）观看，跳出后页面不受本台账控制，<strong>此内容未经过审查</strong>
+                </div>
+                <a class="btn btn-primary btn-sm" href="${esc(cur.raw_url)}" target="_blank" rel="noopener noreferrer">
+                  ▶ 前往${esc(chMeta.label)}观看教学视频 ↗
+                </a>
+              </div>
+            </div>
+          `}
+
+          <div class="oc-vid-meta-strip">
+            <div><span class="oc-vid-mk">原始链接：</span>
+              <a href="${esc(cur.raw_url)}" target="_blank" rel="noopener noreferrer">
+                ${esc(cur.raw_url)} ${isUnreviewed ? "（⚠️ 跳出第三方 · 此内容未经过审查）" : "↗"}
+              </a>
+            </div>
+            <div class="oc-vid-meta-tags">
+              <span><strong>适用范围：</strong>${esc(cur.scope || "-")}</span>
+              <span><strong>审查状态：</strong><em class="${isUnreviewed ? "oc-warn-txt" : ""}">${esc(statusText)}</em></span>
+              <span><strong>核验记录：</strong>${esc(cur.verify_record || "-")}</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="oc-vid-playlist-col">
+          <div class="oc-vid-filter-row">
+            ${[
+              ["ALL", "全部", allVideos.length],
+              ["bilibili", "B站", allVideos.filter((v) => v.channel === "bilibili").length],
+              ["youtube", "YouTube", allVideos.filter((v) => v.channel === "youtube").length],
+              ["douyin", "抖音", allVideos.filter((v) => v.channel === "douyin").length],
+            ].map(([k, lbl, cnt]) => `
+              <button type="button" class="oc-vf-chip ${filterKey === k ? "on" : ""}" data-vid-filter="${esc(k)}">
+                ${esc(lbl)} (${cnt})
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="oc-vid-playlist">
+            ${list.map((v, idx) => {
+              const vm = VIDEO_CHANNEL_META[v.channel] || { short: v.channel, cls: "ch-official" };
+              const unrev = v.review_status !== "official";
+              return `
+                <button type="button" class="oc-vid-item ${idx === safeIdx ? "is-active" : ""}" data-vid-idx="${idx}">
+                  <div class="oc-vid-item-top">
+                    <span class="oc-ch-tag ${vm.cls}">${esc(vm.short)}</span>
+                    <span class="cell-sub">${esc(v.duration || "-")}</span>
+                    ${unrev ? `<span class="badge badge-amber">此内容未经过审查</span>` : `<span class="badge badge-green">官方</span>`}
+                  </div>
+                  <div class="oc-vid-item-title">${esc(v.title)}</div>
+                  <div class="cell-sub">${esc(v.author || "")} · ${esc(v.scope || "")}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </aside>
+      </div>` : `<div class="panel-card"><div class="panel-body">暂未收录第三方视频，请先点击上方官方直链。</div></div>`}
+
+      ${canEdit ? `
+      <details class="oc-prereq-fold">
+        <summary>➕ 主管/老板收录新的 B站 / YouTube / 抖音 视频或官方直链 ▸</summary>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-field">
+            <label>收录类型</label>
+            <select id="oc-res-kind" class="select-control">
+              <option value="video">教学视频（自动识别B站/YouTube内嵌）</option>
+              <option value="official_link">官方直链（官网/成长中心/学堂）</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>来源平台</label>
+            <select id="oc-res-ch" class="select-control">
+              <option value="bilibili">Bilibili（B站）</option>
+              <option value="youtube">YouTube</option>
+              <option value="douyin">抖音</option>
+              <option value="official_video">平台官方教程页</option>
+              <option value="portal">官网入驻直链</option>
+            </select>
+          </div>
+          <div class="form-field span-2">
+            <label>标题名称 *</label>
+            <input id="oc-res-title" type="text" class="input-control" placeholder="例：2026微信小店个体户实操视频" />
+          </div>
+          <div class="form-field span-2">
+            <label>视频或官方页面 URL（必须以 https:// 开头）*</label>
+            <input id="oc-res-url" type="url" class="input-control" placeholder="https://www.bilibili.com/video/BV..." />
+          </div>
+          <div class="form-field">
+            <label>适用范围说明</label>
+            <input id="oc-res-scope" type="text" class="input-control" placeholder="个体工商户入驻与上架实操" />
+          </div>
+          <div class="form-field" style="display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-primary btn-sm" id="oc-res-add-btn">保存并收录（自动标未审查）</button>
+          </div>
+        </div>
+      </details>` : ""}
+    `;
+  }
+
   function renderWalkthroughModalContent() {
     if (!modalEl) return;
     const { esc, state, apiCall, toast, reloadData } = B();
@@ -439,7 +606,9 @@
     const canEdit = state.viewerRole === "boss" || (state.viewerRole === "supervisor" && ["", "周安"].includes(state.viewerStaff));
 
     let bodyHtml = "";
-    if (modalState.mode === "side_hustle") {
+    if (modalState.mode === "videos") {
+      bodyHtml = renderWalkthroughVideosBody(g, modalState.videoIdx, canEdit);
+    } else if (modalState.mode === "side_hustle") {
       bodyHtml = renderWalkthroughSideHustleBody(g);
     } else if (modalState.mode === "quotas") {
       bodyHtml = renderWalkthroughQuotasBody(g, canEdit);
@@ -462,7 +631,8 @@
           </div>
 
           <div class="oc-wt-tabs">
-            <button type="button" class="oc-wt-tab ${modalState.mode === "steps" ? "on" : ""}" data-wt-mode="steps">📸 手把手看图开店</button>
+            <button type="button" class="oc-wt-tab ${modalState.mode === "steps" ? "on" : ""}" data-wt-mode="steps">📸 看图开店</button>
+            <button type="button" class="oc-wt-tab ${modalState.mode === "videos" ? "on" : ""}" data-wt-mode="videos">🎬 视频与官方直链 (${(g.tutorial_videos || []).length})</button>
             <button type="button" class="oc-wt-tab ${modalState.mode === "side_hustle" ? "on" : ""}" data-wt-mode="side_hustle">🌱 副业与轻交易</button>
             <button type="button" class="oc-wt-tab ${modalState.mode === "quotas" ? "on" : ""}" data-wt-mode="quotas">📊 限额与口径</button>
           </div>
@@ -493,6 +663,42 @@
         renderWalkthroughModalContent();
       };
     });
+
+    modalEl.querySelectorAll("[data-vid-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        modalState.videoFilter = btn.dataset.vidFilter || "ALL";
+        modalState.videoIdx = 0;
+        renderWalkthroughModalContent();
+      };
+    });
+
+    modalEl.querySelectorAll("[data-vid-idx]").forEach((btn) => {
+      btn.onclick = () => {
+        modalState.videoIdx = Number(btn.dataset.vidIdx || 0);
+        renderWalkthroughModalContent();
+      };
+    });
+
+    const addResBtn = modalEl.querySelector("#oc-res-add-btn");
+    if (addResBtn) {
+      addResBtn.onclick = async () => {
+        try {
+          await apiCall("/api/opening-center/resources/add", "POST", {
+            platform_key: g.platform_key,
+            resource_kind: document.getElementById("oc-res-kind").value,
+            channel: document.getElementById("oc-res-ch").value,
+            title: document.getElementById("oc-res-title").value,
+            raw_url: document.getElementById("oc-res-url").value,
+            scope: document.getElementById("oc-res-scope").value,
+          });
+          toast("已收录至开店中心资源库", "success");
+          await reloadData();
+          renderWalkthroughModalContent();
+        } catch (e) {
+          toast(e.message, "error");
+        }
+      };
+    }
 
     modalEl.querySelectorAll("[data-wt-step]").forEach((btn) => {
       btn.onclick = () => {
@@ -561,10 +767,13 @@
   }
 
   function openPlatformWalkthroughModal(platformKey, mode = "steps", stepIdx = 0) {
+    const idxNum = Number(stepIdx || 0);
     modalState = {
       platformKey,
       mode: mode || "steps",
-      stepIdx: Number(stepIdx || 0),
+      stepIdx: mode === "videos" ? 0 : idxNum,
+      videoIdx: mode === "videos" ? idxNum : 0,
+      videoFilter: "ALL",
     };
     if (!modalEl) {
       modalEl = document.createElement("div");
@@ -614,10 +823,11 @@
                 </div>
 
                 <div class="oc-card-foot">
-                  <span class="cell-sub">📸 ${(g.visual_steps || []).length || 5} 步看图开店</span>
+                  <span class="cell-sub">📸 ${(g.visual_steps || []).length || 5} 步看图 · 🎬 ${(g.tutorial_videos || []).length} 视频</span>
                   ${renderRowActions(
                     `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">看图开店</button>`,
                     [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="videos">🎬 看B站/YT/抖音视频与官方直链</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">🌱 看闲鱼式副业与入口</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="quotas">📊 看三主体限额与口径</button>`,
                       `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 直接发起 5 步开店</button>`,
@@ -670,6 +880,7 @@
                   <td>${renderRowActions(
                     `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">看图开店</button>`,
                     [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="videos">🎬 视频与官方直链</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">🌱 看副业详情</button>`,
                       `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 发起开店</button>`,
                     ]

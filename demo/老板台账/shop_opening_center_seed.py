@@ -9,7 +9,9 @@
 
 from __future__ import annotations
 import json
+import re
 import sqlite3
+import urllib.parse
 import uuid
 
 
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS platform_opening_guides (
     hero_image TEXT NOT NULL DEFAULT '',
     side_hustle_json TEXT NOT NULL DEFAULT '{}',
     visual_steps_json TEXT NOT NULL DEFAULT '[]',
+    official_links_json TEXT NOT NULL DEFAULT '[]',
+    tutorial_videos_json TEXT NOT NULL DEFAULT '[]',
     last_verified_at TEXT NOT NULL DEFAULT '2026-11-30',
     sort_order INTEGER NOT NULL DEFAULT 10,
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -1516,6 +1520,209 @@ DEFAULT_PLATFORM_GUIDES = [
 ]
 
 
+def parse_video_embed_url(channel: str, raw_url: str) -> str:
+    """将 Bilibili BV 链接或 YouTube 视频链接转换为可内嵌播放的 iframe URL；抖音等外跳返回空串。"""
+    u = (raw_url or "").strip()
+    ch = (channel or "").strip().lower()
+    if ch == "bilibili":
+        m = re.search(r"(BV[0-9A-Za-z]+)", u)
+        if m:
+            return f"https://player.bilibili.com/player.html?bvid={m.group(1)}&page=1&high_quality=1&autoplay=0"
+    elif ch == "youtube":
+        parsed = urllib.parse.urlparse(u)
+        vid = ""
+        if "youtu.be" in parsed.netloc:
+            vid = parsed.path.strip("/").split("/")[0]
+        elif "/embed/" in parsed.path:
+            vid = parsed.path.split("/embed/")[-1].split("/")[0]
+        elif "/shorts/" in parsed.path:
+            vid = parsed.path.split("/shorts/")[-1].split("/")[0]
+        else:
+            qs = urllib.parse.parse_qs(parsed.query)
+            vid = (qs.get("v") or [""])[0]
+        if vid:
+            return f"https://www.youtube.com/embed/{vid}"
+    return ""
+
+
+def _v_bili(vid: str, bvid: str, title: str, author: str, duration: str, scope: str) -> dict:
+    raw = f"https://www.bilibili.com/video/{bvid}/"
+    return {
+        "id": vid,
+        "channel": "bilibili",
+        "title": title,
+        "author": author,
+        "duration": duration,
+        "raw_url": raw,
+        "embed_url": parse_video_embed_url("bilibili", raw),
+        "scope": scope,
+        "review_status": "unreviewed",
+        "verify_record": "2026-11-30 公开收录 · 待业务主管核验",
+    }
+
+
+def _v_yt(vid: str, yt_id: str, title: str, author: str, scope: str) -> dict:
+    raw = f"https://www.youtube.com/watch?v={yt_id}"
+    return {
+        "id": vid,
+        "channel": "youtube",
+        "title": title,
+        "author": author,
+        "duration": "YouTube",
+        "raw_url": raw,
+        "embed_url": parse_video_embed_url("youtube", raw),
+        "scope": scope,
+        "review_status": "unreviewed",
+        "verify_record": "2026-11-30 公开收录 · 待业务主管核验",
+    }
+
+
+def _v_dy(vid: str, raw_url: str, title: str, author: str, scope: str) -> dict:
+    return {
+        "id": vid,
+        "channel": "douyin",
+        "title": title,
+        "author": author,
+        "duration": "抖音外跳",
+        "raw_url": raw_url,
+        "embed_url": "",
+        "scope": scope,
+        "review_status": "unreviewed",
+        "verify_record": "2026-11-30 公开收录 · 跳出第三方播放前显式警示",
+    }
+
+
+PLATFORM_VIDEO_LINK_CATALOG = {
+    "wechat_shop": {
+        "official_links": [
+            {"label": "微信小店官方扫码开店直链", "url": "https://store.weixin.qq.com/", "kind": "portal", "scope": "官网超管扫码入驻"},
+            {"label": "官方成长中心（小店百科入驻视频）", "url": "https://store.weixin.qq.com/chengzhang/home", "kind": "official_video", "scope": "微信小店官方新手视频课"},
+            {"label": "官方规则与入驻 Wiki 文档", "url": "https://store.weixin.qq.com/chengzhang/webdoc/wiki", "kind": "official_guide", "scope": "资质类目与保证金官方口径"},
+        ],
+        "tutorial_videos": [
+            _v_bili("wx-b1", "BV1mzf8B5Erp", "微信小店 2026 新手开店操作指南（个体户入驻实操）", "UP主：奶爸小店运营", "09:44", "个体户营业执照开微信小店全流程"),
+            _v_bili("wx-b2", "BV1N87Z6SExv", "微信小店新手开店三个步骤（2026 最新学习教程）", "UP主：陈奶爸V", "04:16", "微信小店3步开店速览"),
+            _v_yt("wx-y1", "shoLkv65PB4", "微信小店入驻全流程详解：注册、后台功能、上架与视频号关联", "创业都知道", "注册至视频号挂载完整演示"),
+            _v_dy("wx-d1", "https://www.douyin.com/search/%E5%BE%AE%E4%BF%A1%E5%B0%8F%E5%BA%97%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 微信小店个体户开店与实名养号避坑合集", "抖音电商创作者", "实名微信号+个体照实操视频"),
+        ],
+    },
+    "taobao": {
+        "official_links": [
+            {"label": "淘宝官方 0 元开店直链", "url": "https://ishop.taobao.com/openshop/tb_open_shop_landing.htm", "kind": "portal", "scope": "个体工商户/个人 0 元开店入口"},
+            {"label": "千牛卖家工作台官方登录", "url": "https://sell.taobao.com/", "kind": "official_guide", "scope": "店铺装修与发布首款宝贝"},
+        ],
+        "tutorial_videos": [
+            _v_bili("tb-b1", "BV1EskkBsEoY", "最新版淘宝新手开店从 0 到 1 保姆级教程", "UP主：丰淼服务有限公司", "合集长课", "支付宝认证到千牛开店实操"),
+            _v_bili("tb-b2", "BV12eUNBLEM8", "淘宝开店实战课：申请店铺不踩坑与宝贝发布", "UP主：bili_354666", "实战课", "开店防坑与初始店铺设置"),
+            _v_yt("tb-y1", "3tHQUo2onTs", "淘宝开店教程新手入门开网店流程步骤实操", "淘宝开店教程", "基础注册到商品上架步骤"),
+            _v_dy("tb-d1", "https://www.douyin.com/video/7412077504548113727", "抖音 · 淘宝开店具体流程与千牛后台操作演示", "抖音创作者", "手机/PC 同步开淘宝实操"),
+        ],
+    },
+    "tmall": {
+        "official_links": [
+            {"label": "天猫官方招商入驻首页与标准", "url": "https://zhaoshang.tmall.com/", "kind": "portal", "scope": "有限公司+商标入驻（01~04全流程）"},
+        ],
+        "tutorial_videos": [
+            _v_bili("tm-b1", "BV12vtMeFE7B", "新版开天猫店需要什么条件？入驻材料与流程详解", "UP主：潘老师讲淘宝", "07:32", "有限公司+R/TM标入驻条件拆解"),
+            _v_bili("tm-b2", "BV1VKSbYKEyY", "天猫品牌类目旗舰店入驻方式与审核注意事项", "UP主：派达电商", "00:55", "旗舰店/专卖店/专营店区分"),
+            _v_yt("tm-y1", "_4HGFVjNCSY", "天猫入驻流程图与品牌评估审核指引", "爱店家", "品牌资质链路与审图要点"),
+            _v_dy("tm-d1", "https://www.douyin.com/search/%E5%A4%A9%E7%8C%AB%E5%85%A5%E9%A9%BB%E6%B5%81%E7%A8%8B%E6%95%99%E7%A8%8B?type=video", "抖音 · 天猫旗舰店入驻流程与保证金实拍讲解", "抖音电商创作者", "企业资质与保证金实操"),
+        ],
+    },
+    "jd": {
+        "official_links": [
+            {"label": "京东招商 0 元入驻直链", "url": "https://zhaoshang.jd.com/", "kind": "portal", "scope": "个人/个体京小店与企业POP总入口"},
+            {"label": "官方 5 步开店视频介绍页", "url": "https://lai-pop.jd.com/lainew/openStoreFlow", "kind": "official_video", "scope": "京东官方开店介绍视频与分步指南"},
+            {"label": "京东商家学习中心", "url": "https://learn-jdm.jd.com/knowledge/xue", "kind": "official_guide", "scope": "京麦后台操作与规则课程"},
+        ],
+        "tutorial_videos": [
+            _v_bili("jd-b1", "BV1as4y1d7Am", "【京东开店】京东开店与后台运营全套实操课程", "UP主：实战王网络科技", "合集全课", "京东入驻到京麦工作台演示"),
+            _v_yt("jd-y1", "lM_2Tlyxsm4", "京东 C 店 / 京小店开店与商品上货数量指南", "山林小胖哥", "自然人/个体京小店上货限额"),
+            _v_dy("jd-d1", "https://www.douyin.com/search/%E4%BA%AC%E4%B8%9C%E5%B0%8F%E5%BA%97%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 京小店个体户开店与人脸核验实操合集", "抖音电商创作者", "京小店 5 分钟极速入驻视频"),
+        ],
+    },
+    "pinduoduo": {
+        "official_links": [
+            {"label": "拼多多境内商家 0 元入驻直链", "url": "https://ims.pinduoduo.com/", "kind": "portal", "scope": "手机号免押先入驻入口"},
+            {"label": "拼多多商家后台登录页", "url": "https://mms.pinduoduo.com/", "kind": "official_guide", "scope": "店铺管理、发品与多多视频绑定"},
+        ],
+        "tutorial_videos": [
+            _v_bili("pdd-b1", "BV1iV4vzyE68", "2025 拼多多开店与新手起店 50 集保姆级教程", "UP主：电商教程合集", "合集全课", "个人/个体入驻到防同质选品"),
+            _v_yt("pdd-y1", "1HPQ-TCZeWM", "拼多多运营第 1 节：平台开店及店铺基本信息完善", "拼多多老兵", "后台基本信息设置与资质提交"),
+            _v_dy("pdd-d1", "https://www.douyin.com/shipin/7266241487237695544", "抖音 · 拼多多新手开店与入驻实操视频", "抖音创作者", "拼多多 0 元入驻实操步骤"),
+            _v_dy("pdd-d2", "https://www.douyin.com/zhuanti/7211024050192418831", "抖音 · 拼多多开店与防关联专题视频", "抖音专题", "个人/个体合并限额与防同质"),
+        ],
+    },
+    "douyin": {
+        "official_links": [
+            {"label": "抖店官方 0 元开店直链", "url": "https://fxg.jinritemai.com/", "kind": "portal", "scope": "个体工商户 1 主 + 2 分入驻入口"},
+            {"label": "抖音电商学习中心（官方课程）", "url": "https://school.jinritemai.com/doudian/web/home", "kind": "official_video", "scope": "官方开店规则与商品卡视频课"},
+            {"label": "抖店官方入驻材料问答", "url": "https://fxg.jinritemai.com/h5/ask/3a1bb378a5fd1b98", "kind": "official_guide", "scope": "个体户四要素与类目报白指引"},
+        ],
+        "tutorial_videos": [
+            _v_bili("dy-b1", "BV1664MzGEAd", "【2025 最新抖音小店】抖店全过程保姆级实操教学", "UP主：抖店观察员", "60:31", "个体户入驻、0保证金试运营与商品卡"),
+            _v_yt("dy-y1", "sJ11_2RWLQI", "抖店运营起店全流程实战课（选品与商品卡自然流）", "米豆学社", "抖店注册后商品卡起量思路"),
+            _v_dy("dy-d1", "https://www.douyin.com/shipin/7264058665912272950", "抖音 · 个人/个体 0 元开抖音小店实操视频", "抖音创作者", "个体户营业执照入驻操作"),
+            _v_dy("dy-d2", "https://www.douyin.com/zhuanti/7211321383878658104", "抖音 · 抖店开店教程与橱窗挂载专题", "抖音专题", "达人 0 粉橱窗与抖店入驻合集"),
+        ],
+    },
+    "kuaishou": {
+        "official_links": [
+            {"label": "快手小店官方 0 元开店直链", "url": "https://www.kwaixiaodian.com/", "kind": "portal", "scope": "个体工商户/个人小店开店页"},
+            {"label": "快手电商学习中心", "url": "https://edu.kwaixiaodian.com/bbs/web/home/recommend", "kind": "official_video", "scope": "官方入驻教程与快分销指导"},
+            {"label": "快手小店入驻与资质知识库", "url": "https://university.kwaixiaodian.com/kwaishop/knowledge/1451", "kind": "official_guide", "scope": "一号一店主体资质明细"},
+        ],
+        "tutorial_videos": [
+            _v_bili("ks-b1", "BV1N924YyEvD", "快手小店开店流程视频实操讲解全过程", "UP主：张导chck5566", "01:54", "网页端扫码开通与资质填报"),
+            _v_bili("ks-b2", "BV1aHTuzyENh", "快手小店新手入门开店具体步骤拆解", "UP主：冰雪日记88", "00:51", "店主登录与个人/个体区别"),
+            _v_yt("ks-y1", "PbGs1Hy7o8Y", "2025 全新快手小店上手与爆款起店技巧", "创业都知道", "快手小店开通与快分销挂车"),
+            _v_dy("ks-d1", "https://www.douyin.com/search/%E5%BF%AB%E6%89%8B%E5%B0%8F%E5%BA%97%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 快手小店个体户开店与达人带货合集", "抖音电商创作者", "快手小店开通与小黄车绑定"),
+        ],
+    },
+    "xiaohongshu": {
+        "official_links": [
+            {"label": "小红书新商招募 2 步开店直链", "url": "https://zhaoshang.xiaohongshu.com/", "kind": "portal", "scope": "个体工商户 0 保证金起店入口"},
+            {"label": "小红书电商学习中心", "url": "https://school.xiaohongshu.com/", "kind": "official_video", "scope": "官方千帆开店、专业号与笔记挂车课"},
+            {"label": "小红书千帆商家后台直链", "url": "https://ark.xiaohongshu.com/", "kind": "official_guide", "scope": "个体/企业店铺发布与管理"},
+        ],
+        "tutorial_videos": [
+            _v_bili("xhs-b1", "BV1bEPnzvEJJ", "小红书开店教程：2026 小红书开店到千帆运营全流程指南", "UP主：无货源开店6", "合集长课", "个人/个体入驻与笔记挂商品卡"),
+            _v_bili("xhs-b2", "BV1nnpNz9Ehg", "小红书千帆商家后台新手快速实操", "UP主：路阳轻创业", "00:38", "千帆登录与店铺基础操作"),
+            _v_yt("xhs-y1", "d6aSrMzkzZA", "0 粉丝个人开店到小红书店铺开店带货全流程教程", "小鱼创业笔记", "个人轻售卖/千帆开店全流程"),
+            _v_dy("xhs-d1", "https://www.douyin.com/search/%E5%B0%8F%E7%BA%A2%E4%B9%A6%E5%BC%80%E5%BA%97%E5%87%BA%E9%97%B2%E7%BD%AE%E8%A1%8C%E5%AE%B6%E6%95%99%E7%A8%8B?type=video", "抖音 · 小红书开店 / 出闲置（个人售卖）/ 行家认证实操", "抖音创作者", "站内个人出闲置与金V行家认证"),
+        ],
+    },
+    "zhuanzhuan": {
+        "official_links": [
+            {"label": "转转官方主页与快捷回收/合作", "url": "https://www.zhuanzhuan.com/", "kind": "portal", "scope": "省心卖回收与 B端官方验商家联系口"},
+        ],
+        "tutorial_videos": [
+            _v_bili("zz-b1", "BV1QYXzYME6g", "转转自由市场转型变化与验机避坑实测", "UP主：大嘴淘机王", "00:38", "自由市场关停后与官方验对比"),
+            _v_bili("zz-b2", "BV1wV4y1T7hY", "转转二手闲置售卖流程与防骗注意事项", "UP主：高桥媛子", "01:33", "个人寄卖实操与验货留档"),
+            _v_yt("zz-y1", "Dj0fkoK_q8M", "二手电商对决：转转官方验 C2B2C 体系解析", "马前卒", "理解转转重质检模式与一照一店"),
+            _v_dy("zz-d1", "https://www.douyin.com/search/%E8%BD%AC%E8%BD%AC%E5%95%86%E5%AE%B6%E5%85%A5%E9%A9%BB%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 转转商家入驻与官方验寄卖操作合集", "抖音创作者", "3C二手商家入驻与寄卖实操"),
+        ],
+    },
+    "xianyu": {
+        "official_links": [
+            {"label": "闲鱼官方网页版登录与发闲置", "url": "https://www.goofish.com/", "kind": "portal", "scope": "网页扫码发闲置与技能类目查看"},
+        ],
+        "tutorial_videos": [
+            _v_bili("xy-b1", "BV1Qb8yzKERs", "如何快速开通闲鱼店铺 / 鱼小铺入门实操", "UP主：小秦地盘889", "01:42", "鱼小铺开通门槛与基础发品"),
+            _v_bili("xy-b2", "BV1Q3q8YqET1", "闲鱼管家 0 成本开通鱼小铺提高曝光实操", "UP主：小郑ZK156666", "53:13", "多商品上架、防关联与鱼小铺养号"),
+            _v_yt("xy-y1", "UZepLQldoxU", "闲鱼秘籍：详细全面的鱼小铺开通方法操作指南", "無名分享", "App【我的】自助触发鱼小铺邀请"),
+            _v_yt("xy-y2", "y6O46IFQhXU", "闲鱼免费开通鱼小铺步骤与新手防骗拆解", "Venor Kearm", "避开付费代开骗局自助养出权限"),
+            _v_dy("xy-d1", "https://www.douyin.com/search/%E9%97%B2%E9%B1%BC%E9%B1%BC%E5%B0%8F%E9%93%BA%E5%BC%80%E9%80%9A%E6%95%99%E7%A8%8B?type=video", "抖音 · 闲鱼鱼小铺开通与闲鱼简历接单实操合集", "抖音创作者", "个体企支鱼小铺与1:1家宽风控"),
+        ],
+    },
+}
+
+for _guide in DEFAULT_PLATFORM_GUIDES:
+    _extra = PLATFORM_VIDEO_LINK_CATALOG.get(_guide["platform_key"], {})
+    _guide["official_links"] = _extra.get("official_links", [])
+    _guide["tutorial_videos"] = _extra.get("tutorial_videos", [])
+
+
 def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
     conn.executescript(OPENING_CENTER_DDL)
     cols = {r[1] for r in conn.execute("PRAGMA table_info(platform_opening_guides)").fetchall()}
@@ -1523,6 +1730,8 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
         ("hero_image", "TEXT NOT NULL DEFAULT ''"),
         ("side_hustle_json", "TEXT NOT NULL DEFAULT '{}'"),
         ("visual_steps_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("official_links_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("tutorial_videos_json", "TEXT NOT NULL DEFAULT '[]'"),
     ):
         if col_name not in cols:
             conn.execute(f"ALTER TABLE platform_opening_guides ADD COLUMN {col_name} {ddl_def}")
@@ -1541,8 +1750,9 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                     llc_quota, llc_max_num, preferred_entity, entity_strategy_note,
                     rule_change_alert, rule_before_vs_now, prereqs_json, fast_steps_json,
                     sources_json, official_portal_url, hero_image, side_hustle_json,
-                    visual_steps_json, last_verified_at, sort_order
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    visual_steps_json, official_links_json, tutorial_videos_json,
+                    last_verified_at, sort_order
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     g["platform_key"], g["platform_name"], g["platform_group"], g["logo_file"], g["theme_color"],
                     g["personal_quota"], g["personal_max_num"], g["individual_quota"], g["individual_max_num"],
@@ -1555,6 +1765,8 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                     g["hero_image"],
                     json.dumps(g["side_hustle"], ensure_ascii=False),
                     json.dumps(g["visual_steps"], ensure_ascii=False),
+                    json.dumps(g["official_links"], ensure_ascii=False),
+                    json.dumps(g["tutorial_videos"], ensure_ascii=False),
                     g["last_verified_at"], g["sort_order"],
                 ),
             )
@@ -1571,6 +1783,12 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
             if (cur.get("visual_steps_json") or "").strip() in ("", "[]"):
                 updates.append("visual_steps_json = ?")
                 vals.append(json.dumps(g["visual_steps"], ensure_ascii=False))
+            if (cur.get("official_links_json") or "").strip() in ("", "[]"):
+                updates.append("official_links_json = ?")
+                vals.append(json.dumps(g["official_links"], ensure_ascii=False))
+            if (cur.get("tutorial_videos_json") or "").strip() in ("", "[]"):
+                updates.append("tutorial_videos_json = ?")
+                vals.append(json.dumps(g["tutorial_videos"], ensure_ascii=False))
             # 清理旧版 fast_steps 前缀并修正淘宝官方落地页链接
             if pkey == "taobao" and "myseller.taobao.com" in (cur.get("official_portal_url") or ""):
                 updates.append("official_portal_url = ?")
@@ -1654,6 +1872,8 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         d["sources"] = json.loads(d.pop("sources_json", "[]") or "[]")
         d["side_hustle"] = json.loads(d.pop("side_hustle_json", "{}") or "{}")
         d["visual_steps"] = json.loads(d.pop("visual_steps_json", "[]") or "[]")
+        d["official_links"] = json.loads(d.pop("official_links_json", "[]") or "[]")
+        d["tutorial_videos"] = json.loads(d.pop("tutorial_videos_json", "[]") or "[]")
         guides.append(d)
 
     tasks = []
@@ -1694,6 +1914,8 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
             "llc_only_count": sum(1 for x in guides if x["preferred_entity"] == "llc"),
             "side_hustle_xianyu_like_count": xianyu_like_cnt,
             "side_hustle_affiliate_count": affiliate_cnt,
+            "total_video_count": sum(len(x.get("tutorial_videos") or []) for x in guides),
+            "total_official_link_count": sum(len(x.get("official_links") or []) for x in guides),
             "active_tasks_count": sum(1 for x in tasks if x["status"] == "in_progress"),
             "completed_tasks_count": sum(1 for x in tasks if x["status"] == "completed"),
         },

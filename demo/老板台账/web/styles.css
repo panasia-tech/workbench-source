@@ -7396,10 +7396,245 @@ html[data-theme="dark"] .gal-sw-btn.on {
   line-height: 1.45;
   margin-top: 4px;
 }
-html[data-theme="dark"] .oc-wt-pitfall-box {
+/* 视频与官方直链剧场 Tab */
+.oc-official-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.oc-official-hdr {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #047857;
+  flex-shrink: 0;
+}
+.oc-official-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.oc-official-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.oc-official-pill:hover {
+  border-color: #10b981;
+  transform: translateY(-1px);
+}
+.oc-official-pill em {
+  font-style: normal;
+  color: #047857;
+  font-weight: 700;
+}
+.oc-vid-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.oc-vid-player-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.oc-unreviewed-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #b45309;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.oc-video-player-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  background: #0f172a;
+}
+.oc-video-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.oc-video-watermark {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 6;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(220, 38, 38, 0.86);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.oc-video-ext-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  background: #0f172a;
+}
+.oc-video-ext-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(2px) brightness(0.42);
+  display: block;
+}
+.oc-video-ext-mask {
+  position: absolute;
+  inset: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.oc-vid-meta-strip {
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  font-size: 12px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.oc-vid-meta-strip a {
+  color: var(--blue);
+  word-break: break-all;
+}
+.oc-vid-mk {
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+.oc-vid-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--ink-secondary);
+}
+.oc-warn-txt {
+  font-style: normal;
+  font-weight: 700;
+  color: #dc2626;
+}
+.oc-vid-playlist-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.oc-vid-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.oc-vf-chip {
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.oc-vf-chip.on {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+.oc-vid-playlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 430px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.oc-vid-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.oc-vid-item:hover {
+  background: var(--bg-subtle);
+}
+.oc-vid-item.is-active {
+  border-color: var(--blue);
+  background: rgba(37, 99, 235, 0.08);
+}
+.oc-vid-item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.oc-vid-item-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+.oc-ch-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.oc-ch-tag.ch-bilibili { background: #fb7299; }
+.oc-ch-tag.ch-youtube { background: #dc2626; }
+.oc-ch-tag.ch-douyin { background: #111827; }
+.oc-ch-tag.ch-official { background: #059669; }
+html[data-theme="dark"] .oc-wt-pitfall-box,
+html[data-theme="dark"] .oc-unreviewed-banner {
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.14);
 }
+html[data-theme="dark"] .oc-official-hdr,
+html[data-theme="dark"] .oc-official-pill em {
+  color: #34d399;
+}
+
 
 
 

@@ -81,6 +81,7 @@ from dispatch_capacity_seed import (
 from shop_opening_center_seed import (
     build_opening_center_payload,
     ensure_opening_center_seeded,
+    parse_video_embed_url,
     validate_opening_task_payload,
 )
 from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
@@ -2394,7 +2395,14 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     if col_int in body and body[col_int] is not None:
                         fields.append(f"{col_int} = ?")
                         vals.append(int(body[col_int]))
-                for json_col, body_k in (("prereqs_json", "prereqs"), ("fast_steps_json", "fast_steps"), ("sources_json", "sources"), ("visual_steps_json", "visual_steps")):
+                for json_col, body_k in (
+                    ("prereqs_json", "prereqs"),
+                    ("fast_steps_json", "fast_steps"),
+                    ("sources_json", "sources"),
+                    ("visual_steps_json", "visual_steps"),
+                    ("official_links_json", "official_links"),
+                    ("tutorial_videos_json", "tutorial_videos"),
+                ):
                     if body_k in body and isinstance(body[body_k], list):
                         fields.append(f"{json_col} = ?")
                         vals.append(json.dumps(body[body_k], ensure_ascii=False))
@@ -2407,6 +2415,62 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     conn.execute(f"UPDATE platform_opening_guides SET {', '.join(fields)} WHERE platform_key = ?", vals)
                     conn.commit()
                 self._send_json({"ok": True, "platform_key": pkey})
+                return
+
+            if path == "/api/opening-center/resources/add":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可新增视频或官方直链"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_opening_center_seeded(conn)
+                pkey = (body.get("platform_key") or "").strip()
+                row = conn.execute("SELECT * FROM platform_opening_guides WHERE platform_key = ?", (pkey,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("平台不存在或未指定 platform_key")
+                rkind = (body.get("resource_kind") or "video").strip().lower()
+                channel = (body.get("channel") or "bilibili").strip().lower()
+                title = (body.get("title") or "").strip()
+                raw_url = (body.get("raw_url") or body.get("url") or "").strip()
+                scope = (body.get("scope") or "平台开店与实操").strip()
+                author = (body.get("author") or "").strip()
+                if not title or not re.match(r"^https?://", raw_url, re.I):
+                    raise BusinessRuleError("请填写标题及 http(s):// 开头的真实直链或视频链接")
+                if rkind == "official_link":
+                    if channel not in ("portal", "official_video", "official_guide"):
+                        channel = "official_guide"
+                    links = json.loads(row["official_links_json"] or "[]")
+                    item = {"label": title, "url": raw_url, "kind": channel, "scope": scope}
+                    links.append(item)
+                    conn.execute(
+                        "UPDATE platform_opening_guides SET official_links_json = ?, updated_at = datetime('now','localtime') WHERE platform_key = ?",
+                        (json.dumps(links, ensure_ascii=False), pkey),
+                    )
+                else:
+                    if channel not in ("bilibili", "youtube", "douyin", "official_video"):
+                        raise BusinessRuleError("视频来源仅支持 bilibili / youtube / douyin / official_video")
+                    embed_url = parse_video_embed_url(channel, raw_url)
+                    is_official = channel == "official_video"
+                    videos = json.loads(row["tutorial_videos_json"] or "[]")
+                    item = {
+                        "id": f"vid-{uuid.uuid4().hex[:8]}",
+                        "channel": channel,
+                        "title": title,
+                        "author": author or ("官方教材" if is_official else channel.upper()),
+                        "duration": "官方" if is_official else ("抖音外跳" if channel == "douyin" else "视频"),
+                        "raw_url": raw_url,
+                        "embed_url": embed_url,
+                        "scope": scope,
+                        "review_status": "official" if is_official else "unreviewed",
+                        "verify_record": "官方渠道收录" if is_official else "新收录 · 待业务主管核验（此内容未经过审查）",
+                    }
+                    videos.append(item)
+                    conn.execute(
+                        "UPDATE platform_opening_guides SET tutorial_videos_json = ?, updated_at = datetime('now','localtime') WHERE platform_key = ?",
+                        (json.dumps(videos, ensure_ascii=False), pkey),
+                    )
+                conn.commit()
+                self._send_json({"ok": True, "platform_key": pkey, "resource_kind": rkind, "item": item})
                 return
 
             if path == "/api/opening-center/tasks":

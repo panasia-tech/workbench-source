@@ -1297,6 +1297,20 @@ def main() -> None:
                 assert s_rel.endswith(".webp") and os.path.isfile(s_abs) and os.path.getsize(s_abs) > 5000, f"{k_p} step screenshot invalid: {s_abs}"
                 assert vs.get("click_target") and vs.get("hotspots") and vs.get("do_now") and vs.get("pitfall"), f"{k_p} step incomplete: {vs}"
 
+            olinks = g_p.get("official_links") or []
+            assert len(olinks) >= 1 and all(str(lk.get("url", "")).startswith("https://") for lk in olinks), f"{k_p} missing official_links: {olinks}"
+            tvids = g_p.get("tutorial_videos") or []
+            assert len(tvids) >= 3, f"{k_p} must have >=3 tutorial_videos covering bilibili/youtube/douyin: {tvids}"
+            chs = {v.get("channel") for v in tvids}
+            assert {"bilibili", "youtube", "douyin"}.issubset(chs), f"{k_p} missing channels { {'bilibili','youtube','douyin'} - chs }"
+            for v in tvids:
+                assert v.get("raw_url", "").startswith("https://") and v.get("scope") and v.get("verify_record"), f"{k_p} incomplete video metadata: {v}"
+                assert v.get("review_status") == "unreviewed", f"{k_p} 3p video must default unreviewed: {v}"
+                if v["channel"] == "bilibili":
+                    assert "player.bilibili.com" in (v.get("embed_url") or ""), f"{k_p} bilibili embed missing: {v}"
+                elif v["channel"] == "youtube":
+                    assert "youtube.com/embed/" in (v.get("embed_url") or ""), f"{k_p} youtube embed missing: {v}"
+
         xhs_sh_txt = json.dumps(guides["xiaohongshu"]["side_hustle"], ensure_ascii=False)
         assert "出闲置" in xhs_sh_txt and "行家" in xhs_sh_txt, f"xiaohongshu side_hustle must mention 出闲置 and 行家: {xhs_sh_txt}"
         xy_sh_txt = json.dumps(guides["xianyu"]["side_hustle"], ensure_ascii=False)
@@ -1334,7 +1348,22 @@ def main() -> None:
             assert code == 200 and tog_ok.get("ok"), f"Step {s_idx} toggle failed: {tog_ok}"
         assert tog_ok["status"] == "completed", f"Task should auto-complete after 5 steps: {tog_ok}"
 
-        # 24c. 更新平台最新口径复核并确认总经办(gm_office)物理隔离
+        # 24c. 更新平台最新口径复核、收录第三方B站视频并确认员工403隔离及总经办物理隔离
+        code, emp_blk = req_json(base, "/api/opening-center/resources/add", "POST", {
+            "platform_key": "wechat_shop", "resource_kind": "video", "channel": "bilibili",
+            "title": "越权测试", "raw_url": "https://www.bilibili.com/video/BV1mzf8B5Erp/",
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not add opening-center resources: {code} {emp_blk}"
+
+        code, add_ok = req_json(base, "/api/opening-center/resources/add", "POST", {
+            "platform_key": "wechat_shop", "resource_kind": "video", "channel": "bilibili",
+            "title": "新增B站个体开微信小店实操", "raw_url": "https://www.bilibili.com/video/BV1iLsnzFEWj/",
+            "scope": "个体工商户入驻实操",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_ok.get("ok"), f"Add resource failed: {add_ok}"
+        assert "player.bilibili.com/player.html?bvid=BV1iLsnzFEWj" in add_ok["item"]["embed_url"]
+        assert add_ok["item"]["review_status"] == "unreviewed"
+
         code, upd_ok = req_json(base, "/api/opening-center/guides/save", "POST", {
             "platform_key": "pinduoduo",
             "rule_change_alert": "【复核更新】个人+个体合并按身份证限2家，生鲜类企业限3家内",
@@ -1343,7 +1372,7 @@ def main() -> None:
 
         code, gm_oc = req_json(base, "/api/bootstrap?role=gm_office")
         assert code == 200 and gm_oc["data"].get("opening_center") == {}, "gm_office must receive empty opening_center"
-        print("[PASS] Case 24: 开店中心(10大平台限额/多口径复核/微信前置/个体户税收首选/主体阻断与5步任务) 全绿通过")
+        print("[PASS] Case 24: 开店中心(10大平台限额/B站+YT+抖音视频与官方直链/未审查标注/微信前置/税收首选与5步任务) 全绿通过")
 
         print("\nALL 24 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
