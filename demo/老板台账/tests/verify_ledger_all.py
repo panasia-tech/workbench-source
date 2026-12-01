@@ -1539,7 +1539,118 @@ def main() -> None:
         assert code == 200 and gm_sc["data"].get("saas_center") == {}, "gm_office must receive empty saas_center"
         print("[PASS] Case 26: SaaS中心(16外购软件/复合计费/搬货image2image/社媒禁API阻断/闲鱼API vs RPA 5+5对照/权限隔离) 全绿通过")
 
-        print("\nALL 26 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ── Case 27: 内容分发中心（5授权搬运 + 5Agent代码动画赛马 + 禁无证搬运 + 禁API发帖 + 抖快红分发）──
+        code, ch_boot = req_json(base, "/api/bootstrap?role=boss")
+        ch = ch_boot["data"].get("content_hub") or {}
+        ch_pipes = {p["pipeline_key"]: p for p in (ch.get("pipelines") or [])}
+        assert len(ch_pipes) == 10, f"Expected 10 content pipelines, got {len(ch_pipes)}"
+        assert (ch.get("summary") or {}).get("licensed_count") == 5 and (ch.get("summary") or {}).get("code_anim_count") == 5
+        assert len(ch.get("jobs") or []) == 6, "Expected 6 seeded dispatch jobs"
+        assert "primary" in (ch_pipes["code_remotion_sku"].get("racing_slots") or {}), "Remotion pipeline missing racing_slots"
+
+        # 27a. 拦截无授权凭据的外部搬运流水线 & 拦截误选 API 发帖的分发任务
+        code, unauth_blk = req_json(base, "/api/content-hub/pipelines", "POST", {
+            "pipeline_key": "bad_unauth_repost", "title": "无授权硬搬测试",
+            "route_type": "licensed_repost", "license_type": "written_auth", "license_proof": "",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and unauth_blk.get("rule_blocked"), f"Unlicensed repost must be blocked: {unauth_blk}"
+
+        code, api_job_blk = req_json(base, "/api/content-hub/jobs", "POST", {
+            "job_title": "违规API发抖店测试", "pipeline_key": "code_remotion_sku",
+            "target_platform": "douyin_shop", "publish_method": "api",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and api_job_blk.get("rule_blocked"), f"API publish_method must be blocked: {api_job_blk}"
+
+        # 27b. 切换 Agent 代码动画赛马槽 + 员工 403 隔离 + 合规建线/派发/推进 + gm_office 隔离
+        code, ch_emp_blk = req_json(base, "/api/content-hub/jobs", "POST", {
+            "job_title": "越权测试", "pipeline_key": "code_remotion_sku",
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not create content jobs: {code} {ch_emp_blk}"
+
+        code, sw1 = req_json(base, "/api/content-hub/pipelines/switch-slot", "POST", {
+            "pipeline_key": "code_remotion_sku", "active_slot": "backup_a",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and sw1["active_slot"] == "backup_a"
+        code, sw2 = req_json(base, "/api/content-hub/pipelines/switch-slot", "POST", {
+            "pipeline_key": "code_remotion_sku", "active_slot": "primary",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and sw2["active_slot"] == "primary"
+
+        code, add_pipe = req_json(base, "/api/content-hub/pipelines", "POST", {
+            "pipeline_key": "repost_yt_desk_test", "title": "YouTube 极客好物授权测试线",
+            "route_type": "licensed_repost", "license_type": "written_auth",
+            "license_proof": "AUTH-YT-TEST-99", "daily_capacity": 12,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_pipe.get("ok")
+
+        code, add_job = req_json(base, "/api/content-hub/jobs", "POST", {
+            "job_title": "抖店新品测试自动发", "pipeline_key": "repost_yt_desk_test",
+            "target_platform": "douyin_shop", "target_store_name": "青川抖店测试",
+            "dispatch_goal": "shop_cart", "publish_method": "mobile_real",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_job.get("ok")
+        code, st_job = req_json(base, "/api/content-hub/jobs/status", "POST", {
+            "job_id": add_job["id"], "status": "live", "views_7d": 3200, "leads_or_orders_7d": 19,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and st_job["status"] == "live" and st_job["leads_or_orders_7d"] == 19
+
+        code, gm_ch = req_json(base, "/api/bootstrap?role=gm_office")
+        assert code == 200 and gm_ch["data"].get("content_hub") == {}, "gm_office must receive empty content_hub"
+        print("[PASS] Case 27: 内容分发中心(5授权搬运+5代码动画赛马/无授权阻断/禁API阻断/切槽/抖快红分发与隔离) 全绿通过")
+
+        # ── Case 28: MCN私域运营中心（Twitter“油条”三层金字塔 · 物理隔离 · 4私域池 · 5商单变现）──
+        mp = ch_boot["data"].get("mcn_private") or {}
+        mp_accs = {a["account_key"]: a for a in (mp.get("accounts") or [])}
+        assert len(mp_accs) == 10, f"Expected 10 MCN matrix accounts, got {len(mp_accs)}"
+        assert (mp.get("summary") or {}).get("flagship_count") == 3
+        assert (mp.get("summary") or {}).get("matrix_count") == 4
+        assert (mp.get("summary") or {}).get("scout_count") == 3
+        assert len(mp.get("pools") or []) == 4, "Expected 4 private domain pools"
+        assert len(mp.get("deals") or []) == 5, "Expected 5 MCN monetization deals"
+
+        # 28a. 拦截社媒 API 模式 & 拦截油条先锋号与主 IP 旗舰号混用设备
+        code, mcn_api_blk = req_json(base, "/api/mcn-private/accounts", "POST", {
+            "account_key": "bad_x_api_acc", "account_name": "违规API发推号",
+            "platform": "x_twitter", "tier_role": "funnel_scout", "publish_mode": "api",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and mcn_api_blk.get("rule_blocked"), f"MCN API publish_mode must be blocked: {mcn_api_blk}"
+
+        code, iso_blk = req_json(base, "/api/mcn-private/accounts", "POST", {
+            "account_key": "bad_scout_shared", "account_name": "混用旗舰设备先锋号",
+            "platform": "x_twitter", "tier_role": "funnel_scout", "publish_mode": "local_rpa",
+            "shared_with_flagship": True,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and iso_blk.get("rule_blocked"), f"Funnel scout sharing flagship device must be blocked: {iso_blk}"
+
+        # 28b. 员工 403 隔离 + 合规新增先锋号 + 更新私域池 + 登记 MCN 商单并自动算净收入 + gm_office 隔离
+        code, mp_emp_blk = req_json(base, "/api/mcn-private/deals", "POST", {
+            "deal_title": "越权商单", "account_key": "mcn_x_flagship_tools",
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not add MCN deals: {code} {mp_emp_blk}"
+
+        code, add_scout = req_json(base, "/api/mcn-private/accounts", "POST", {
+            "account_key": "mcn_x_scout_pool_z", "account_name": "X 先锋油条组 Z",
+            "platform": "x_twitter", "tier_role": "funnel_scout", "publish_mode": "local_rpa",
+            "private_pool_key": "pool_tg_overseas", "isolation_env": "独立住宅宽带-S99",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_scout.get("ok")
+
+        code, upd_pool = req_json(base, "/api/mcn-private/pools/update", "POST", {
+            "pool_key": "pool_wecom_main", "members_cnt": 14350, "daily_new_cnt": 180, "monthly_gmv_yuan": 49500,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and upd_pool["members_cnt"] == 14350
+
+        code, add_deal = req_json(base, "/api/mcn-private/deals", "POST", {
+            "deal_title": "AI 效率插件测试商单", "account_key": "mcn_x_flagship_tools",
+            "deal_type": "brand_sponsorship", "gross_amount_yuan": 10000, "company_share_pct": 80,
+        }, extra_headers=boss_hdr)
+        assert code == 200 and add_deal["company_net_yuan"] == 8000
+
+        code, gm_mp = req_json(base, "/api/bootstrap?role=gm_office")
+        assert code == 200 and gm_mp["data"].get("mcn_private") == {}, "gm_office must receive empty mcn_private"
+        print("[PASS] Case 28: MCN私域(Twitter油条三层矩阵/物理隔离拦截/禁API/4私域池/商单净分账与隔离) 全绿通过")
+
+        print("\nALL 28 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)

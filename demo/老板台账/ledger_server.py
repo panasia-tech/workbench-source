@@ -94,6 +94,18 @@ from external_saas_center_seed import (
     ensure_saas_center_seeded,
     validate_new_saas_tool,
 )
+from content_distribution_seed import (
+    build_content_hub_payload,
+    ensure_content_hub_seeded,
+    validate_new_content_pipeline,
+    validate_new_dispatch_job,
+)
+from mcn_private_ops_seed import (
+    build_mcn_private_payload,
+    ensure_mcn_private_seeded,
+    validate_new_mcn_account,
+    validate_new_mcn_deal,
+)
 from tutorial_media_catalog import build_video_library_payload, resolve_video_file, resolve_node_tutorial_file
 from anomaly_engine import build_classified_anomalies_payload, upsert_anomaly_ticket
 from tutorial_ledger_seed import (
@@ -1805,6 +1817,8 @@ def build_bootstrap_payload(
         "opening_center": build_opening_center_payload(conn, viewer_role=viewer_role),
         "virtual_center": build_virtual_center_payload(conn, viewer_role=viewer_role),
         "saas_center": build_saas_center_payload(conn, viewer_role=viewer_role),
+        "content_hub": build_content_hub_payload(conn, viewer_role=viewer_role),
+        "mcn_private": build_mcn_private_payload(conn, viewer_role=viewer_role),
         "dispatch_capacity_policies": list_dispatch_capacity_policies(conn) if viewer_role == "boss" else [],
         "vault": get_vault_public_summary(conn, vault_token, viewer_role=viewer_role, viewer_staff=viewer_staff),
     }
@@ -2754,6 +2768,218 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 )
                 conn.commit()
                 self._send_json({"ok": True, "id": eid, "verdict": verdict})
+                return
+
+            if path == "/api/content-hub/pipelines":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可登记内容流水线"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    cp = validate_new_content_pipeline(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                conn.execute(
+                    """INSERT INTO content_pipelines (
+                        pipeline_key, title, route_type, route_label, source_or_engine, source_url,
+                        cover_image, theme_color, license_type, license_proof, license_expires_at,
+                        voice_preset, daily_capacity, target_channels_json, racing_slots_json,
+                        active_slot, steps_json, status, assigned_staff, ops_note, sort_order
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(pipeline_key) DO UPDATE SET
+                        title = excluded.title,
+                        license_type = excluded.license_type,
+                        license_proof = excluded.license_proof,
+                        daily_capacity = excluded.daily_capacity,
+                        target_channels_json = excluded.target_channels_json,
+                        ops_note = excluded.ops_note,
+                        updated_at = datetime('now','localtime')""",
+                    (
+                        cp["pipeline_key"], cp["title"], cp["route_type"], cp["route_label"],
+                        cp["source_or_engine"], cp["source_url"], cp["cover_image"], cp["theme_color"],
+                        cp["license_type"], cp["license_proof"], cp["license_expires_at"], cp["voice_preset"],
+                        cp["daily_capacity"],
+                        json.dumps(cp["target_channels"], ensure_ascii=False),
+                        json.dumps(cp["racing_slots"], ensure_ascii=False),
+                        cp["active_slot"],
+                        json.dumps(cp["steps"], ensure_ascii=False),
+                        cp["status"], cp["assigned_staff"], cp["ops_note"], 50,
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "pipeline_key": cp["pipeline_key"], "route_type": cp["route_type"]})
+                return
+
+            if path == "/api/content-hub/pipelines/switch-slot":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可切换赛马模板槽"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_content_hub_seeded(conn)
+                pkey = (body.get("pipeline_key") or "").strip()
+                row = conn.execute("SELECT pipeline_key, racing_slots_json, active_slot FROM content_pipelines WHERE pipeline_key = ?", (pkey,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("内容流水线不存在")
+                slots = json.loads(row["racing_slots_json"] or "{}")
+                if not slots:
+                    raise BusinessRuleError("该流水线无备选赛马模板槽")
+                target_slot = (body.get("active_slot") or "").strip()
+                if target_slot not in ("primary", "backup_a", "backup_b"):
+                    order = [k for k in ("primary", "backup_a", "backup_b") if slots.get(k)]
+                    idx = order.index(row["active_slot"]) if row["active_slot"] in order else 0
+                    target_slot = order[(idx + 1) % len(order)]
+                conn.execute(
+                    "UPDATE content_pipelines SET active_slot = ?, updated_at = datetime('now','localtime') WHERE pipeline_key = ?",
+                    (target_slot, pkey),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "pipeline_key": pkey, "active_slot": target_slot})
+                return
+
+            if path == "/api/content-hub/jobs":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可发起分发任务"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    job = validate_new_dispatch_job(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                jid = f"job-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO content_dispatch_jobs (
+                        id, job_title, pipeline_key, target_platform, target_store_name,
+                        dispatch_goal, publish_method, views_7d, leads_or_orders_7d,
+                        status, assigned_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,0,0,'publishing',?,?)""",
+                    (
+                        jid, job["job_title"], job["pipeline_key"], job["target_platform"],
+                        job["target_store_name"], job["dispatch_goal"], job["publish_method"],
+                        job["assigned_staff"], job["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": jid, "publish_method": job["publish_method"]})
+                return
+
+            if path == "/api/content-hub/jobs/status":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可推进分发状态"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_content_hub_seeded(conn)
+                jid = (body.get("job_id") or "").strip()
+                row = conn.execute("SELECT * FROM content_dispatch_jobs WHERE id = ?", (jid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("分发任务不存在")
+                new_status = (body.get("status") or "").strip()
+                if new_status not in ("queued", "producing", "publishing", "live", "archived"):
+                    cycle = ["queued", "producing", "publishing", "live"]
+                    cur_i = cycle.index(row["status"]) if row["status"] in cycle else 0
+                    new_status = cycle[(cur_i + 1) % len(cycle)]
+                views = max(0, int(body.get("views_7d", row["views_7d"])))
+                conv = max(0, int(body.get("leads_or_orders_7d", row["leads_or_orders_7d"])))
+                conn.execute(
+                    """UPDATE content_dispatch_jobs
+                       SET status = ?, views_7d = ?, leads_or_orders_7d = ?, updated_at = datetime('now','localtime')
+                       WHERE id = ?""",
+                    (new_status, views, conv, jid),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": jid, "status": new_status, "views_7d": views, "leads_or_orders_7d": conv})
+                return
+
+            if path == "/api/mcn-private/accounts":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可登记 MCN 矩阵号"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    acc = validate_new_mcn_account(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                conn.execute(
+                    """INSERT INTO mcn_matrix_accounts (
+                        account_key, account_name, platform, tier_role, persona_topic, funnel_hook,
+                        private_pool_key, isolation_env, publish_mode, followers_cnt,
+                        monthly_leads_cnt, monetization_mode, cover_image, theme_color,
+                        status, assigned_staff, ops_note, sort_order
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(account_key) DO UPDATE SET
+                        account_name = excluded.account_name,
+                        isolation_env = excluded.isolation_env,
+                        publish_mode = excluded.publish_mode,
+                        private_pool_key = excluded.private_pool_key,
+                        ops_note = excluded.ops_note,
+                        updated_at = datetime('now','localtime')""",
+                    (
+                        acc["account_key"], acc["account_name"], acc["platform"], acc["tier_role"],
+                        acc["persona_topic"], acc["funnel_hook"], acc["private_pool_key"],
+                        acc["isolation_env"], acc["publish_mode"], acc["followers_cnt"],
+                        acc["monthly_leads_cnt"], acc["monetization_mode"], acc["cover_image"],
+                        acc["theme_color"], acc["status"], acc["assigned_staff"], acc["ops_note"], 50,
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "account_key": acc["account_key"], "tier_role": acc["tier_role"]})
+                return
+
+            if path == "/api/mcn-private/pools/update":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可更新私域承接池"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_mcn_private_seeded(conn)
+                pkey = (body.get("pool_key") or "").strip()
+                row = conn.execute("SELECT * FROM private_domain_pools WHERE pool_key = ?", (pkey,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("私域承接池不存在")
+                members = max(0, int(body.get("members_cnt", row["members_cnt"])))
+                daily_new = max(0, int(body.get("daily_new_cnt", row["daily_new_cnt"])))
+                gmv = max(0, int(body.get("monthly_gmv_yuan", row["monthly_gmv_yuan"])))
+                notes = (body.get("notes") if "notes" in body else row["notes"]) or ""
+                conn.execute(
+                    """UPDATE private_domain_pools
+                       SET members_cnt = ?, daily_new_cnt = ?, monthly_gmv_yuan = ?, notes = ?,
+                           updated_at = datetime('now','localtime')
+                       WHERE pool_key = ?""",
+                    (members, daily_new, gmv, notes.strip(), pkey),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "pool_key": pkey, "members_cnt": members, "monthly_gmv_yuan": gmv})
+                return
+
+            if path == "/api/mcn-private/deals":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或运营主管可登记 MCN 商单变现"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    deal = validate_new_mcn_deal(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                did = f"deal-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO mcn_monetization_deals (
+                        id, deal_title, account_key, deal_type, gross_amount_yuan,
+                        company_share_pct, company_net_yuan, settlement_cycle,
+                        status, owner_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,'active',?,?)""",
+                    (
+                        did, deal["deal_title"], deal["account_key"], deal["deal_type"],
+                        deal["gross_amount_yuan"], deal["company_share_pct"], deal["company_net_yuan"],
+                        deal["settlement_cycle"], deal["owner_staff"], deal["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": did, "company_net_yuan": deal["company_net_yuan"]})
                 return
 
             if path == "/api/actions/sim-fee":

@@ -342,6 +342,27 @@
         "两条硬铁律：搬货必须经过 image2image AI 重绘洗图才许上架；社媒（小红书/抖音/快手）绝对禁止接非官方 API。"
       ],
       guard: "在 SaaS 中心登记社媒群控工具若误选接入 API，系统直接硬拦截；全司搬货未洗图严禁上架。"
+    },
+    content_hub_rules: {
+      cat: "双路线内容生成与分发",
+      title: "授权搬运二创 + Agent 代码动画（赛马选优）直连抖快红与 MCN",
+      def: "统一调度「路线 A · 外网/站内授权搬运二创」与「路线 B · Remotion / Manim / Playwright 代码生成动画 + 千问 Serena 配音」两条产能线，向抖店、快手小店、小红书小店及 MCN 供片。",
+      logic: [
+        "授权搬运必须先存授权类型与凭据编号/链接，二创换配音重剪后再发，禁止无证硬搬；",
+        "代码动画保留「主用槽 + 备选槽 A/B」赛马机制，数据不佳一键切模板，耗时渲染全程后台异步执行；",
+        "发帖只允许 5G 真机或本地模拟点击，严禁接非官方协议 API。"
+      ],
+      guard: "新建搬运线若未填授权凭据、或新建分发任务误选 API 发帖，后台直接阻断。"
+    },
+    mcn_private_rules: {
+      cat: "MCN 矩阵与私域承接",
+      title: "Twitter「油条」式三层流量金字塔 · 物理隔离 · 私域安全岛复购",
+      def: "用「主 IP 旗舰号（品牌口碑 + 高客单）+ 垂直矩阵号（扩声带货）+ 引流先锋号/油条号（放量截流测钩子）」三层分工，将公域流量沉淀进企微、微信群、TG 及自建订阅站。",
+      logic: [
+        "引流先锋号属于低成本测试与截流资产，必须与主 IP 旗舰号 100% 物理隔离（独立手机或独立家宽窗）；",
+        "所有 MCN 账号禁用第三方协议 API 发帖与评论；公域限流风险由私域承接池兜底复购。"
+      ],
+      guard: "先锋引流号严禁与主 IP 共用设备或宽带 IP；全矩阵禁用非官方 API。"
     }
   };
 
@@ -413,6 +434,8 @@
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
     { key: "saas_center", title: "SaaS中心" },
+    { key: "content_hub", title: "内容分发" },
+    { key: "mcn_private", title: "MCN私域" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "overview", title: "全景导图" },
     { key: "alipay", title: "资金账户" },
@@ -445,6 +468,8 @@
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
     { key: "saas_center", title: "SaaS中心" },
+    { key: "content_hub", title: "内容分发" },
+    { key: "mcn_private", title: "MCN私域" },
     { key: "onboarding_hub", title: "极速开店" },
     { key: "ads_device_health", title: "主机监控" },
     { key: "alipay", title: "资金账户" },
@@ -471,6 +496,8 @@
     { key: "opening_center", title: "开店中心" },
     { key: "virtual_center", title: "虚拟中心" },
     { key: "saas_center", title: "SaaS中心" },
+    { key: "content_hub", title: "内容分发" },
+    { key: "mcn_private", title: "MCN私域" },
     { key: "emp_adspower", title: "专窗领码" },
     { key: "emp_anomalies", title: "问题报备" },
     { key: "tutorial_ledger", title: "操作视频" },
@@ -486,6 +513,8 @@
       opening_center: '<path d="M8 1.8l5.2 2.8v6.8L8 14.2 2.8 11.4V4.6L8 1.8z"/><path d="M8 5.2v5.6M5.2 8h5.6"/>',
       virtual_center: '<rect x="2" y="3.2" width="12" height="9.6" rx="1.6"/><path d="M2 6.8h12"/><path d="M5.2 10h2.8"/>',
       saas_center: '<rect x="2.2" y="2.2" width="5" height="5" rx="1"/><rect x="8.8" y="2.2" width="5" height="5" rx="1"/><rect x="2.2" y="8.8" width="5" height="5" rx="1"/><path d="M9 11.3h4.6M11.3 9v4.6"/>',
+      content_hub: '<rect x="2" y="3" width="12" height="10" rx="1.8"/><path d="M6.5 6l4 2-4 2V6z"/>',
+      mcn_private: '<circle cx="8" cy="3.8" r="1.8"/><circle cx="3.8" cy="11.8" r="1.6"/><circle cx="12.2" cy="11.8" r="1.6"/><path d="M6.8 5.2L4.6 10.3M9.2 5.2l2.2 5.1M5.4 11.8h5.2"/>',
       onboarding_hub: '<path d="M8.5 1.8L3 9.2h4.2L6.5 14.2 13 6.8H8.6l-.1-5z"/>',
       devices: '<rect x="2.5" y="3" width="11" height="8" rx="1.5"/><path d="M6 13.5h4"/>',
       vault: '<rect x="3" y="7" width="10" height="6.8" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 015.6 0v2"/>',
@@ -1247,6 +1276,8 @@
       opening_center: { val: ((state.boot.opening_center || {}).summary || {}).platform_count || 10, warn: false, action: false },
       virtual_center: { val: ((state.boot.virtual_center || {}).summary || {}).platform_count || 12, warn: false, action: false },
       saas_center: { val: ((state.boot.saas_center || {}).summary || {}).tool_count || 16, warn: false, action: false },
+      content_hub: { val: ((state.boot.content_hub || {}).summary || {}).pipeline_count || 10, warn: false, action: false },
+      mcn_private: { val: ((state.boot.mcn_private || {}).summary || {}).account_count || 10, warn: false, action: false },
       onboarding_hub: { val: activeCasesCnt, warn: false, action: activeCasesCnt > 0 },
       network_ads: { val: proxyWarn, warn: proxyWarn > 0, action: proxyWarn > 0 },
       ads_device_health: { val: healthAlertCnt, warn: healthAlertCnt > 0, action: healthAlertCnt > 0 },
@@ -3830,6 +3861,8 @@
     else if (state.view === "opening_center" && window.LedgerOpeningCenter) container.innerHTML = window.LedgerOpeningCenter.renderOpeningCenterView(c);
     else if (state.view === "virtual_center" && window.LedgerVirtualCenter) container.innerHTML = window.LedgerVirtualCenter.renderVirtualCenterView(c);
     else if (state.view === "saas_center" && window.LedgerSaasCenter) container.innerHTML = window.LedgerSaasCenter.renderSaasCenterView(c);
+    else if (state.view === "content_hub" && window.LedgerContentHub) container.innerHTML = window.LedgerContentHub.renderContentHubView(c);
+    else if (state.view === "mcn_private" && window.LedgerMcnPrivate) container.innerHTML = window.LedgerMcnPrivate.renderMcnPrivateView(c);
     else if (state.view === "network_ads") container.innerHTML = renderNetworkAdsView(c);
     else if (state.view === "devices") container.innerHTML = renderDevicesView(c);
     else if (state.view === "sims") container.innerHTML = renderSimsView(c);
@@ -6697,6 +6730,12 @@
   }
   if (window.LedgerSaasCenter) {
     window.LedgerSaasCenter.bindSaasCenterEvents();
+  }
+  if (window.LedgerContentHub) {
+    window.LedgerContentHub.bindContentHubEvents();
+  }
+  if (window.LedgerMcnPrivate) {
+    window.LedgerMcnPrivate.bindMcnPrivateEvents();
   }
   reloadData();
 })();
