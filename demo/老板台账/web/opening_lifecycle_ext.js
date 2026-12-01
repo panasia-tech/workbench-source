@@ -5,13 +5,17 @@
 
   let usbBrand = "xiaomi"; // "xiaomi" | "huawei"
   let usbStepIdx = 0;
+  let invFilter = "ALL"; // "ALL" | "gap" | "ready" | "xiaomi" | "huawei" | "procurement"
+  let invSearch = "";
   let adbModalEl = null;
   let rpaModalEl = null;
+  let devApkModalEl = null;
+  let devApkModalDevId = "";
 
   const BATCH_STATUS_META = {
     queued: { cls: "badge-amber", label: "待插线装包" },
     installing: { cls: "badge-blue", label: "⚡ USB 批量推送中" },
-    completed: { cls: "badge-green", label: "🟢 20 包已装齐" },
+    completed: { cls: "badge-green", label: "🟢 本批已装齐" },
   };
 
   const RPA_STATUS_META = {
@@ -19,6 +23,26 @@
     waiting_human_face: { cls: "badge-amber", label: "👤 暂停 · 等真人扫脸" },
     completed: { cls: "badge-green", label: "🟢 本批已全部跑完" },
     paused: { cls: "badge-gray", label: "已暂停" },
+  };
+
+  const APK_SLOT_STATUS_META = {
+    installed: { cls: "badge-green", label: "🟢 已装" },
+    missing: { cls: "badge-red", label: "🔴 缺失" },
+    outdated: { cls: "badge-amber", label: "🟡 旧版" },
+    not_required: { cls: "badge-gray", label: "⚪ 免装" },
+  };
+
+  const PLAT_SHORT_MAP = {
+    douyin: "抖音",
+    kuaishou: "快手",
+    xiaohongshu: "小红",
+    taobao: "淘宝",
+    tmall: "天猫",
+    jd: "京东",
+    pinduoduo: "拼多",
+    wechat_shop: "微信",
+    zhuanzhuan: "转转",
+    xianyu: "闲鱼",
   };
 
   function getLC(oc) {
@@ -30,6 +54,8 @@
       adbBatches: Array.isArray(raw.adb_batches) ? raw.adb_batches : [],
       rpaTemplates: Array.isArray(raw.rpa_templates) ? raw.rpa_templates : [],
       rpaRuns: Array.isArray(raw.rpa_runs) ? raw.rpa_runs : [],
+      deviceInventory: Array.isArray(raw.device_inventory) ? raw.device_inventory : [],
+      platformInventoryStats: Array.isArray(raw.platform_inventory_stats) ? raw.platform_inventory_stats : [],
       summary: raw.summary || {
         apk_count: 20,
         platform_pair_count: 10,
@@ -39,6 +65,13 @@
         rpa_template_count: 10,
         rpa_run_count: 2,
         rpa_waiting_human_count: 1,
+        total_phones: 15,
+        ready_phones_count: 3,
+        gap_phones_count: 12,
+        total_missing_slots: 0,
+        total_outdated_slots: 0,
+        total_installed_slots: 0,
+        total_required_slots: 0,
       },
     };
   }
@@ -51,6 +84,342 @@
   function closeModals() {
     if (adbModalEl) { adbModalEl.remove(); adbModalEl = null; }
     if (rpaModalEl) { rpaModalEl.remove(); rpaModalEl = null; }
+    if (devApkModalEl) { devApkModalEl.remove(); devApkModalEl = null; devApkModalDevId = ""; }
+  }
+
+  function _filterInventory(rows) {
+    const q = (invSearch || "").trim().toLowerCase();
+    return rows.filter((d) => {
+      if (invFilter === "gap" && !(d.gap_count > 0)) return false;
+      if (invFilter === "ready" && d.gap_count !== 0) return false;
+      if (invFilter === "xiaomi" && d.brand !== "xiaomi") return false;
+      if (invFilter === "huawei" && d.brand !== "huawei") return false;
+      if (invFilter === "procurement" && d.device_kind !== "procurement_phone") return false;
+      if (!q) return true;
+      const hay = [
+        d.device_code,
+        d.brand_model,
+        d.custodian_staff,
+        ...(d.missing_summary_names || []),
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function _invRowHtml(d, editable) {
+    const { esc } = B();
+    const progCls = d.gap_count === 0 ? "" : (d.installed_count === 0 ? "is-red" : "is-amber");
+    const statusBadge = d.gap_count === 0
+      ? `<span class="badge badge-green">🟢 已齐 (${d.installed_count}/${d.required_count})</span>`
+      : (d.installed_count === 0
+        ? `<span class="badge badge-red">🔴 空机待装 (缺 ${d.gap_count})</span>`
+        : `<span class="badge badge-amber">🟡 缺 ${d.gap_count} 款</span>`);
+
+    const tilesHtml = (d.platform_matrix || []).map((pm) => {
+      const cli = pm.client || {};
+      const mer = pm.merchant || {};
+      const cs = cli.install_status || "missing";
+      const ms = mer.install_status || "missing";
+      const lbl = PLAT_SHORT_MAP[pm.platform_key] || pm.platform_name.slice(0, 2);
+      const tip = `${pm.platform_name}｜客(${cli.app_name || ""}): ${cs} · 商(${mer.app_name || ""}): ${ms}`;
+      return `
+        <button type="button" class="lc-plat-chip" data-lc-inspect-dev="${esc(d.phone_device_id)}" title="${esc(tip)}">
+          <span>${esc(lbl)}</span>
+          <span class="lc-plat-dots">
+            <span class="lc-dot st-${esc(cs)}" title="客户端"></span>
+            <span class="lc-dot st-${esc(ms)}" title="商家端"></span>
+          </span>
+        </button>
+      `;
+    }).join("");
+
+    let gapDesc = `<span class="badge badge-green">✔ 所需双端全部就绪</span>`;
+    if (d.gap_count > 0) {
+      const shown = (d.missing_summary_names || []).slice(0, 4).join("、");
+      const more = (d.missing_summary_names || []).length > 4 ? ` 等${d.missing_summary_names.length}款` : "";
+      gapDesc = `
+        <div style="font-size:12px;color:var(--ink-primary);line-height:1.45;">${esc(shown)}${esc(more)}</div>
+        <span class="cell-sub">约 ${d.gap_mb} MB${d.not_required_count > 0 ? ` · 含${d.not_required_count}款商家免装` : ""}</span>
+      `;
+    } else if (d.not_required_count > 0) {
+      gapDesc = `<span class="badge badge-green">✔ 已齐</span><span class="cell-sub">采购机免装商家 ${d.not_required_count} 款</span>`;
+    }
+
+    const primaryAction = d.gap_count > 0 && editable
+      ? `<button type="button" class="btn btn-primary btn-xs" data-lc-fill-dev="${esc(d.phone_device_id)}">⚡ 补装 ${d.gap_count} 款</button>`
+      : `<button type="button" class="btn btn-outline btn-xs" data-lc-inspect-dev="${esc(d.phone_device_id)}">点检详情</button>`;
+
+    return `
+      <tr>
+        <td style="min-width:155px;">
+          <div><strong>${esc(d.device_code)}</strong> · ${d.brand === "huawei" ? "华为" : "小米"}</div>
+          <span class="cell-sub">${esc(d.custodian_staff)}${d.device_kind === "procurement_phone" ? " · 采购机" : ""} · ${esc(String(d.brand_model || "").split("(")[0].trim())}</span>
+        </td>
+        <td style="min-width:138px;">
+          ${statusBadge}
+          <div class="lc-prog-wrap"><div class="lc-prog-bar ${progCls}" style="width:${d.completion_pct}%"></div></div>
+          <span class="cell-sub">完成度 ${d.completion_pct}%${d.outdated_count > 0 ? ` · 含旧版 ${d.outdated_count}` : ""}</span>
+        </td>
+        <td>
+          <div class="lc-matrix-grid">${tilesHtml}</div>
+        </td>
+        <td style="max-width:230px;">${gapDesc}</td>
+        <td style="white-space:nowrap;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${primaryAction}
+            ${d.gap_count > 0 && editable ? `<button type="button" class="btn btn-outline btn-xs" data-lc-inspect-dev="${esc(d.phone_device_id)}">点检</button>` : ""}
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function renderDeviceInventoryTableHtml(lc, editable) {
+    const rows = _filterInventory(lc.deviceInventory || []);
+    if (!rows.length) {
+      return `<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--ink-muted);">当前筛选条件暂无匹配的手机设备</td></tr>`;
+    }
+    return rows.map((d) => _invRowHtml(d, editable)).join("");
+  }
+
+  function renderDeviceInventoryTab(oc) {
+    const { esc } = B();
+    const lc = getLC(oc);
+    const s = lc.summary || {};
+    const editable = canEdit();
+    const devs = lc.deviceInventory || [];
+    const totalGaps = Number(s.total_missing_slots || 0) + Number(s.total_outdated_slots || 0);
+    const gapPhoneCnt = devs.filter((d) => d.gap_count > 0).length;
+    const readyPhoneCnt = devs.filter((d) => d.gap_count === 0).length;
+    const xmCnt = devs.filter((d) => d.brand === "xiaomi").length;
+    const hwCnt = devs.filter((d) => d.brand === "huawei").length;
+    const procCnt = devs.filter((d) => d.device_kind === "procurement_phone").length;
+
+    const platStatsRows = (lc.platformInventoryStats || []).map((ps) => `
+      <tr>
+        <td><strong>${esc(ps.platform_name)}</strong></td>
+        <td>${esc(ps.client_app_name)} <span class="cell-sub">已装 ${ps.client_installed} / 缺 ${ps.client_missing}</span></td>
+        <td>${esc(ps.merchant_app_name)} <span class="cell-sub">已装 ${ps.merchant_installed} / 缺 ${ps.merchant_missing}</span></td>
+        <td><span class="badge ${ps.both_ready_phones === ps.total_required_phones ? "badge-green" : "badge-amber"}">${ps.both_ready_phones} / ${ps.total_required_phones} 台双端齐备</span></td>
+      </tr>
+    `).join("");
+
+    return `
+      <div class="vc-pipeline-wrap">
+        <details class="oc-prereq-fold" style="margin-bottom:14px;">
+          <summary>📋 台账统筹规则：一机一档跟踪 20 款双端 APK，缺什么只补什么 · 补装批次完成后自动标绿 ▸</summary>
+          <div class="vc-mini-fold-body" style="padding-top:8px;">
+            每台物理工作机对应 10 大电商平台客户端 + 商家端共 20 个安装槽位（采购专用机仅需买家端与支付宝，其余商家端自动标为「免装」）。插入 USB 数据线离线盘点后，可直接点击单台「⚡ 补装 N 款」或顶部「⚡ 一键补齐全部缺装机」，系统自动生成仅含缺失/旧版包的 ADB 批单；在「3. APK与ADB」将该批单点完成，对应手机槽位自动标绿。
+          </div>
+        </details>
+
+        <div class="lc-inv-kpis">
+          <div class="lc-kpi-card">
+            <span class="lc-kpi-lbl">纳管工作手机</span>
+            <span class="lc-kpi-val">${s.total_phones || devs.length} 台</span>
+            <span class="lc-kpi-sub">小米 ${xmCnt} 台 · 华为 ${hwCnt} 台</span>
+          </div>
+          <div class="lc-kpi-card is-green">
+            <span class="lc-kpi-lbl">软件已装齐就绪</span>
+            <span class="lc-kpi-val">${readyPhoneCnt} 台</span>
+            <span class="lc-kpi-sub">已装 ${s.total_installed_slots || 0} / ${s.total_required_slots || 0} 必需槽位</span>
+          </div>
+          <div class="lc-kpi-card is-amber">
+            <span class="lc-kpi-lbl">有缺装 / 待升级手机</span>
+            <span class="lc-kpi-val">${gapPhoneCnt} 台</span>
+            <span class="lc-kpi-sub">待补装后方可执行全平台 RPA</span>
+          </div>
+          <div class="lc-kpi-card ${totalGaps > 0 ? "is-red" : "is-green"}">
+            <span class="lc-kpi-lbl">累计待补软件包次</span>
+            <span class="lc-kpi-val">${totalGaps} 个</span>
+            <span class="lc-kpi-sub">缺装 ${s.total_missing_slots || 0} · 旧版待升 ${s.total_outdated_slots || 0}</span>
+          </div>
+        </div>
+
+        <div class="lc-inv-toolbar">
+          <div class="pills-row">
+            <button type="button" class="fchip ${invFilter === "ALL" ? "on" : ""}" data-lc-inv-filter="ALL">全部 (${devs.length})</button>
+            <button type="button" class="fchip ${invFilter === "gap" ? "on" : ""}" data-lc-inv-filter="gap">🔴 有缺装 (${gapPhoneCnt})</button>
+            <button type="button" class="fchip ${invFilter === "ready" ? "on" : ""}" data-lc-inv-filter="ready">🟢 已装齐 (${readyPhoneCnt})</button>
+            <button type="button" class="fchip ${invFilter === "xiaomi" ? "on" : ""}" data-lc-inv-filter="xiaomi">小米 (${xmCnt})</button>
+            <button type="button" class="fchip ${invFilter === "huawei" ? "on" : ""}" data-lc-inv-filter="huawei">华为 (${hwCnt})</button>
+            <button type="button" class="fchip ${invFilter === "procurement" ? "on" : ""}" data-lc-inv-filter="procurement">采购机 (${procCnt})</button>
+          </div>
+          <div class="lc-inv-actions">
+            <input id="lc-inv-search" type="search" class="input-control" style="width:200px;" value="${esc(invSearch)}" placeholder="搜设备码、保管人、缺包名..." />
+            ${editable ? `<button type="button" class="btn btn-outline btn-xs" data-lc-scan-all="1">🔄 USB 盘点全部</button>` : ""}
+            ${editable && totalGaps > 0 ? `<button type="button" class="btn btn-primary btn-xs" data-lc-fill-all="1">⚡ 一键补齐全部缺装机</button>` : ""}
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>手机 / 保管人</th>
+                <th>装机进度</th>
+                <th>10 大平台双端全景（左点=客 · 右点=商 · 绿齐/红缺/黄旧/灰免）</th>
+                <th>缺装 / 待升级软件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="lc-inv-tbody">${renderDeviceInventoryTableHtml(lc, editable)}</tbody>
+          </table>
+        </div>
+
+        <details class="oc-prereq-fold">
+          <summary>📊 按软件维度统计：10 大平台双端缺装排行（点开看各平台多少台缺客/缺商）▸</summary>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="data-table">
+              <thead><tr><th>电商平台</th><th>客户端 App 安装情况</th><th>商家端 App 安装情况</th><th>双端同时就绪设备</th></tr></thead>
+              <tbody>${platStatsRows}</tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    `;
+  }
+
+  function _renderDeviceApkModalBody(devId) {
+    const { esc } = B();
+    const lc = getLC();
+    const editable = canEdit();
+    const d = lc.deviceInventory.find((x) => x.phone_device_id === devId);
+    if (!d) return;
+
+    const statusBadge = d.gap_count === 0
+      ? `<span class="badge badge-green">🟢 ${d.installed_count}/${d.required_count} 已装齐</span>`
+      : `<span class="badge badge-amber">🟡 已装 ${d.installed_count}/${d.required_count} · 缺 ${d.gap_count} 款</span>`;
+
+    const slotCell = (slot) => {
+      if (!slot) return "-";
+      const stMeta = APK_SLOT_STATUS_META[slot.install_status] || APK_SLOT_STATUS_META.missing;
+      const verText = slot.install_status === "installed"
+        ? `v${esc(slot.installed_version || slot.target_version)}`
+        : (slot.install_status === "outdated"
+          ? `现 v${esc(slot.installed_version || "?")} → 目标 v${esc(slot.target_version)}`
+          : (slot.install_status === "not_required" ? "当前机型无需安装" : `未装（仓库 v${esc(slot.target_version)} · ${slot.size_mb}MB）`));
+
+      let actions = "";
+      if (editable) {
+        const nextBtn = slot.install_status === "installed"
+          ? `<button type="button" class="btn btn-outline btn-xs" data-lc-slot-toggle="missing" data-lc-dev="${esc(d.phone_device_id)}" data-lc-apk="${esc(slot.apk_key)}">改标缺失</button>`
+          : `<button type="button" class="btn btn-primary btn-xs" data-lc-slot-toggle="installed" data-lc-dev="${esc(d.phone_device_id)}" data-lc-apk="${esc(slot.apk_key)}">标为已装</button>`;
+        const exemptBtn = slot.install_status === "not_required"
+          ? `<button type="button" class="btn btn-outline btn-xs" data-lc-slot-toggle="missing" data-lc-dev="${esc(d.phone_device_id)}" data-lc-apk="${esc(slot.apk_key)}">恢复必需</button>`
+          : `<button type="button" class="btn btn-outline btn-xs" data-lc-slot-toggle="not_required" data-lc-dev="${esc(d.phone_device_id)}" data-lc-apk="${esc(slot.apk_key)}">免装</button>`;
+        actions = `<div class="lc-apk-cell-actions">${nextBtn}${exemptBtn}</div>`;
+      }
+
+      return `
+        <div class="lc-apk-cell">
+          <div class="lc-apk-cell-top">
+            <strong>${esc(slot.app_name)}</strong>
+            <span class="badge ${stMeta.cls}">${stMeta.label}</span>
+          </div>
+          <span class="cell-sub mono">${verText}</span>
+          ${actions}
+        </div>
+      `;
+    };
+
+    devApkModalEl.innerHTML = `
+      <div class="vc-modal-shell vc-route-modal" style="width:min(1040px,94vw);">
+        <div class="vc-modal-head">
+          <div>
+            <h2>📱 ${esc(d.device_code)} · 20 款双端软件装机点检台账 ${statusBadge}</h2>
+            <div class="cell-sub">${esc(d.brand_model)} · 保管人：${esc(d.custodian_staff)} · 最近盘点：${esc(d.last_scanned_at || "刚刚")}</div>
+          </div>
+          <div class="vc-modal-head-right">
+            ${editable && d.gap_count > 0 ? `<button type="button" class="btn btn-primary btn-xs" data-lc-modal-fill="${esc(d.phone_device_id)}">⚡ 只补装缺失 ${d.gap_count} 款</button>` : ""}
+            ${editable ? `<button type="button" class="btn btn-outline btn-xs" data-lc-modal-scan="${esc(d.phone_device_id)}">🔄 USB 盘点本机</button>` : ""}
+            <button type="button" class="btn btn-outline btn-xs" data-lc-close-modal="1">✕</button>
+          </div>
+        </div>
+        ${d.adb_gap_script ? `
+          <details class="oc-prereq-fold" style="margin-bottom:12px;">
+            <summary>⌨️ 展开复制本机仅缺失 ${d.gap_count} 款包的 ADB 精准补装命令 ▸</summary>
+            <pre class="vc-mini-fold-body mono" style="white-space:pre-wrap;margin:8px 0 0;">${esc(d.adb_gap_script)}</pre>
+          </details>
+        ` : ""}
+        <div class="table-wrap" style="max-height:58vh;overflow:auto;">
+          <table class="data-table">
+            <thead><tr><th style="width:130px;">平台</th><th>客户端 APK（逛店/养号）</th><th>商家端 APK（开店/经营）</th></tr></thead>
+            <tbody>
+              ${(d.platform_matrix || []).map((pm) => `
+                <tr>
+                  <td><strong>${esc(pm.platform_name)}</strong></td>
+                  <td>${slotCell(pm.client)}</td>
+                  <td>${slotCell(pm.merchant)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function openDeviceApkModal(deviceId) {
+    closeModals();
+    devApkModalDevId = deviceId;
+    devApkModalEl = document.createElement("div");
+    devApkModalEl.className = "vc-modal-backdrop";
+    _renderDeviceApkModalBody(deviceId);
+    document.body.appendChild(devApkModalEl);
+
+    devApkModalEl.addEventListener("click", async (e) => {
+      if (e.target === devApkModalEl || e.target.closest("[data-lc-close-modal]")) {
+        closeModals();
+        return;
+      }
+      const toggleBtn = e.target.closest("[data-lc-slot-toggle]");
+      if (toggleBtn) {
+        try {
+          await B().apiCall("/api/opening-center/device-apk/toggle", "POST", {
+            phone_device_id: toggleBtn.getAttribute("data-lc-dev"),
+            apk_key: toggleBtn.getAttribute("data-lc-apk"),
+            target_status: toggleBtn.getAttribute("data-lc-slot-toggle"),
+          });
+          B().toast("已更新单机软件状态", "success");
+          await B().reloadData();
+          B().renderCurrentView();
+          if (devApkModalEl && devApkModalDevId) _renderDeviceApkModalBody(devApkModalDevId);
+        } catch (err) {
+          B().toast(err.message || "更新失败", "error");
+        }
+        return;
+      }
+      const scanBtn = e.target.closest("[data-lc-modal-scan]");
+      if (scanBtn) {
+        try {
+          const res = await B().apiCall("/api/opening-center/device-apk/scan", "POST", {
+            phone_device_id: scanBtn.getAttribute("data-lc-modal-scan"),
+          });
+          B().toast(`本机 USB 离线盘点完成（当前缺口 ${res.total_gaps} 款）`, "success");
+          await B().reloadData();
+          B().renderCurrentView();
+          if (devApkModalEl && devApkModalDevId) _renderDeviceApkModalBody(devApkModalDevId);
+        } catch (err) {
+          B().toast(err.message || "盘点失败", "error");
+        }
+        return;
+      }
+      const fillBtn = e.target.closest("[data-lc-modal-fill]");
+      if (fillBtn) {
+        try {
+          const res = await B().apiCall("/api/opening-center/device-apk/fill-gaps", "POST", {
+            phone_device_id: fillBtn.getAttribute("data-lc-modal-fill"),
+          });
+          B().toast(`已生成精准补装批次：${res.gap_slots} 款缺口包（在「3. APK与ADB」推进完成即自动标绿）`, "success");
+          closeModals();
+          await B().reloadData();
+          B().renderCurrentView();
+        } catch (err) {
+          B().toast(err.message || "生成补装任务失败", "error");
+        }
+      }
+    });
   }
 
   function renderUsbPhoneMockup(guide, step, safeIdx, totalSteps) {
@@ -428,7 +797,17 @@
             <label class="vc-form-block">
               <span>选择执行真机（小米/华为）*</span>
               <select name="phone_device_id">
-                ${phones.map((ph) => `<option value="${esc(ph.id)}">${esc(ph.device_code)} · ${esc(String(ph.brand_model || "").split("(")[0].trim())}</option>`).join("")}
+                ${(() => {
+                  const invMap = {};
+                  (lc.deviceInventory || []).forEach((di) => { invMap[di.phone_device_id] = di; });
+                  return phones.map((ph) => {
+                    const inv = invMap[ph.id];
+                    const readySuffix = inv
+                      ? (inv.gap_count === 0 ? ` · ${inv.installed_count}/${inv.required_count}已齐` : ` · 缺${inv.gap_count}款`)
+                      : "";
+                    return `<option value="${esc(ph.id)}">${esc(ph.device_code)} · ${esc(String(ph.brand_model || "").split("(")[0].trim())}${esc(readySuffix)}</option>`;
+                  }).join("");
+                })()}
               </select>
             </label>
             <label class="vc-form-block">
@@ -521,7 +900,67 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeModals();
     });
+    document.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "lc-inv-search") {
+        invSearch = e.target.value || "";
+        const tbody = document.getElementById("lc-inv-tbody");
+        if (tbody) {
+          tbody.innerHTML = renderDeviceInventoryTableHtml(getLC(), canEdit());
+        }
+      }
+    });
     document.addEventListener("click", async (e) => {
+      const fBtn = e.target.closest("[data-lc-inv-filter]");
+      if (fBtn) {
+        invFilter = fBtn.getAttribute("data-lc-inv-filter") || "ALL";
+        B().renderCurrentView();
+        return;
+      }
+      const inspBtn = e.target.closest("[data-lc-inspect-dev]");
+      if (inspBtn) {
+        openDeviceApkModal(inspBtn.getAttribute("data-lc-inspect-dev") || "");
+        return;
+      }
+      const fillDevBtn = e.target.closest("[data-lc-fill-dev]");
+      if (fillDevBtn) {
+        try {
+          const res = await B().apiCall("/api/opening-center/device-apk/fill-gaps", "POST", {
+            phone_device_id: fillDevBtn.getAttribute("data-lc-fill-dev"),
+          });
+          B().toast(`已生成精准补装批单：${res.gap_slots} 款缺口包（在「3. APK与ADB」推进完成即自动标绿）`, "success");
+          await B().reloadData();
+          B().renderCurrentView();
+        } catch (err) {
+          B().toast(err.message || "下发补装失败", "error");
+        }
+        return;
+      }
+      if (e.target.closest("[data-lc-fill-all]")) {
+        try {
+          const res = await B().apiCall("/api/opening-center/device-apk/fill-gaps", "POST", {
+            scope: "ALL_GAPS",
+          });
+          B().toast(`已统筹 ${res.device_count} 台缺装机生成精准补装批单（共 ${res.gap_slots} 包次）`, "success");
+          await B().reloadData();
+          B().renderCurrentView();
+        } catch (err) {
+          B().toast(err.message || "一键补齐失败", "error");
+        }
+        return;
+      }
+      if (e.target.closest("[data-lc-scan-all]")) {
+        try {
+          const res = await B().apiCall("/api/opening-center/device-apk/scan", "POST", {
+            phone_device_id: "ALL",
+          });
+          B().toast(`USB 离线盘点 ${res.scanned_phones} 台手机完成（累计缺口 ${res.total_gaps} 个）`, "success");
+          await B().reloadData();
+          B().renderCurrentView();
+        } catch (err) {
+          B().toast(err.message || "盘点失败", "error");
+        }
+        return;
+      }
       const br = e.target.closest("[data-lc-usb-brand]");
       if (br) {
         usbBrand = br.getAttribute("data-lc-usb-brand") || "xiaomi";
@@ -556,10 +995,10 @@
       const adbStepBtn = e.target.closest("[data-lc-adb-step]");
       if (adbStepBtn) {
         try {
-          await B().apiCall("/api/opening-center/adb/batch-status", "POST", {
+          const res = await B().apiCall("/api/opening-center/adb/batch-status", "POST", {
             batch_id: adbStepBtn.getAttribute("data-lc-adb-step"),
           });
-          B().toast("已推进 ADB 装机状态", "success");
+          B().toast(res.synced_slots ? `批单已装齐，自动同步点亮 ${res.synced_slots} 个软件槽位` : "已推进 ADB 装机状态", "success");
           await B().reloadData();
           B().renderCurrentView();
         } catch (err) {
@@ -589,10 +1028,12 @@
   }
 
   window.LedgerOpeningLifecycle = {
+    renderDeviceInventoryTab,
     renderApkAdbTab,
     renderRpaRegisterTab,
     bindOpeningLifecycleEvents,
     openAdbBatchModal,
     openRpaLaunchModal,
+    openDeviceApkModal,
   };
 })();

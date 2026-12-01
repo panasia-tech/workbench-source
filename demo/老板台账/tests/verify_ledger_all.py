@@ -1765,7 +1765,86 @@ def main() -> None:
         assert code == 403, f"Employee must not trigger ADB batch install: {code} {lc_emp_blk}"
         print("[PASS] Case 29: 开店全生命周期(20款双端APK/小米华为USB授权/ADB离线防Wi-Fi/真机RPA防绕过与日限1号) 全绿通过")
 
-        print("\nALL 29 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ── Case 30: 单台手机双端软件装机统筹台账（15台×20款矩阵 / 批次完成自动标绿 / 缺口精准补装 / USB盘点 / 权限隔离）──
+        code, oc30_boot = req_json(base, "/api/bootstrap?role=boss")
+        assert code == 200
+        lc30 = (oc30_boot["data"].get("opening_center") or {}).get("lifecycle") or {}
+        inv30 = lc30.get("device_inventory") or []
+        pstats30 = lc30.get("platform_inventory_stats") or []
+        sum30 = lc30.get("summary") or {}
+        assert len(inv30) == 15, f"Expected 15 mobile phones in device_inventory: {len(inv30)}"
+        assert sum30.get("total_phones") == 15
+        assert len(pstats30) == 10
+
+        inv_by_id = {d["phone_device_id"]: d for d in inv30}
+        # Case 29 完成的 20 包批次应已自动把 dev-ph-05 同步为 20/20 齐备
+        assert inv_by_id["dev-ph-05"]["installed_count"] == 20 and inv_by_id["dev-ph-05"]["gap_count"] == 0, inv_by_id["dev-ph-05"]
+        assert inv_by_id["dev-ph-01"]["readiness_status"] == "ready" and inv_by_id["dev-ph-01"]["installed_count"] == 20
+        assert inv_by_id["dev-ph-04"]["outdated_count"] == 1 and inv_by_id["dev-ph-04"]["missing_count"] == 1 and inv_by_id["dev-ph-04"]["gap_count"] == 2
+        assert inv_by_id["dev-ph-15"]["readiness_status"] == "empty" and inv_by_id["dev-ph-15"]["missing_count"] == 20
+        assert inv_by_id["dev-ph-13"]["not_required_count"] == 9, inv_by_id["dev-ph-13"]
+
+        # 30a. 单机单槽位状态切换 + USB 离线扫包盘点（禁 Wi-Fi）
+        ph08_before = inv_by_id["dev-ph-08"]["installed_count"]
+        code, tog1 = req_json(base, "/api/opening-center/device-apk/toggle", "POST", {
+            "phone_device_id": "dev-ph-08", "apk_key": "douyin_client", "target_status": "installed",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and tog1["install_status"] == "installed"
+        code, b_t1 = req_json(base, "/api/bootstrap?role=boss")
+        ph08_after = {d["phone_device_id"]: d for d in b_t1["data"]["opening_center"]["lifecycle"]["device_inventory"]}["dev-ph-08"]["installed_count"]
+        assert ph08_after == ph08_before + 1, f"Expected toggle +1: {ph08_before} -> {ph08_after}"
+        code, tog2 = req_json(base, "/api/opening-center/device-apk/toggle", "POST", {
+            "phone_device_id": "dev-ph-08", "apk_key": "douyin_client", "target_status": "missing",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and tog2["install_status"] == "missing"
+
+        code, scan_wifi_blk = req_json(base, "/api/opening-center/device-apk/scan", "POST", {
+            "phone_device_id": "dev-ph-08", "via_office_wifi": True,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and scan_wifi_blk.get("rule_blocked"), f"Scan over Wi-Fi must block: {scan_wifi_blk}"
+
+        code, scan_ok = req_json(base, "/api/opening-center/device-apk/scan", "POST", {
+            "phone_device_id": "dev-ph-08", "installed_apk_keys": ["xianyu_client", "douyin_client"],
+        }, extra_headers=boss_hdr)
+        assert code == 200 and scan_ok["scanned_phones"] == 1 and scan_ok["total_gaps"] == 18, scan_ok
+
+        # 30b. 缺口精准补装：禁 Wi-Fi / 已装齐阻断 / 对 dev-ph-04 生成 2 包补装批单并在完成后自动标绿
+        code, gap_wifi_blk = req_json(base, "/api/opening-center/device-apk/fill-gaps", "POST", {
+            "phone_device_id": "dev-ph-04", "via_office_wifi": True,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and gap_wifi_blk.get("rule_blocked")
+
+        code, gap_ready_blk = req_json(base, "/api/opening-center/device-apk/fill-gaps", "POST", {
+            "phone_device_id": "dev-ph-01",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and gap_ready_blk.get("rule_blocked"), f"Already ready phone must block: {gap_ready_blk}"
+
+        code, gap_ok = req_json(base, "/api/opening-center/device-apk/fill-gaps", "POST", {
+            "phone_device_id": "dev-ph-04",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and gap_ok["apk_count"] == 2 and gap_ok["gap_slots"] == 2, gap_ok
+
+        code, gap_done = req_json(base, "/api/opening-center/adb/batch-status", "POST", {
+            "batch_id": gap_ok["id"], "status": "completed",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and gap_done["status"] == "completed" and gap_done["synced_slots"] == 2, gap_done
+
+        code, oc30_final = req_json(base, "/api/bootstrap?role=boss")
+        ph04_final = {d["phone_device_id"]: d for d in oc30_final["data"]["opening_center"]["lifecycle"]["device_inventory"]}["dev-ph-04"]
+        assert ph04_final["installed_count"] == 20 and ph04_final["gap_count"] == 0 and ph04_final["readiness_status"] == "ready", ph04_final
+
+        # 30c. 员工角色 403 越权拦截
+        code, emp_tog_blk = req_json(base, "/api/opening-center/device-apk/toggle", "POST", {
+            "phone_device_id": "dev-ph-08", "apk_key": "douyin_client",
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not toggle device apk inventory: {code}"
+        code, emp_fill_blk = req_json(base, "/api/opening-center/device-apk/fill-gaps", "POST", {
+            "phone_device_id": "dev-ph-08",
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not launch gap fill: {code}"
+        print("[PASS] Case 30: 单台手机双端软件装机统筹台账(15机×20款矩阵/完成自动标绿/精准缺口补装/USB盘点与隔离) 全绿通过")
+
+        print("\nALL 30 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)

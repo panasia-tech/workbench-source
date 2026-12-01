@@ -86,7 +86,11 @@ from shop_opening_center_seed import (
 )
 from opening_lifecycle_seed import (
     RPA_REGISTRATION_TEMPLATES,
+    build_gap_fill_batch,
     ensure_opening_lifecycle_seeded,
+    scan_device_apk_inventory,
+    sync_inventory_from_completed_batch,
+    toggle_device_apk_status,
     validate_new_adb_batch,
     validate_new_rpa_run,
 )
@@ -2624,8 +2628,78 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     "UPDATE opening_adb_batches SET status = ?, updated_at = datetime('now','localtime') WHERE id = ?",
                     (target_st, bid),
                 )
+                synced_slots = 0
+                if target_st == "completed":
+                    synced_slots = sync_inventory_from_completed_batch(conn, dict(row))
                 conn.commit()
-                self._send_json({"ok": True, "id": bid, "status": target_st})
+                self._send_json({"ok": True, "id": bid, "status": target_st, "synced_slots": synced_slots})
+                return
+
+            if path == "/api/opening-center/device-apk/toggle":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可调整单机软件台账"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    res = toggle_device_apk_status(
+                        conn,
+                        body.get("phone_device_id", ""),
+                        body.get("apk_key", ""),
+                        body.get("target_status", ""),
+                        body.get("notes", ""),
+                    )
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/opening-center/device-apk/scan":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可发起 USB ADB 离线扫包盘点"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    res = scan_device_apk_inventory(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/opening-center/device-apk/fill-gaps":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可发起缺失软件补装任务"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    batch = build_gap_fill_batch(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                bid = f"adb-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO opening_adb_batches (
+                        id, batch_name, brand_scope, device_ids_json, apk_keys_json,
+                        apk_count, device_count, saved_wifi_mb, saved_minutes, adb_script,
+                        status, assigned_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?, 'queued', ?,?)""",
+                    (
+                        bid, batch["batch_name"], batch["brand_scope"],
+                        json.dumps(batch["device_ids"], ensure_ascii=False),
+                        json.dumps(batch["apk_keys"], ensure_ascii=False),
+                        batch["apk_count"], batch["device_count"],
+                        batch["saved_wifi_mb"], batch["saved_minutes"],
+                        batch["adb_script"], batch["assigned_staff"], batch["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({
+                    "ok": True, "id": bid, "batch_name": batch["batch_name"],
+                    "device_count": batch["device_count"], "apk_count": batch["apk_count"],
+                    "gap_slots": batch["gap_slots"], "saved_wifi_mb": batch["saved_wifi_mb"],
+                    "status": "queued",
+                })
                 return
 
             if path == "/api/opening-center/rpa/launch":

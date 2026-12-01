@@ -313,10 +313,11 @@
     },
     opening_center_rules: {
       cat: "多平台开店中心",
-      title: "10 大平台手机防风控 · 单平台日开1号 · 个体户首选策略",
+      title: "10 大平台手机防风控 · 单机装机统筹台账 · 单平台日开1号",
       def: "统一纳管淘宝、天猫、京东、拼多多、抖音电商、快手电商、小红书、转转、微信小店、闲鱼 10 大电商平台手机真机开店教程与最新主体开店上限。",
       logic: [
-        "双端离线装包：公司端先缓存 10 大平台客户+商家 20 款最新 APK（单套约 3.8GB），通过小米/华为开启 USB 调试（小米开3开关/华为关监控ADB）批量线刷，百台省约 380GB 流量且零Wi-Fi同IP污染；",
+        "单机装机统筹台账：按每台手机（DEV-PH-01~15）实时跟踪 10 平台客户+商家 20 款双端软件是「已装 / 旧版待升 / 缺失 / 免装」，支持 USB 盘点及按缺口一键只补装缺包；",
+        "双端离线装包：公司端先缓存 20 款最新 APK（单套约 3.8GB），通过小米/华为开启 USB 调试（小米开3开关/华为关监控ADB）批量线刷，百台省约 380GB 流量且零Wi-Fi同IP污染；",
         "真机 RPA + 单平台每日 1 号：本机 ADB/无障碍自动填表接码，遇扫脸/滑块自动停下交人工接管；无论个体/个人/有限公司，同手机同平台每天限注册 1 号（10 平台日开 10 店）。"
       ],
       guard: "发起天猫若未选有限公司、微信/抖店误选无照个人、或同手机/同法人当天同平台发第 2 单，后台自动拦截；全部沿用「一主4副只充主号」。"
@@ -4770,6 +4771,24 @@
         <div class="kv-item"><label>卡槽1 / 卡槽2 手机号</label><div class="mono">${d.slot_1_phone ? maskStr(d.slot_1_phone, "phone") : "空"} / ${d.slot_2_phone ? maskStr(d.slot_2_phone, "phone") : "空"}</div></div>
       </div>
 
+      ${d.device_kind !== "adspower_pc_host" ? (() => {
+        const lcInv = (((state.boot.opening_center || {}).lifecycle || {}).device_inventory || []).find((x) => x.phone_device_id === d.id);
+        if (!lcInv) return "";
+        const badgeCls = lcInv.gap_count === 0 ? "badge-green" : (lcInv.installed_count === 0 ? "badge-red" : "badge-amber");
+        const statusTxt = lcInv.gap_count === 0
+          ? `🟢 ${lcInv.installed_count}/${lcInv.required_count} 款已装齐`
+          : `⚠️ 已装 ${lcInv.installed_count}/${lcInv.required_count} 款 · 缺 ${lcInv.gap_count} 款`;
+        return `
+          <div class="lc-dev-apk-drawer-card">
+            <div>
+              <div style="font-weight:700;font-size:13px;">📱 开店双端软件装机统筹 <span class="badge ${badgeCls}" style="margin-left:6px;">${statusTxt}</span></div>
+              <div class="cell-sub" style="margin-top:3px;">${lcInv.gap_count > 0 ? `待补装：${esc(lcInv.missing_summary_names.slice(0, 4).join("、"))}${lcInv.missing_summary_names.length > 4 ? ` 等 ${lcInv.missing_summary_names.length} 款` : ""}` : "10 大平台所需双端 APK 全部就绪"}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" id="btn-dev-apk-inspect">点检 20 款软件 / 补装</button>
+          </div>
+        `;
+      })() : ""}
+
       <div class="panel-card" style="padding:12px 14px;border-color:${lvl === "red" ? "var(--red-border)" : "var(--blue-border)"};background:${lvl === "red" ? "#fff5f6" : "#f8fbff"};">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
           <strong>📍 实时定位（在司 vs 居家）× 公司受控网合规管控 ${qTip("loc_corp_net_policy")}</strong>
@@ -4816,6 +4835,14 @@
     const footer = `<button class="btn btn-primary" id="btn-dev-edit">编辑设备档案</button>`;
     openDrawer("固定资产·定位网络与锁屏密码", `${d.asset_no || d.device_code} · ${d.brand_model}`, html, footer, () => openDeviceDetailDrawer(devId));
     document.getElementById("btn-dev-edit").onclick = () => openRecordFormDrawer("physical_devices", d);
+    const apkBtn = document.getElementById("btn-dev-apk-inspect");
+    if (apkBtn) {
+      apkBtn.onclick = () => {
+        if (window.LedgerOpeningLifecycle && window.LedgerOpeningLifecycle.openDeviceApkModal) {
+          window.LedgerOpeningLifecycle.openDeviceApkModal(d.id);
+        }
+      };
+    }
 
     const runComp = async (act) => {
       try {

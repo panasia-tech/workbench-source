@@ -66,6 +66,21 @@ CREATE TABLE IF NOT EXISTS opening_rpa_runs (
     notes TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS opening_device_apk_inventory (
+    id TEXT PRIMARY KEY,
+    phone_device_id TEXT NOT NULL,
+    apk_key TEXT NOT NULL,
+    install_status TEXT NOT NULL DEFAULT 'missing' CHECK (install_status IN ('installed', 'missing', 'outdated', 'not_required')),
+    installed_version TEXT NOT NULL DEFAULT '',
+    install_source TEXT NOT NULL DEFAULT 'usb_adb' CHECK (install_source IN ('usb_adb', 'preinstalled', 'manual_checked', 'pending')),
+    last_scanned_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    notes TEXT NOT NULL DEFAULT '',
+    UNIQUE(phone_device_id, apk_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_dev_apk_phone_status ON opening_device_apk_inventory(phone_device_id, install_status);
+CREATE INDEX IF NOT EXISTS idx_dev_apk_key_status ON opening_device_apk_inventory(apk_key, install_status);
 """
 
 
@@ -441,8 +456,83 @@ def _make_adb_script(device_ids: list[str], apk_paths: list[str]) -> str:
     return "\n".join(lines)
 
 
+DEVICE_APK_SEED_PROFILES: dict[str, dict] = {
+    "dev-ph-01": {"all_installed": True, "source": "usb_adb", "notes": "adb-xm-01 已离线推齐 20 包"},
+    "dev-ph-02": {"all_installed": True, "source": "usb_adb", "notes": "adb-xm-01 已离线推齐 20 包"},
+    "dev-ph-03": {"all_installed": True, "source": "usb_adb", "notes": "adb-xm-01 已离线推齐 20 包"},
+    "dev-ph-04": {
+        "all_installed": True,
+        "outdated": {"douyin_client": "30.5.0"},
+        "missing": ["xhs_merchant"],
+        "source": "usb_adb",
+        "notes": "抖音客户端版本偏旧且缺小红书千帆商家版",
+    },
+    "dev-ph-05": {
+        "installed": [
+            "xianyu_client", "xianyu_merchant", "taobao_client", "taobao_merchant",
+            "douyin_client", "douyin_merchant", "wechat_client", "wechat_merchant",
+        ],
+        "source": "preinstalled",
+    },
+    "dev-ph-06": {
+        "installed": [
+            "xianyu_client", "douyin_client", "douyin_merchant",
+            "xhs_client", "xhs_merchant", "kuaishou_client",
+        ],
+        "source": "preinstalled",
+    },
+    "dev-ph-07": {"installed": ["xianyu_client", "xianyu_merchant"], "source": "preinstalled"},
+    "dev-ph-08": {"installed": ["xianyu_client"], "source": "preinstalled"},
+    "dev-ph-09": {
+        "installed": [
+            "xianyu_client", "xianyu_merchant", "jd_client", "jd_merchant",
+            "wechat_client", "wechat_merchant", "taobao_client", "taobao_merchant",
+            "douyin_client", "douyin_merchant", "pdd_client", "pdd_merchant",
+        ],
+        "source": "usb_adb",
+    },
+    "dev-ph-10": {
+        "installed": ["xianyu_client", "wechat_client", "wechat_merchant", "kuaishou_client"],
+        "source": "preinstalled",
+    },
+    "dev-ph-11": {
+        "installed": ["xianyu_client", "xhs_client", "xhs_merchant", "pdd_client"],
+        "source": "preinstalled",
+    },
+    "dev-ph-12": {"installed": ["xianyu_client"], "source": "preinstalled"},
+    "dev-ph-13": {
+        "installed": ["douyin_client", "taobao_client", "xianyu_client", "xianyu_merchant", "pdd_client", "wechat_client"],
+        "procurement_mode": True,
+        "source": "preinstalled",
+    },
+    "dev-ph-14": {
+        "installed": ["douyin_client", "taobao_client", "jd_client", "xianyu_client", "xianyu_merchant", "pdd_client", "wechat_client"],
+        "procurement_mode": True,
+        "source": "preinstalled",
+    },
+    "dev-ph-15": {"installed": [], "source": "pending", "notes": "全新备用空白机，20 款双端均待 ADB 装机"},
+}
+
+
+def _default_inventory_slot(phone_id: str, device_kind: str, apk: dict) -> tuple[str, str, str, str]:
+    """生成单台手机单个 APK 槽位的初始状态 (install_status, installed_version, install_source, notes)"""
+    ak = apk["apk_key"]
+    prof = DEVICE_APK_SEED_PROFILES.get(phone_id, {})
+    is_proc = bool(prof.get("procurement_mode") or device_kind == "procurement_phone")
+
+    if ak in (prof.get("outdated") or {}):
+        return ("outdated", str(prof["outdated"][ak]), "preinstalled", "版本低于仓库最新包，待 ADB 覆盖升级")
+    if ak in (prof.get("missing") or []):
+        return ("missing", "", "pending", prof.get("notes") or "待 USB ADB 补装")
+    if prof.get("all_installed") or ak in (prof.get("installed") or []):
+        return ("installed", apk["version_name"], prof.get("source") or "usb_adb", prof.get("notes") or "")
+    if is_proc and apk["app_role"] == "merchant" and ak != "xianyu_merchant":
+        return ("not_required", "", "pending", "采购专用机免装商家后台端")
+    return ("missing", "", "pending", prof.get("notes") or "未安装")
+
+
 def ensure_opening_lifecycle_seeded(conn: sqlite3.Connection) -> None:
-    """幂等初始化开店全生命周期数据（20款双端APK、2组ADB批量装机、2条真机RPA注册任务）"""
+    """幂等初始化开店全生命周期数据（20款双端APK、2组ADB批量装机、2条真机RPA注册任务、单机20款装机台账）"""
     conn.executescript(OPENING_LIFECYCLE_DDL)
     for a in OPENING_APK_PACKAGES:
         conn.execute(
@@ -558,7 +648,335 @@ def ensure_opening_lifecycle_seeded(conn: sqlite3.Connection) -> None:
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             runs,
         )
+
+    # 幂等补齐所有物理手机 × 20 款 APK 的装机统筹槽位（不改写 physical_devices.installed_apps）
+    try:
+        phone_rows = conn.execute(
+            "SELECT id, device_kind FROM physical_devices WHERE COALESCE(device_kind, '') != 'adspower_pc_host' ORDER BY device_code ASC"
+        ).fetchall()
+    except sqlite3.OperationalError:
+        phone_rows = []
+    if phone_rows:
+        slot_rows = []
+        for pr in phone_rows:
+            pid = pr["id"]
+            dkind = pr["device_kind"] or "work_phone"
+            for apk in OPENING_APK_PACKAGES:
+                st, ver, src, note = _default_inventory_slot(pid, dkind, apk)
+                slot_rows.append((f"{pid}__{apk['apk_key']}", pid, apk["apk_key"], st, ver, src, note))
+        conn.executemany(
+            """INSERT OR IGNORE INTO opening_device_apk_inventory (
+                id, phone_device_id, apk_key, install_status, installed_version, install_source, notes
+            ) VALUES (?,?,?,?,?,?,?)""",
+            slot_rows,
+        )
     conn.commit()
+
+
+def sync_inventory_from_completed_batch(conn: sqlite3.Connection, batch_row: dict) -> int:
+    """当 USB ADB 装机批次标记完成后，自动将对应手机的对应 APK 状态同步置为 installed"""
+    ensure_opening_lifecycle_seeded(conn)
+    dev_ids = batch_row.get("device_ids")
+    if dev_ids is None:
+        dev_ids = json.loads(batch_row.get("device_ids_json") or "[]")
+    apk_keys = batch_row.get("apk_keys")
+    if apk_keys is None:
+        apk_keys = json.loads(batch_row.get("apk_keys_json") or "[]")
+    if not dev_ids or not apk_keys:
+        return 0
+
+    ver_map = {
+        r["apk_key"]: r["version_name"]
+        for r in conn.execute("SELECT apk_key, version_name FROM opening_apk_packages").fetchall()
+    }
+    bname = (batch_row.get("batch_name") or batch_row.get("id") or "USB ADB 装机").strip()
+    synced = 0
+    for pid in dev_ids:
+        for ak in apk_keys:
+            if ak not in ver_map:
+                continue
+            conn.execute(
+                """INSERT INTO opening_device_apk_inventory (
+                    id, phone_device_id, apk_key, install_status, installed_version, install_source, last_scanned_at, notes
+                ) VALUES (?,?,?,?,?,?, datetime('now', 'localtime'), ?)
+                ON CONFLICT(phone_device_id, apk_key) DO UPDATE SET
+                    install_status = 'installed',
+                    installed_version = excluded.installed_version,
+                    install_source = 'usb_adb',
+                    last_scanned_at = datetime('now', 'localtime'),
+                    notes = excluded.notes""",
+                (f"{pid}__{ak}", pid, ak, "installed", ver_map[ak], "usb_adb", f"由批次「{bname}」USB ADB 安装完成自动同步"),
+            )
+            synced += 1
+    return synced
+
+
+def toggle_device_apk_status(
+    conn: sqlite3.Connection,
+    phone_device_id: str,
+    apk_key: str,
+    target_status: str = "",
+    notes: str = "",
+) -> dict:
+    """点检/切换单台手机单个软件装机状态（已装 / 缺失 / 旧版待升 / 免装）"""
+    ensure_opening_lifecycle_seeded(conn)
+    pid = (phone_device_id or "").strip()
+    ak = (apk_key or "").strip()
+    dev = conn.execute("SELECT id, device_code, device_kind FROM physical_devices WHERE id = ?", (pid,)).fetchone()
+    if not dev or dev["device_kind"] == "adspower_pc_host":
+        raise ValueError("所选设备不存在或非手机真机")
+    apk = conn.execute("SELECT * FROM opening_apk_packages WHERE apk_key = ?", (ak,)).fetchone()
+    if not apk:
+        raise ValueError(f"未知的双端 APK 软件键：{ak}")
+
+    cur = conn.execute(
+        "SELECT * FROM opening_device_apk_inventory WHERE phone_device_id = ? AND apk_key = ?",
+        (pid, ak),
+    ).fetchone()
+    cur_st = cur["install_status"] if cur else "missing"
+
+    tgt = (target_status or "").strip()
+    valid_st = ("installed", "missing", "outdated", "not_required")
+    if tgt:
+        if tgt not in valid_st:
+            raise ValueError(f"不支持的装机状态：{tgt}")
+    else:
+        tgt = "installed" if cur_st in ("missing", "outdated") else "missing"
+
+    if tgt == "installed":
+        ver = apk["version_name"]
+    elif tgt == "outdated":
+        ver = "旧版待升"
+    else:
+        ver = ""
+    note_txt = (notes or "").strip() or (
+        "人工真机点检确认已装最新版" if tgt == "installed"
+        else "标记为无需安装（非此用途手机）" if tgt == "not_required"
+        else "标记旧版待覆盖升级" if tgt == "outdated"
+        else "点检发现缺失待补装"
+    )
+    conn.execute(
+        """INSERT INTO opening_device_apk_inventory (
+            id, phone_device_id, apk_key, install_status, installed_version, install_source, last_scanned_at, notes
+        ) VALUES (?,?,?,?,?,'manual_checked', datetime('now', 'localtime'), ?)
+        ON CONFLICT(phone_device_id, apk_key) DO UPDATE SET
+            install_status = excluded.install_status,
+            installed_version = excluded.installed_version,
+            install_source = 'manual_checked',
+            last_scanned_at = datetime('now', 'localtime'),
+            notes = excluded.notes""",
+        (f"{pid}__{ak}", pid, ak, tgt, ver, note_txt),
+    )
+    conn.commit()
+    return {
+        "phone_device_id": pid,
+        "device_code": dev["device_code"],
+        "apk_key": ak,
+        "app_name": apk["app_name"],
+        "install_status": tgt,
+        "installed_version": ver,
+    }
+
+
+def scan_device_apk_inventory(conn: sqlite3.Connection, body: dict) -> dict:
+    """通过 USB ADB 离线扫描手机已装双端包名，更新统筹台账与扫码时间"""
+    ensure_opening_lifecycle_seeded(conn)
+    if body.get("via_office_wifi"):
+        raise ValueError("硬规拦截：盘点与同步严禁走办公室 Wi-Fi，请通过 USB 数据线本地 ADB 探测已装包名！")
+
+    pid_arg = (body.get("phone_device_id") or "ALL").strip()
+    if pid_arg == "ALL":
+        phones = conn.execute(
+            "SELECT id, device_code FROM physical_devices WHERE COALESCE(device_kind, '') != 'adspower_pc_host'"
+        ).fetchall()
+    else:
+        ph = conn.execute(
+            "SELECT id, device_code, device_kind FROM physical_devices WHERE id = ?",
+            (pid_arg,),
+        ).fetchone()
+        if not ph or ph["device_kind"] == "adspower_pc_host":
+            raise ValueError("待盘点的物理手机不存在")
+        phones = [ph]
+
+    installed_keys = body.get("installed_apk_keys")
+    installed_pkgs = body.get("installed_package_names")
+    apk_rows = conn.execute("SELECT apk_key, package_name, version_name FROM opening_apk_packages").fetchall()
+    pkg_to_keys: dict[str, list[str]] = {}
+    ver_map: dict[str, str] = {}
+    for a in apk_rows:
+        pkg_to_keys.setdefault(a["package_name"], []).append(a["apk_key"])
+        ver_map[a["apk_key"]] = a["version_name"]
+
+    reconcile_keys: set[str] | None = None
+    if isinstance(installed_keys, list) or isinstance(installed_pkgs, list):
+        reconcile_keys = set(k for k in (installed_keys or []) if k in ver_map)
+        for pn in (installed_pkgs or []):
+            for k in pkg_to_keys.get(pn, []):
+                reconcile_keys.add(k)
+
+    for ph in phones:
+        pid = ph["id"]
+        if reconcile_keys is not None and pid_arg != "ALL":
+            existing_rows = conn.execute(
+                "SELECT apk_key, install_status FROM opening_device_apk_inventory WHERE phone_device_id = ?",
+                (pid,),
+            ).fetchall()
+            for er in existing_rows:
+                ak = er["apk_key"]
+                if ak in reconcile_keys:
+                    conn.execute(
+                        """UPDATE opening_device_apk_inventory
+                           SET install_status = 'installed', installed_version = ?, install_source = 'usb_adb',
+                               last_scanned_at = datetime('now', 'localtime'), notes = 'USB ADB 实机扫包命中'
+                           WHERE phone_device_id = ? AND apk_key = ?""",
+                        (ver_map.get(ak, ""), pid, ak),
+                    )
+                elif er["install_status"] != "not_required":
+                    conn.execute(
+                        """UPDATE opening_device_apk_inventory
+                           SET install_status = 'missing', installed_version = '', install_source = 'pending',
+                               last_scanned_at = datetime('now', 'localtime'), notes = 'USB ADB 实机扫包未检测到'
+                           WHERE phone_device_id = ? AND apk_key = ?""",
+                        (pid, ak),
+                    )
+        else:
+            conn.execute(
+                "UPDATE opening_device_apk_inventory SET last_scanned_at = datetime('now', 'localtime') WHERE phone_device_id = ?",
+                (pid,),
+            )
+
+    conn.commit()
+    if pid_arg == "ALL":
+        total_gaps = conn.execute(
+            "SELECT COUNT(*) FROM opening_device_apk_inventory WHERE install_status IN ('missing', 'outdated')"
+        ).fetchone()[0]
+    else:
+        total_gaps = conn.execute(
+            "SELECT COUNT(*) FROM opening_device_apk_inventory WHERE phone_device_id = ? AND install_status IN ('missing', 'outdated')",
+            (pid_arg,),
+        ).fetchone()[0]
+    return {
+        "phone_device_id": pid_arg,
+        "scanned_phones": len(phones),
+        "total_gaps": int(total_gaps or 0),
+    }
+
+
+def _make_gap_adb_script(dev_code_map: dict[str, str], dev_missing_paths: dict[str, list[str]]) -> str:
+    lines = ["# 离线 USB ADB 缺包精准补装脚本（仅推缺失/旧版 APK · 0KB Wi-Fi 消耗）"]
+    total_slots = 0
+    for pid, paths in dev_missing_paths.items():
+        if not paths:
+            continue
+        code = dev_code_map.get(pid, pid.upper())
+        lines.append(f"# --- 设备 {code}（补装/升级 {len(paths)} 个包） ---")
+        for p in paths[:6]:
+            lines.append(f"adb -s {code} install -r -g {p}")
+        if len(paths) > 6:
+            lines.append(f"# ... 本机其余 {len(paths) - 6} 个缺失包同法直推")
+        total_slots += len(paths)
+    lines.append(f"# 合计：涉及 {len(dev_missing_paths)} 台手机，共 {total_slots} 个缺口包")
+    return "\n".join(lines)
+
+
+def build_gap_fill_batch(conn: sqlite3.Connection, body: dict) -> dict:
+    """根据统筹台账缺口生成仅包含缺失/旧版 APK 的 USB ADB 精准补装批次"""
+    ensure_opening_lifecycle_seeded(conn)
+    if body.get("via_office_wifi"):
+        raise ValueError("硬规拦截：严禁通过办公室 Wi-Fi 补装缺失软件！必须插 USB 数据线走本地离线仓推送。")
+
+    scope = (body.get("scope") or "").strip()
+    pid_single = (body.get("phone_device_id") or "").strip()
+    dev_ids = body.get("device_ids")
+    if isinstance(dev_ids, str):
+        dev_ids = [x.strip() for x in dev_ids.split(",") if x.strip()]
+
+    if pid_single:
+        target_ids = [pid_single]
+    elif isinstance(dev_ids, list) and dev_ids:
+        target_ids = list(dict.fromkeys(dev_ids))
+    elif scope == "ALL_GAPS":
+        target_ids = [
+            r[0]
+            for r in conn.execute(
+                """SELECT DISTINCT inv.phone_device_id
+                   FROM opening_device_apk_inventory inv
+                   JOIN physical_devices d ON d.id = inv.phone_device_id
+                   WHERE inv.install_status IN ('missing', 'outdated')
+                     AND COALESCE(d.device_kind, '') != 'adspower_pc_host'
+                   ORDER BY d.device_code ASC"""
+            ).fetchall()
+        ]
+    else:
+        raise ValueError("请指定要补装缺失软件的手机 ID 或勾选 ALL_GAPS")
+
+    if not target_ids:
+        raise ValueError("全司所有物理手机双端软件已全部装齐且为最新版，当前无任何缺口！")
+
+    dev_rows = conn.execute(
+        "SELECT id, device_code, brand_model FROM physical_devices WHERE COALESCE(device_kind, '') != 'adspower_pc_host'"
+    ).fetchall()
+    dev_code_map = {r["id"]: r["device_code"] for r in dev_rows}
+    dev_brand_map = {r["id"]: r["brand_model"] or "" for r in dev_rows}
+
+    placeholders = ",".join("?" for _ in target_ids)
+    gap_rows = conn.execute(
+        f"""SELECT inv.phone_device_id, inv.apk_key, inv.install_status,
+                   pkg.size_mb, pkg.local_cache_path, pkg.sort_order, pkg.app_name
+            FROM opening_device_apk_inventory inv
+            JOIN opening_apk_packages pkg ON pkg.apk_key = inv.apk_key
+            WHERE inv.phone_device_id IN ({placeholders})
+              AND inv.install_status IN ('missing', 'outdated')
+            ORDER BY inv.phone_device_id ASC, pkg.sort_order ASC""",
+        tuple(target_ids),
+    ).fetchall()
+
+    if not gap_rows:
+        raise ValueError("所选手机的双端软件已全部装齐且为最新版，无需补装！")
+
+    dev_with_gaps: list[str] = []
+    dev_missing_paths: dict[str, list[str]] = {}
+    union_keys: list[str] = []
+    seen_keys: set[str] = set()
+    saved_wifi_mb = 0
+    gap_slots = 0
+
+    for gr in gap_rows:
+        pid = gr["phone_device_id"]
+        ak = gr["apk_key"]
+        if pid not in dev_missing_paths:
+            dev_missing_paths[pid] = []
+            dev_with_gaps.append(pid)
+        dev_missing_paths[pid].append(gr["local_cache_path"])
+        if ak not in seen_keys:
+            seen_keys.add(ak)
+            union_keys.append(ak)
+        saved_wifi_mb += int(gr["size_mb"] or 0)
+        gap_slots += 1
+
+    brands = set("huawei" if ("华为" in dev_brand_map.get(pid, "") or "HUAWEI" in dev_brand_map.get(pid, "").upper()) else "xiaomi" for pid in dev_with_gaps)
+    brand_scope = next(iter(brands)) if len(brands) == 1 else "mixed"
+
+    if len(dev_with_gaps) == 1:
+        code = dev_code_map.get(dev_with_gaps[0], dev_with_gaps[0].upper())
+        bname = (body.get("batch_name") or "").strip() or f"{code} 缺口补装批次（{gap_slots} 款缺装/待升级包）"
+    else:
+        bname = (body.get("batch_name") or "").strip() or f"全司 {len(dev_with_gaps)} 台手机精准补齐缺口（共 {gap_slots} 包次）"
+
+    return {
+        "batch_name": bname,
+        "brand_scope": brand_scope,
+        "device_ids": dev_with_gaps,
+        "apk_keys": union_keys,
+        "apk_count": len(union_keys),
+        "device_count": len(dev_with_gaps),
+        "gap_slots": gap_slots,
+        "saved_wifi_mb": saved_wifi_mb,
+        "saved_minutes": max(6, gap_slots * 2),
+        "adb_script": _make_gap_adb_script(dev_code_map, dev_missing_paths),
+        "assigned_staff": (body.get("assigned_staff") or "陈晓雯").strip(),
+        "notes": (body.get("notes") or f"精准缺包补装（仅推送 {gap_slots} 个缺失/旧版槽位，跳过已装）").strip(),
+    }
 
 
 def validate_new_adb_batch(conn: sqlite3.Connection, body: dict) -> dict:
@@ -766,6 +1184,211 @@ def build_opening_lifecycle_payload(conn: sqlite3.Connection, viewer_role: str =
         "adb_batches": adb_batches,
         "rpa_templates": RPA_REGISTRATION_TEMPLATES,
         "rpa_runs": rpa_runs,
+        **_build_device_inventory_payload(conn, apks, paired_map, total_mb, adb_batches, rpa_runs),
+    }
+
+
+def _build_device_inventory_payload(
+    conn: sqlite3.Connection,
+    apks: list[dict],
+    paired_map: dict[str, dict],
+    total_mb: int,
+    adb_batches: list[dict],
+    rpa_runs: list[dict],
+) -> dict:
+    """构建单台手机 20 款双端 APK 装机统筹台账与平台维度缺口排行"""
+    saved_100_gb = round((total_mb * 100) / 1024.0, 1)
+    apk_by_key = {a["apk_key"]: a for a in apks}
+    ordered_pks = list(paired_map.keys())
+
+    try:
+        phones = conn.execute(
+            """SELECT id, device_code, device_kind, brand_model, custodian_staff, workstation_loc, device_status
+               FROM physical_devices
+               WHERE COALESCE(device_kind, '') != 'adspower_pc_host'
+               ORDER BY device_code ASC"""
+        ).fetchall()
+    except sqlite3.OperationalError:
+        phones = []
+
+    inv_rows = conn.execute(
+        "SELECT * FROM opening_device_apk_inventory"
+    ).fetchall()
+    inv_map: dict[tuple[str, str], dict] = {
+        (r["phone_device_id"], r["apk_key"]): dict(r)
+        for r in inv_rows
+    }
+
+    device_inventory: list[dict] = []
+    ready_phones_count = 0
+    gap_phones_count = 0
+    total_missing_slots = 0
+    total_outdated_slots = 0
+    total_installed_slots = 0
+    total_required_slots = 0
+
+    for ph in phones:
+        pid = ph["id"]
+        bm = str(ph["brand_model"] or "")
+        brand = "huawei" if ("华为" in bm or "HUAWEI" in bm.upper()) else "xiaomi"
+
+        installed_cnt = 0
+        outdated_cnt = 0
+        missing_cnt = 0
+        not_req_cnt = 0
+        gap_mb = 0
+        missing_keys: list[str] = []
+        missing_names: list[str] = []
+        installed_keys: list[str] = []
+        missing_paths: list[str] = []
+        latest_scan = ""
+
+        plat_slots_map: dict[str, dict] = {
+            pk: {
+                "platform_key": pk,
+                "platform_name": paired_map[pk]["platform_name"],
+                "client": None,
+                "merchant": None,
+            }
+            for pk in ordered_pks
+        }
+
+        for a in apks:
+            ak = a["apk_key"]
+            slot_db = inv_map.get((pid, ak), {})
+            st = slot_db.get("install_status") or "missing"
+            ver = slot_db.get("installed_version") or ""
+            src = slot_db.get("install_source") or "pending"
+            scan_ts = slot_db.get("last_scanned_at") or ""
+            if scan_ts > latest_scan:
+                latest_scan = scan_ts
+
+            if st == "installed":
+                installed_cnt += 1
+                installed_keys.append(ak)
+            elif st == "outdated":
+                outdated_cnt += 1
+                gap_mb += int(a["size_mb"] or 0)
+                missing_keys.append(ak)
+                missing_names.append(f"{a['app_name']}(待升级)")
+                missing_paths.append(a["local_cache_path"])
+            elif st == "not_required":
+                not_req_cnt += 1
+            else:
+                missing_cnt += 1
+                gap_mb += int(a["size_mb"] or 0)
+                missing_keys.append(ak)
+                missing_names.append(a["app_name"])
+                missing_paths.append(a["local_cache_path"])
+
+            plat_slots_map[a["platform_key"]][a["app_role"]] = {
+                "apk_key": ak,
+                "app_role": a["app_role"],
+                "app_name": a["app_name"],
+                "package_name": a["package_name"],
+                "target_version": a["version_name"],
+                "installed_version": ver,
+                "size_mb": a["size_mb"],
+                "install_status": st,
+                "install_source": src,
+                "last_scanned_at": scan_ts,
+                "notes": slot_db.get("notes") or "",
+            }
+
+        req_cnt = installed_cnt + outdated_cnt + missing_cnt
+        gap_cnt = outdated_cnt + missing_cnt
+        comp_pct = int(round((installed_cnt * 100.0) / req_cnt)) if req_cnt > 0 else 100
+        if gap_cnt == 0:
+            readiness = "ready"
+            ready_phones_count += 1
+        elif installed_cnt == 0:
+            readiness = "empty"
+            gap_phones_count += 1
+        else:
+            readiness = "partial"
+            gap_phones_count += 1
+
+        total_missing_slots += missing_cnt
+        total_outdated_slots += outdated_cnt
+        total_installed_slots += installed_cnt
+        total_required_slots += req_cnt
+
+        device_inventory.append({
+            "phone_device_id": pid,
+            "device_code": ph["device_code"],
+            "brand_model": bm,
+            "brand": brand,
+            "device_kind": ph["device_kind"] or "work_phone",
+            "custodian_staff": ph["custodian_staff"] or "-",
+            "workstation_loc": ph["workstation_loc"] or "-",
+            "device_status": ph["device_status"] or "active",
+            "required_count": req_cnt,
+            "installed_count": installed_cnt,
+            "outdated_count": outdated_cnt,
+            "missing_count": missing_cnt,
+            "not_required_count": not_req_cnt,
+            "gap_count": gap_cnt,
+            "gap_mb": gap_mb,
+            "completion_pct": comp_pct,
+            "readiness_status": readiness,
+            "last_scanned_at": latest_scan,
+            "missing_apk_keys": missing_keys,
+            "missing_summary_names": missing_names,
+            "installed_apk_keys": installed_keys,
+            "adb_gap_script": _make_gap_adb_script({pid: ph["device_code"]}, {pid: missing_paths}) if missing_paths else "",
+            "platform_matrix": [plat_slots_map[pk] for pk in ordered_pks],
+        })
+
+    # 按 10 大平台统计双端缺口分布
+    plat_stats: list[dict] = []
+    for pk in ordered_pks:
+        pair = paired_map[pk]
+        cli_a = pair.get("client") or {}
+        mer_a = pair.get("merchant") or {}
+        cli_inst = 0
+        cli_miss = 0
+        mer_inst = 0
+        mer_miss = 0
+        both_ready = 0
+        tot_req_phones = 0
+
+        for d_item in device_inventory:
+            pm = next((x for x in d_item["platform_matrix"] if x["platform_key"] == pk), None)
+            if not pm:
+                continue
+            cs = (pm.get("client") or {}).get("install_status", "missing")
+            ms = (pm.get("merchant") or {}).get("install_status", "missing")
+            if cs != "not_required":
+                if cs == "installed":
+                    cli_inst += 1
+                else:
+                    cli_miss += 1
+            if ms != "not_required":
+                if ms == "installed":
+                    mer_inst += 1
+                else:
+                    mer_miss += 1
+            if cs != "not_required" or ms != "not_required":
+                tot_req_phones += 1
+                if cs in ("installed", "not_required") and ms in ("installed", "not_required"):
+                    both_ready += 1
+
+        plat_stats.append({
+            "platform_key": pk,
+            "platform_name": pair["platform_name"],
+            "client_app_name": cli_a.get("app_name", "-"),
+            "merchant_app_name": mer_a.get("app_name", "-"),
+            "client_installed": cli_inst,
+            "client_missing": cli_miss,
+            "merchant_installed": mer_inst,
+            "merchant_missing": mer_miss,
+            "both_ready_phones": both_ready,
+            "total_required_phones": tot_req_phones,
+        })
+
+    return {
+        "device_inventory": device_inventory,
+        "platform_inventory_stats": plat_stats,
         "summary": {
             "apk_count": len(apks),
             "platform_pair_count": len(paired_map),
@@ -775,5 +1398,12 @@ def build_opening_lifecycle_payload(conn: sqlite3.Connection, viewer_role: str =
             "rpa_template_count": len(RPA_REGISTRATION_TEMPLATES),
             "rpa_run_count": len(rpa_runs),
             "rpa_waiting_human_count": sum(1 for r in rpa_runs if r["status"] == "waiting_human_face"),
+            "total_phones": len(device_inventory),
+            "ready_phones_count": ready_phones_count,
+            "gap_phones_count": gap_phones_count,
+            "total_missing_slots": total_missing_slots,
+            "total_outdated_slots": total_outdated_slots,
+            "total_installed_slots": total_installed_slots,
+            "total_required_slots": total_required_slots,
         },
     }

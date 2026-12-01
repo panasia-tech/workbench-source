@@ -9211,4 +9211,143 @@ html[data-theme="dark"] .vc-mono-cover {
   background: linear-gradient(180deg, color-mix(in srgb, var(--vc-accent, #3b82f6) 14%, var(--bg-surface)), var(--bg-subtle));
 }
 
+/* ==================== 开店中心：单台手机双端软件装机统筹台账 ==================== */
+.lc-inv-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.lc-kpi-card {
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lc-kpi-card .lc-kpi-lbl {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.lc-kpi-card .lc-kpi-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+.lc-kpi-card .lc-kpi-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.lc-kpi-card.is-green .lc-kpi-val { color: #059669; }
+.lc-kpi-card.is-amber .lc-kpi-val { color: #d97706; }
+.lc-kpi-card.is-red .lc-kpi-val { color: #dc2626; }
+
+.lc-inv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.lc-inv-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lc-prog-wrap {
+  width: 100%;
+  min-width: 112px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--bg-inset);
+  overflow: hidden;
+  margin: 5px 0 4px;
+}
+.lc-prog-bar {
+  height: 100%;
+  border-radius: 99px;
+  background: #10b981;
+  transition: width 0.2s ease;
+}
+.lc-prog-bar.is-amber { background: #f59e0b; }
+.lc-prog-bar.is-red { background: #ef4444; }
+
+.lc-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(54px, 1fr));
+  gap: 4px;
+  min-width: 290px;
+}
+.lc-plat-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.lc-plat-chip:hover {
+  border-color: var(--blue);
+  background: var(--bg-surface);
+}
+.lc-plat-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.lc-dot.st-installed { background: #10b981; }
+.lc-dot.st-missing { background: #ef4444; }
+.lc-dot.st-outdated { background: #f59e0b; }
+.lc-dot.st-not_required { background: #94a3b8; opacity: 0.55; }
+
+.lc-apk-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lc-apk-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lc-apk-cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lc-dev-apk-drawer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  margin-bottom: 12px;
+}
+
+
 
