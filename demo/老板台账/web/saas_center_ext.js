@@ -1,4 +1,4 @@
-/* 老板全量台账 · SaaS中心（外购软件资产 · 复合计费账本 · 链接搬货image2image干涉 · API vs RPA对照实验） */
+/* 老板全量台账 · SaaS中心（极简留白视觉画廊 · 复合计费 · 搬货AI洗图 · 社媒禁接口 · 强制折叠规范） */
 (function () {
   "use strict";
   const B = () => window.LedgerBridge;
@@ -7,20 +7,28 @@
   let modalEl = null;
   let newModalEl = null;
   let expModalEl = null;
-  let openMenuKey = null;
 
   const MODE_META = {
-    api: { cls: "badge-blue", label: "官方授权 API" },
-    rpa_local: { cls: "badge-green", label: "本地 RPA · 严禁API" },
-    desktop_client: { cls: "badge-gray", label: "客户端 / 算力工具" },
-    hybrid_ab: { cls: "badge-amber", label: "🧪 API vs RPA 对照" },
+    api: { cls: "badge-gray", label: "官方接口" },
+    rpa_local: { cls: "badge-green", label: "本地模拟 · 禁接口" },
+    desktop_client: { cls: "badge-gray", label: "桌面客户端" },
+    hybrid_ab: { cls: "badge-amber", label: "🧪 5+5 对照中" },
+  };
+
+  const CAT_SHORT_LABEL = {
+    copy_listing: "搬货 & 洗图",
+    xianyu_ecom: "电商与发货",
+    social_rpa: "群控(禁接口)",
+    live_media: "录播与剪辑",
+    spy_research: "选品监控",
+    infra_ai: "AI 算力",
   };
 
   const STATUS_META = {
     active: { dot: "vc-dot-grn", text: "主力在用" },
-    ab_testing: { dot: "vc-dot-amb", text: "A/B 对照测试中" },
-    backup: { dot: "vc-dot-amb", text: "备选补充" },
-    planned: { dot: "vc-dot-amb", text: "阈值启用计划" },
+    ab_testing: { dot: "vc-dot-amb", text: "对照测试中" },
+    backup: { dot: "", text: "备选补充" },
+    planned: { dot: "", text: "按需启用" },
   };
 
   const VERDICT_BADGE = {
@@ -56,6 +64,30 @@
     return st.viewerRole === "boss" || (st.viewerRole === "supervisor" && (!st.viewerStaff || st.viewerStaff === "周安"));
   }
 
+  function shortBillingHint(t) {
+    if (t.per_seat_yearly_yuan > 0) return `¥${t.per_seat_yearly_yuan}/号/年`;
+    if (t.tool_key === "agiso_saas") return "月费 + 奇豆";
+    if (t.base_monthly_yuan === 0 && t.monthly_usage_yuan > 0) return "纯按量扣费";
+    if (t.monthly_usage_yuan > 0) return "月费 + 按量";
+    return "按月订阅";
+  }
+
+  function shortRedlineHint(t) {
+    if (t.category_key === "social_rpa") return { text: "严禁接接口", tone: "red" };
+    if (t.per_seat_yearly_yuan > 0 || t.projected_100_yearly_yuan >= 15000) {
+      return { text: `百号 ¥${Math.round(t.projected_100_yearly_yuan / 10000 * 10) / 10}万/年`, tone: "amber" };
+    }
+    if (t.category_key === "copy_listing") return { text: "必过 AI 洗图", tone: "amber" };
+    if (t.category_key === "live_media") return { text: "重剪 / 正版素材", tone: "neutral" };
+    if (t.category_key === "spy_research") return { text: "当天选品上货", tone: "neutral" };
+    return { text: "控量防超支", tone: "neutral" };
+  }
+
+  function toolMonoMark(t) {
+    const clean = String(t.tool_name || "S").replace(/[·/（( ].*$/, "").trim();
+    return clean.slice(0, 2);
+  }
+
   function filterTools(list) {
     const { getViewDim } = B();
     const dim = getViewDim("saas_center");
@@ -86,62 +118,77 @@
     if (expModalEl) { expModalEl.remove(); expModalEl = null; }
   }
 
-  function renderToolCard(t) {
+  function renderToolCover(t) {
     const { esc } = B();
-    const mode = MODE_META[t.access_mode] || MODE_META.desktop_client;
-    const st = STATUS_META[t.status] || STATUS_META.active;
-    const isMenuOpen = openMenuKey === t.tool_key;
-    const show100Warn = t.per_seat_yearly_yuan > 0 || t.projected_100_yearly_yuan >= 15000;
+    const catShort = CAT_SHORT_LABEL[t.category_key] || t.category_name;
+    const catChip = `<span class="badge badge-gray">${esc(catShort)}</span>`;
+    let modeChip = "";
+    if (t.access_mode === "rpa_local") modeChip = `<span class="badge badge-green">本地模拟 · 禁接口</span>`;
+    else if (t.access_mode === "hybrid_ab") modeChip = `<span class="badge badge-amber">🧪 5+5 对照</span>`;
+    else if (t.access_mode === "api") modeChip = `<span class="badge badge-gray">官方接口</span>`;
+
+    if (t.cover_image) {
+      return `
+        <div class="vc-clean-cover is-photo" data-sc-open-tool="${esc(t.tool_key)}">
+          <img src="${esc(t.cover_image)}" alt="${esc(t.tool_name)}" loading="lazy" />
+          <div class="oc-cover-scrim"></div>
+          <div class="vc-cover-top">${catChip}${modeChip}</div>
+        </div>
+      `;
+    }
+
     const accent = t.theme_color || "#2563EB";
+    const shortTitle = String(t.tool_name || "").split("·")[0].trim();
+    return `
+      <div class="vc-clean-cover vc-mono-cover" style="--vc-accent:${esc(accent)}" data-sc-open-tool="${esc(t.tool_key)}">
+        <div class="vc-cover-top">${catChip}${modeChip}</div>
+        <div class="vc-mono-center">
+          <div class="vc-mono-emblem">${esc(toolMonoMark(t))}</div>
+          <div class="vc-mono-name">${esc(shortTitle)}</div>
+          <div class="vc-mono-sub">${esc((MODE_META[t.access_mode] || MODE_META.desktop_client).label)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderToolCard(t) {
+    const { esc, renderRowActions } = B();
+    const st = STATUS_META[t.status] || STATUS_META.active;
+    const redline = shortRedlineHint(t);
+    const shortTitle = String(t.tool_name || "");
 
     return `
-      <article class="sc-card ${t.status === "ab_testing" ? "is-ab" : ""}" style="--sc-accent:${esc(accent)}">
-        <div class="sc-card-top">
-          <div class="sc-card-top-badges">
-            <span class="badge badge-gray">${esc(t.category_name)}</span>
-            <span class="badge ${mode.cls}">${mode.label}</span>
-          </div>
-          <span class="vc-heat-pill"><i class="vc-dot ${st.dot}"></i>${esc(st.text)}</span>
-        </div>
+      <article class="sc-card ${t.status === "ab_testing" ? "is-ab" : ""}">
+        ${renderToolCover(t)}
         <div class="sc-card-body">
           <div class="sc-card-title-row">
-            <h3 class="vc-card-title" title="${esc(t.tool_name)}">${esc(t.tool_name)}</h3>
+            <h3 class="vc-card-title" title="${esc(shortTitle)}">${esc(shortTitle)}</h3>
             <strong class="sc-eff-cost">¥${t.effective_monthly_yuan}/月</strong>
           </div>
-          <p class="vc-card-desc">${esc(t.use_case_summary)}</p>
-          <div class="sc-rule-pill ${t.category_key === "social_rpa" ? "is-red" : ""}">
-            <strong>干涉 / 规则：</strong>${esc(t.intervention_rule)}
-          </div>
-          <div class="vc-meta-pair">
-            <div class="vc-meta-cell">
-              <span>基础订阅 / 席位</span>
-              <strong>${esc(t.base_fee_desc)}</strong>
+          <div class="vc-mini-metrics">
+            <div class="vc-mini-metric">
+              <span>计费方式</span>
+              <strong>${esc(shortBillingHint(t))}</strong>
             </div>
-            <div class="vc-meta-cell">
-              <span>按量：奇豆 / 算力 / 单量</span>
-              <strong>${esc(t.usage_fee_desc)}</strong>
+            <div class="vc-mini-metric ${redline.tone === "red" ? "is-red" : redline.tone === "amber" ? "is-amber" : ""}">
+              <span>核心红线</span>
+              <strong>${esc(redline.text)}</strong>
             </div>
           </div>
-          ${
-            show100Warn
-              ? `<div class="sc-100-warn">⚠️ 满 100 号规模测算年费：<b>¥${Number(t.projected_100_yearly_yuan).toLocaleString("zh-CN")}/年</b></div>`
-              : ""
-          }
         </div>
         <div class="vc-card-foot">
-          <button type="button" class="btn btn-primary vc-foot-cta" data-sc-open-tool="${esc(t.tool_key)}">查看计费与规则</button>
-          <div class="vc-more-wrap">
-            <button type="button" class="btn vc-more-btn" title="更多操作" data-sc-menu-toggle="${esc(t.tool_key)}">⋯</button>
-            ${
-              isMenuOpen
-                ? `<div class="vc-more-pop">
-                    ${t.vendor_url ? `<a href="${esc(t.vendor_url)}" target="_blank" rel="noopener">↗ 打开厂商官网</a>` : ""}
-                    <button type="button" data-sc-open-tool="${esc(t.tool_key)}">✏️ 调整席位与月耗</button>
-                    ${t.status === "ab_testing" ? `<button type="button" data-sc-tab="experiments">🧪 看 A/B 对照实测</button>` : ""}
-                  </div>`
-                : ""
-            }
-          </div>
+          <span class="vc-mini-status">
+            ${st.dot ? `<i class="vc-dot ${st.dot}"></i>` : ""}
+            ${esc(st.text)}
+          </span>
+          ${renderRowActions(
+            `<button type="button" class="btn btn-primary btn-xs" data-sc-open-tool="${esc(t.tool_key)}">看计费与规则</button>`,
+            [
+              t.vendor_url ? `<a class="row-menu-link" href="${esc(t.vendor_url)}" target="_blank" rel="noopener noreferrer">↗ 打开厂商官网</a>` : "",
+              `<button type="button" data-sc-open-tool="${esc(t.tool_key)}">✏️ 调整席位与月耗</button>`,
+              t.status === "ab_testing" ? `<button type="button" data-sc-tab="experiments">🧪 看 5+5 对照实测</button>` : "",
+            ]
+          )}
         </div>
       </article>
     `;
@@ -149,7 +196,7 @@
 
   function renderGalleryGrid(tools) {
     if (!tools.length) {
-      return `<div class="empty-state">没有匹配的外购 SaaS 软件或算力工具，试试清空筛选或搜索关键词。</div>`;
+      return `<div class="empty-state">没有匹配的外购软件，点全部筛选或换个关键词试试。</div>`;
     }
     return `<div class="vc-cards-grid">${tools.map(renderToolCard).join("")}</div>`;
   }
@@ -171,7 +218,6 @@
                   <span class="badge ${badgeCls}">${esc(ex.verdict_label)}</span>
                 </div>
                 <h3>${esc(ex.title)}</h3>
-                <p class="vc-muted">${esc(ex.hypothesis)}</p>
               </div>
               <div class="sc-exp-head-right">
                 ${
@@ -181,7 +227,7 @@
                 }
                 ${
                   editable
-                    ? `<button type="button" class="btn btn-primary btn-sm" data-sc-edit-exp="${esc(ex.id)}">更新观测结论</button>`
+                    ? `<button type="button" class="btn btn-primary btn-xs" data-sc-edit-exp="${esc(ex.id)}">更新结论</button>`
                     : ""
                 }
               </div>
@@ -190,7 +236,7 @@
               <div class="sc-ab-col is-a">
                 <div class="sc-ab-hdr">
                   <strong>${esc(ex.group_a_label)}</strong>
-                  <span>${ex.group_a_accounts} 个账号 · 年软件费 ¥${Number(ex.group_a_yearly_cost_yuan).toLocaleString("zh-CN")}</span>
+                  <span>${ex.group_a_accounts} 个号 · 年费 ¥${Number(ex.group_a_yearly_cost_yuan).toLocaleString("zh-CN")}</span>
                 </div>
                 <ul class="sc-ab-metrics">
                   <li><span>日均曝光：</span><strong>${esc(ga.avg_daily_exposure || "-")}</strong></li>
@@ -203,7 +249,7 @@
               <div class="sc-ab-col is-b">
                 <div class="sc-ab-hdr">
                   <strong>${esc(ex.group_b_label)}</strong>
-                  <span>${ex.group_b_accounts} 个账号 · 年软件费 ¥${Number(ex.group_b_yearly_cost_yuan).toLocaleString("zh-CN")}</span>
+                  <span>${ex.group_b_accounts} 个号 · 年费 ¥${Number(ex.group_b_yearly_cost_yuan).toLocaleString("zh-CN")}</span>
                 </div>
                 <ul class="sc-ab-metrics">
                   <li><span>日均曝光：</span><strong>${esc(gb.avg_daily_exposure || "-")}</strong></li>
@@ -214,9 +260,13 @@
                 </ul>
               </div>
             </div>
-            <div class="sc-exp-obs">
-              <strong>最新阶段结论（负责人：${esc(ex.owner_staff)}）：</strong>${esc(ex.latest_observation)}
-            </div>
+            <details class="vc-mini-fold">
+              <summary>📝 展开看实验假设与最新观测记录（负责：${esc(ex.owner_staff)}）▸</summary>
+              <div class="vc-mini-fold-body">
+                <div><strong>实验假设：</strong>${esc(ex.hypothesis)}</div>
+                <div style="margin-top:6px;"><strong>最新结论：</strong>${esc(ex.latest_observation)}</div>
+              </div>
+            </details>
           </article>
         `;
       })
@@ -247,10 +297,8 @@
         return `
           <tr>
             <td><button type="button" class="vc-plat-link" data-sc-open-tool="${esc(t.tool_key)}"><strong>${esc(t.tool_name)}</strong></button></td>
-            <td>${esc(t.category_name)}</td>
+            <td>${esc(CAT_SHORT_LABEL[t.category_key] || t.category_name)}</td>
             <td><span class="badge ${mode.cls}">${mode.label}</span></td>
-            <td>${esc(t.base_fee_desc)}</td>
-            <td>${esc(t.usage_fee_desc)}</td>
             <td><strong>¥${t.effective_monthly_yuan}</strong></td>
             <td>¥${Number(t.projected_100_yearly_yuan).toLocaleString("zh-CN")}</td>
             <td class="vc-muted">${esc(t.renewal_date)} · ${esc(t.assigned_staff)}</td>
@@ -261,22 +309,15 @@
 
     return `
       <div class="vc-pipeline-wrap">
-        <div class="vc-panel-hdr">
-          <div>
-            <h3>跨平台链接搬货 × image2image 强干涉上货 SOP</h3>
-            <p class="vc-muted">支持输入闲鱼/淘宝/同行链接快速抓商品，但全流程严禁原图原标上架，必须先经 AI 重绘洗图与文案改写。</p>
-          </div>
-        </div>
-        <div class="vc-stages-row">${stepsHtml}</div>
-        <div class="vc-panel-hdr" style="margin-top:22px;">
-          <div>
-            <h3>外购 SaaS 复合计费总账（基础订阅 + 按号席位 + 按量奇豆/算力）</h3>
-          </div>
-        </div>
+        <details class="oc-prereq-fold" style="margin-bottom:16px;">
+          <summary>🎨 展开看：跨平台搬货 4 步 AI 洗图重绘流程（抓链接 → AI 重绘 → 改标题 → 试跑）▸</summary>
+          <div class="vc-stages-row" style="margin-top:12px;">${stepsHtml}</div>
+        </details>
+
         <div class="table-wrap">
           <table class="data-table">
             <thead>
-              <tr><th>软件名称</th><th>分类</th><th>接入方式</th><th>基础订购/席位</th><th>按量消耗（奇豆/单量/算力）</th><th>当月综合支出</th><th>百号年化测算</th><th>到期 / 负责人</th></tr>
+              <tr><th>软件名称（点开改席位/看按量）</th><th>分类</th><th>接入方式</th><th>当月综合支出</th><th>百号年化测算</th><th>到期 / 负责人</th></tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
@@ -296,52 +337,57 @@
 
     const pros = (t.pros || []).map((x) => `<li>✅ ${esc(x)}</li>`).join("") || "<li class='vc-muted'>常规工具组件</li>";
     const cons = (t.cons || []).map((x) => `<li>⚠️ ${esc(x)}</li>`).join("") || "<li class='vc-muted'>无特殊限制</li>";
+    const thumbHtml = t.cover_image
+      ? `<img src="${esc(t.cover_image)}" alt="${esc(t.tool_name)}" class="vc-modal-thumb" />`
+      : "";
 
     const editForm = editable
       ? `
-        <form id="sc-tool-edit-form" class="sc-edit-box">
-          <h4>调整在用席位 / 复合月账 / 运维批注</h4>
-          <div class="vc-form-grid">
+        <details class="vc-mini-fold" style="margin-top:16px;">
+          <summary>✏️ 调整在用席位 / 月费 / 按量消耗 / 批注 ▸</summary>
+          <form id="sc-tool-edit-form" class="sc-edit-box">
+            <div class="vc-form-grid">
+              <label class="vc-form-block">
+                <span>在用账号 / 席位数</span>
+                <input type="number" name="active_seats" min="1" value="${t.active_seats}" />
+              </label>
+              <label class="vc-form-block">
+                <span>基础软件月费（元/月）</span>
+                <input type="number" name="base_monthly_yuan" min="0" value="${t.base_monthly_yuan}" />
+              </label>
+              <label class="vc-form-block">
+                <span>单账号年费（元/号/年，如闲管家200）</span>
+                <input type="number" name="per_seat_yearly_yuan" min="0" value="${t.per_seat_yearly_yuan}" />
+              </label>
+              <label class="vc-form-block">
+                <span>当月按量消耗（奇豆/单量/算力 元/月）</span>
+                <input type="number" name="monthly_usage_yuan" min="0" value="${t.monthly_usage_yuan}" />
+              </label>
+              <label class="vc-form-block">
+                <span>状态</span>
+                <select name="status">
+                  <option value="active" ${t.status === "active" ? "selected" : ""}>主力在用</option>
+                  <option value="ab_testing" ${t.status === "ab_testing" ? "selected" : ""}>对照测试中</option>
+                  <option value="backup" ${t.status === "backup" ? "selected" : ""}>备选补充</option>
+                  <option value="planned" ${t.status === "planned" ? "selected" : ""}>按需启用</option>
+                </select>
+              </label>
+              <label class="vc-form-block">
+                <span>续费日期 / 规则</span>
+                <input name="renewal_date" value="${esc(t.renewal_date)}" />
+              </label>
+            </div>
             <label class="vc-form-block">
-              <span>在用账号/席位数</span>
-              <input type="number" name="active_seats" min="1" value="${t.active_seats}" />
+              <span>统筹批注</span>
+              <textarea name="ops_note" rows="2">${esc(t.ops_note || "")}</textarea>
             </label>
-            <label class="vc-form-block">
-              <span>基础软件月费（元/月）</span>
-              <input type="number" name="base_monthly_yuan" min="0" value="${t.base_monthly_yuan}" />
-            </label>
-            <label class="vc-form-block">
-              <span>单账号年费（元/号/年，如闲管家200）</span>
-              <input type="number" name="per_seat_yearly_yuan" min="0" value="${t.per_seat_yearly_yuan}" />
-            </label>
-            <label class="vc-form-block">
-              <span>当月按量消耗（奇豆/单量/算力 元/月）</span>
-              <input type="number" name="monthly_usage_yuan" min="0" value="${t.monthly_usage_yuan}" />
-            </label>
-            <label class="vc-form-block">
-              <span>状态</span>
-              <select name="status">
-                <option value="active" ${t.status === "active" ? "selected" : ""}>主力在用</option>
-                <option value="ab_testing" ${t.status === "ab_testing" ? "selected" : ""}>A/B 对照测试中</option>
-                <option value="backup" ${t.status === "backup" ? "selected" : ""}>备选补充</option>
-                <option value="planned" ${t.status === "planned" ? "selected" : ""}>阈值启用计划</option>
-              </select>
-            </label>
-            <label class="vc-form-block">
-              <span>续费日期 / 规则</span>
-              <input name="renewal_date" value="${esc(t.renewal_date)}" />
-            </label>
-          </div>
-          <label class="vc-form-block">
-            <span>统筹批注</span>
-            <textarea name="ops_note" rows="2">${esc(t.ops_note || "")}</textarea>
-          </label>
-          <div class="vc-modal-actions">
-            <button type="submit" class="btn btn-primary">保存计费与批注</button>
-          </div>
-        </form>
+            <div class="vc-modal-actions">
+              <button type="submit" class="btn btn-primary btn-sm">保存计费与批注</button>
+            </div>
+          </form>
+        </details>
       `
-      : `<div class="vc-boss-note"><strong>统筹批注：</strong>${esc(t.ops_note || "")}</div>`;
+      : (t.ops_note ? `<div class="vc-mini-fold-body" style="margin-top:14px;"><strong>统筹批注：</strong>${esc(t.ops_note)}</div>` : "");
 
     modalEl = document.createElement("div");
     modalEl.className = "vc-modal-backdrop";
@@ -350,23 +396,26 @@
         <div class="vc-modal-head">
           <div>
             <div class="vc-modal-badges">
-              <span class="badge badge-gray">${esc(t.category_name)}</span>
+              <span class="badge badge-gray">${esc(CAT_SHORT_LABEL[t.category_key] || t.category_name)}</span>
               <span class="badge ${mode.cls}">${mode.label}</span>
-              <span class="badge badge-blue">当月综合 ¥${t.effective_monthly_yuan} · 百号测算 ¥${Number(t.projected_100_yearly_yuan).toLocaleString("zh-CN")}/年</span>
+              <span class="badge badge-gray">当月 ¥${t.effective_monthly_yuan} · 百号 ¥${Number(t.projected_100_yearly_yuan).toLocaleString("zh-CN")}/年</span>
             </div>
             <h2>${esc(t.tool_name)}</h2>
-            <div class="vc-muted">${esc(t.billing_model)}</div>
+            <div class="cell-sub">${esc(t.billing_model)} ｜ 基础：${esc(t.base_fee_desc)} ｜ 按量：${esc(t.usage_fee_desc)}</div>
           </div>
           <div class="vc-modal-head-right">
-            ${t.vendor_url ? `<a class="btn" href="${esc(t.vendor_url)}" target="_blank" rel="noopener">↗ 厂商官网</a>` : ""}
-            <button type="button" class="btn" data-sc-close-modal="1">✕ 关闭</button>
+            ${t.vendor_url ? `<a class="btn btn-outline btn-xs" href="${esc(t.vendor_url)}" target="_blank" rel="noopener">↗ 厂商官网</a>` : ""}
+            <button type="button" class="btn btn-outline btn-xs" data-sc-close-modal="1">✕</button>
           </div>
         </div>
         <div class="vc-modal-body">
-          <div class="vc-traffic-callout">
-            <div><strong>业务用途：</strong>${esc(t.use_case_summary)}</div>
-            <div style="margin-top:4px;"><strong>强制干涉与防呆：</strong>${esc(t.intervention_rule)}</div>
-            ${t.api_risk_note ? `<div style="margin-top:4px;"><strong>接口与降权评估：</strong>${esc(t.api_risk_note)}</div>` : ""}
+          <div class="vc-modal-summary-strip">
+            ${thumbHtml}
+            <div class="vc-modal-facts">
+              <div><span>业务用途：</span>${esc(t.use_case_summary)}</div>
+              <div><span>强制干涉：</span><strong>${esc(t.intervention_rule)}</strong></div>
+              ${t.api_risk_note ? `<div><span>风险评估：</span>${esc(t.api_risk_note)}</div>` : ""}
+            </div>
           </div>
           <div class="vc-detail-cols">
             <div class="vc-detail-block">
@@ -374,7 +423,7 @@
               <ul class="vc-list">${pros}</ul>
             </div>
             <div class="vc-detail-block">
-              <h4>缺点 / 成本陷阱</h4>
+              <h4>缺点 / 成本提醒</h4>
               <ul class="vc-list">${cons}</ul>
             </div>
           </div>
@@ -404,7 +453,7 @@
             renewal_date: fd.get("renewal_date"),
             ops_note: fd.get("ops_note"),
           });
-          toast("已更新外购 SaaS 计费与统筹状态", "success");
+          toast("已更新外购软件计费与状态", "success");
           await reloadData();
           openToolModal(t.tool_key);
         } catch (err) {
@@ -420,7 +469,7 @@
     const sc = getSC();
     const catOpts = (sc.categories || [])
       .filter((c) => c.key !== "all")
-      .map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`)
+      .map((c) => `<option value="${esc(c.key)}">${esc(CAT_SHORT_LABEL[c.key] || c.label)}</option>`)
       .join("");
 
     newModalEl = document.createElement("div");
@@ -429,11 +478,11 @@
       <div class="vc-modal-shell vc-route-modal">
         <div class="vc-modal-head">
           <div>
-            <h2>+ 登记外部采购 SaaS / 搬货 / 群控 / 算力软件</h2>
-            <div class="vc-muted">硬规则防呆：分类选择「群控 / RPA」时严禁接入 API（选中 API 提交将被系统直接拦截）。</div>
+            <h2>+ 登记外购软件 / 搬货 / 群控工具</h2>
+            <div class="cell-sub">群控工具严禁接入第三方接口（选中官方接口提交时系统自动拦截）</div>
           </div>
           <div class="vc-modal-head-right">
-            <button type="button" class="btn" data-sc-close-modal="1">✕ 关闭</button>
+            <button type="button" class="btn btn-outline btn-xs" data-sc-close-modal="1">✕</button>
           </div>
         </div>
         <form id="sc-new-tool-form" class="vc-route-form">
@@ -451,12 +500,12 @@
               <select name="category_key">${catOpts}</select>
             </label>
             <label class="vc-form-block">
-              <span>接入模式（社媒禁选 API）*</span>
+              <span>接入模式（群控禁接接口）*</span>
               <select name="access_mode">
                 <option value="desktop_client">桌面客户端 / 网页工具</option>
-                <option value="rpa_local">纯本地 RPA 模拟（禁 API）</option>
-                <option value="api">官方服务市场授权 API</option>
-                <option value="hybrid_ab">API vs RPA 对照实验</option>
+                <option value="rpa_local">本地模拟点击（禁接口）</option>
+                <option value="api">官方授权接口</option>
+                <option value="hybrid_ab">接口 vs 本地模拟对照</option>
               </select>
             </label>
             <label class="vc-form-block">
@@ -468,21 +517,21 @@
               <input type="number" name="per_seat_yearly_yuan" value="0" min="0" />
             </label>
             <label class="vc-form-block">
-              <span>按量月消耗预估（奇豆/单量/算力 元/月）</span>
+              <span>按量月消耗（奇豆/单量/算力 元/月）</span>
               <input type="number" name="monthly_usage_yuan" value="30" min="0" />
             </label>
             <label class="vc-form-block">
-              <span>在用账号/席位数</span>
+              <span>在用账号 / 席位数</span>
               <input type="number" name="active_seats" value="1" min="1" />
             </label>
           </div>
           <label class="vc-form-block">
-            <span>核心用途与干涉规则</span>
-            <textarea name="use_case_summary" rows="2" placeholder="说明怎么搬货/怎么用，及强制洗图/禁API要求..."></textarea>
+            <span>核心用途与防呆规则</span>
+            <textarea name="use_case_summary" rows="2" placeholder="说明怎么搬货/怎么用，以及洗图或禁接口要求..."></textarea>
           </label>
           <div class="vc-modal-actions">
-            <button type="button" class="btn" data-sc-close-modal="1">取消</button>
-            <button type="submit" class="btn btn-primary">登记并校验 SaaS 资产</button>
+            <button type="button" class="btn btn-outline" data-sc-close-modal="1">取消</button>
+            <button type="submit" class="btn btn-primary">登记并校验</button>
           </div>
         </form>
       </div>
@@ -509,7 +558,7 @@
           active_seats: Number(fd.get("active_seats") || 1),
           use_case_summary: fd.get("use_case_summary"),
         });
-        toast("已登记并校验外购 SaaS 资产", "success");
+        toast("已登记外购软件", "success");
         closeAllModals();
         await reloadData();
         B().renderCurrentView();
@@ -532,37 +581,37 @@
       <div class="vc-modal-shell vc-route-modal">
         <div class="vc-modal-head">
           <div>
-            <h2>更新 A/B 对照实验观测结论</h2>
-            <div class="vc-muted">${esc(ex.title)}</div>
+            <h2>更新 5+5 对照实验结论</h2>
+            <div class="cell-sub">${esc(ex.title)}</div>
           </div>
           <div class="vc-modal-head-right">
-            <button type="button" class="btn" data-sc-close-modal="1">✕ 关闭</button>
+            <button type="button" class="btn btn-outline btn-xs" data-sc-close-modal="1">✕</button>
           </div>
         </div>
         <form id="sc-exp-form" class="vc-route-form">
           <div class="vc-form-grid">
             <label class="vc-form-block">
-              <span>当前实验裁决</span>
+              <span>当前裁决</span>
               <select name="verdict">
-                <option value="running" ${ex.verdict === "running" ? "selected" : ""}>🧪 持续跑 14 天 A/B 观测中</option>
-                <option value="rpa_win" ${ex.verdict === "rpa_win" ? "selected" : ""}>🟢 RPA 胜出（省2万年费且曝光更高）</option>
-                <option value="api_win" ${ex.verdict === "api_win" ? "selected" : ""}>🔵 API 胜出（高并发效率明显占优）</option>
-                <option value="hybrid_keep" ${ex.verdict === "hybrid_keep" ? "selected" : ""}>🧭 双轨并存（虚拟走API · 实物走RPA）</option>
+                <option value="running" ${ex.verdict === "running" ? "selected" : ""}>🧪 持续 14 天观测中</option>
+                <option value="rpa_win" ${ex.verdict === "rpa_win" ? "selected" : ""}>🟢 本地模拟胜出（百号省 2 万）</option>
+                <option value="api_win" ${ex.verdict === "api_win" ? "selected" : ""}>🔵 官方接口胜出（高并发占优）</option>
+                <option value="hybrid_keep" ${ex.verdict === "hybrid_keep" ? "selected" : ""}>🧭 双轨并存（虚拟接口 · 实物模拟）</option>
                 <option value="rule_locked" ${ex.verdict === "rule_locked" ? "selected" : ""}>🔒 已定版红线锁定</option>
               </select>
             </label>
             <label class="vc-form-block">
-              <span>裁决展示标签</span>
+              <span>裁决标签</span>
               <input name="verdict_label" value="${esc(ex.verdict_label)}" />
             </label>
           </div>
           <label class="vc-form-block">
-            <span>实测观测记录（日均曝光、降权异常、转化率与决策依据）</span>
+            <span>实测观测记录（日均曝光、降权异常与转化对比）</span>
             <textarea name="latest_observation" rows="4">${esc(ex.latest_observation)}</textarea>
           </label>
           <div class="vc-modal-actions">
-            <button type="button" class="btn" data-sc-close-modal="1">取消</button>
-            <button type="submit" class="btn btn-primary">保存实验观测结论</button>
+            <button type="button" class="btn btn-outline" data-sc-close-modal="1">取消</button>
+            <button type="submit" class="btn btn-primary">保存观测结论</button>
           </div>
         </form>
       </div>
@@ -584,7 +633,7 @@
           verdict_label: fd.get("verdict_label"),
           latest_observation: fd.get("latest_observation"),
         });
-        toast("已更新 A/B 实验观测记录", "success");
+        toast("已更新对照实验结论", "success");
         closeAllModals();
         await reloadData();
         B().renderCurrentView();
@@ -626,15 +675,15 @@
         ${renderLedgerDimBar("saas_center", {
           dim,
           supportsGallery: true,
-          searchPlaceholder: "搜外购软件 / 搬货 / image2image / 闲管家 / 阿奇索 / 群控RPA / 录播...",
+          searchPlaceholder: "搜外购软件 / 搬货 / 洗图 / 闲管家 / 阿奇索 / 群控...",
           chips: [
             { value: "ALL", label: "全部软件", count: sc.tools.length },
             { value: "copy_listing", label: "搬货 & 洗图", count: catCounts.copy_listing || 0, dot: "grn" },
-            { value: "xianyu_ecom", label: "电商/闲管家API", count: catCounts.xianyu_ecom || 0, dot: "amb" },
-            { value: "social_rpa", label: "群控RPA(禁API)", count: catCounts.social_rpa || 0, dot: "red" },
-            { value: "live_media", label: "直播录像/配音", count: catCounts.live_media || 0 },
+            { value: "xianyu_ecom", label: "电商与发货", count: catCounts.xianyu_ecom || 0, dot: "amb" },
+            { value: "social_rpa", label: "群控(禁接口)", count: catCounts.social_rpa || 0, dot: "red" },
+            { value: "live_media", label: "录播与剪辑", count: catCounts.live_media || 0 },
             { value: "spy_research", label: "选品监控", count: catCounts.spy_research || 0 },
-            { value: "infra_ai", label: "AI 赛马算力", count: catCounts.infra_ai || 0 },
+            { value: "infra_ai", label: "AI 算力", count: catCounts.infra_ai || 0 },
           ],
         })}
         ${renderGroupedOrPagedRows("saas_center", filtered, {
@@ -650,46 +699,44 @@
         <header class="vi-head">
           <div class="vi-title-row">
             <h2>SaaS中心 ${qTip("saas_center_rules")}</h2>
-            <span class="sub">外购软件与复合计费台账 · 搬货强制 image2image 重绘 · 社媒禁API · 闲鱼 API vs RPA 对照实验</span>
           </div>
           <div class="vi-actions">
-            ${editable ? `<button type="button" class="btn btn-primary btn-sm" data-sc-new-tool="1">+ 登记外购 SaaS</button>` : ""}
+            ${editable ? `<button type="button" class="btn btn-primary btn-sm" data-sc-new-tool="1">+ 登记外购软件</button>` : ""}
           </div>
         </header>
 
-        <div class="sc-kpi-row">
-          <div class="sc-kpi-card">
-            <span>在管外购 SaaS</span>
-            <strong>${sc.summary.tool_count} 款</strong>
-            <em>涵盖搬货/发卡/群控/录播/AI</em>
-          </div>
-          <div class="sc-kpi-card">
-            <span>当月综合支出（实估）</span>
-            <strong>¥${Number(sc.summary.total_monthly_yuan).toLocaleString("zh-CN")}/月</strong>
-            <em>基础 ¥${sc.summary.total_base_monthly_yuan} + 席位 ¥${sc.summary.total_seat_monthly_yuan} + 按量 ¥${sc.summary.total_usage_monthly_yuan}</em>
-          </div>
-          <div class="sc-kpi-card is-warn">
-            <span>闲鱼满 100 号 API 预警</span>
-            <strong>¥${Number(sc.summary.xianyu_100_api_yearly_yuan).toLocaleString("zh-CN")}/年</strong>
-            <em>先跑 5 号闲管家 vs 5 号 RPA 对照</em>
-          </div>
-          <div class="sc-kpi-card">
-            <span>A/B 实验与红线规则</span>
-            <strong>${sc.summary.experiment_count} 组实跑</strong>
-            <em>社媒严禁API · 搬货必过重绘</em>
-          </div>
-        </div>
-
         <details class="oc-strategy-pill">
-          <summary>💡 SaaS 采购与风控铁律：社媒群控<b>严禁接 API</b>；闲鱼先跑 5+5 对照测降权（百号年省 <b>¥2万</b>）；搬货必须过 <b>image2image</b> 重绘；盯死基础费+奇豆/算力 · 点开看详情 ▸</summary>
-          <div class="vc-risk-grid">${ruleRows}</div>
+          <summary>💡 ${sc.summary.tool_count} 款外购软件 · 本月实估 ¥${Number(sc.summary.total_monthly_yuan).toLocaleString("zh-CN")}/月 · 闲鱼满百号年费预警 ¥${Number(sc.summary.xianyu_100_api_yearly_yuan).toLocaleString("zh-CN")}（先跑 5+5 对照）· 点开看拆分与红线 ▸</summary>
+          <div class="sc-kpi-row" style="margin-top:12px;">
+            <div class="sc-kpi-card">
+              <span>在管外购软件</span>
+              <strong>${sc.summary.tool_count} 款</strong>
+              <em>搬货 / 发卡 / 群控 / 录播 / AI</em>
+            </div>
+            <div class="sc-kpi-card">
+              <span>本月综合支出</span>
+              <strong>¥${Number(sc.summary.total_monthly_yuan).toLocaleString("zh-CN")}/月</strong>
+              <em>基础 ¥${sc.summary.total_base_monthly_yuan} + 席位 ¥${sc.summary.total_seat_monthly_yuan} + 按量 ¥${sc.summary.total_usage_monthly_yuan}</em>
+            </div>
+            <div class="sc-kpi-card is-warn">
+              <span>百号官方接口预警</span>
+              <strong>¥${Number(sc.summary.xianyu_100_api_yearly_yuan).toLocaleString("zh-CN")}/年</strong>
+              <em>先用 5 号对比 5 号本地模拟</em>
+            </div>
+            <div class="sc-kpi-card">
+              <span>对照实验与红线</span>
+              <strong>${sc.summary.experiment_count} 组实跑</strong>
+              <em>群控禁接口 · 搬货必 AI 洗图</em>
+            </div>
+          </div>
+          <div class="vc-risk-grid" style="margin-top:12px;">${ruleRows}</div>
         </details>
 
         <nav class="vi-subnav">
           <div class="subnav-tabs">
-            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-sc-tab="gallery"><span>1. 外购软件库与复合计费</span><em>${sc.summary.tool_count}</em></button>
-            <button type="button" class="sn-tab ${activeTab === "experiments" ? "on" : ""}" data-sc-tab="experiments"><span>2. API vs RPA 对照实验</span><em>${sc.summary.experiment_count}</em></button>
-            <button type="button" class="sn-tab ${activeTab === "billing" ? "on" : ""}" data-sc-tab="billing"><span>3. 复合计费总表 & 搬货洗图SOP</span><em>${sc.summary.tool_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-sc-tab="gallery"><span>1. 外购软件画廊</span><em>${sc.summary.tool_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "experiments" ? "on" : ""}" data-sc-tab="experiments"><span>2. 5+5 对照实验</span><em>${sc.summary.experiment_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "billing" ? "on" : ""}" data-sc-tab="billing"><span>3. 月账单与搬货流程</span><em>${sc.summary.tool_count}</em></button>
           </div>
         </nav>
 
@@ -706,28 +753,14 @@
       if (e.key === "Escape") closeAllModals();
     });
     document.addEventListener("click", (e) => {
-      if (!e.target.closest(".vc-more-wrap") && openMenuKey) {
-        openMenuKey = null;
-        if (B().state.view === "saas_center") B().renderCurrentView();
-      }
       const tabBtn = e.target.closest("[data-sc-tab]");
       if (tabBtn) {
         activeTab = tabBtn.getAttribute("data-sc-tab") || "gallery";
-        openMenuKey = null;
-        B().renderCurrentView();
-        return;
-      }
-      const menuBtn = e.target.closest("[data-sc-menu-toggle]");
-      if (menuBtn) {
-        e.stopPropagation();
-        const k = menuBtn.getAttribute("data-sc-menu-toggle");
-        openMenuKey = openMenuKey === k ? null : k;
         B().renderCurrentView();
         return;
       }
       const openBtn = e.target.closest("[data-sc-open-tool]");
       if (openBtn) {
-        openMenuKey = null;
         openToolModal(openBtn.getAttribute("data-sc-open-tool"));
         return;
       }

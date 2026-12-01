@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS external_saas_tools (
     category_key TEXT NOT NULL CHECK (category_key IN ('copy_listing', 'xianyu_ecom', 'social_rpa', 'live_media', 'spy_research', 'infra_ai')),
     category_name TEXT NOT NULL DEFAULT '',
     vendor_url TEXT NOT NULL DEFAULT '',
+    cover_image TEXT NOT NULL DEFAULT '',
     theme_color TEXT NOT NULL DEFAULT '#2563EB',
     access_mode TEXT NOT NULL DEFAULT 'desktop_client' CHECK (access_mode IN ('api', 'rpa_local', 'desktop_client', 'hybrid_ab')),
     access_mode_label TEXT NOT NULL DEFAULT '',
@@ -784,24 +785,52 @@ SAAS_AB_EXPERIMENTS: list[dict] = [
 ]
 
 
+SAAS_COVER_IMAGES: dict[str, str] = {
+    "miaoshou_copy": "/assets/saas_portals/miaoshou_copy.webp",
+    "shuaishou_copy": "/assets/saas_portals/shuaishou_copy.webp",
+    "img2img_redraw": "/assets/saas_portals/img2img_redraw.webp",
+    "xianguanjia_api": "/assets/opening_portals/xianyu_1.webp",
+    "agiso_saas": "/assets/virtual_portals/agiso.webp",
+    "dianguanjia_print": "/assets/saas_portals/dianguanjia_print.webp",
+    "jushuitan_erp": "/assets/saas_portals/jushuitan_erp.webp",
+    "adspower_browser": "/assets/saas_portals/adspower_browser.webp",
+    "cloud_phone_matrix": "/assets/saas_portals/cloud_phone_matrix.webp",
+    "live_recorder_saas": "/assets/saas_portals/live_recorder_saas.webp",
+    "jianying_batch": "/assets/saas_portals/jianying_batch.webp",
+    "qwen_tts_pool": "/assets/saas_portals/qwen_tts_pool.webp",
+    "chanmama_huitun": "/assets/saas_portals/chanmama_huitun.webp",
+    "kaogujia_diantoushi": "/assets/saas_portals/kaogujia_diantoushi.webp",
+    "ai_token_hub": "/assets/saas_portals/ai_token_hub.webp",
+}
+
+
 def ensure_saas_center_seeded(conn: sqlite3.Connection) -> None:
     """幂等创建 SaaS 中心表结构并初始化 16 款外购软件与 3 组对照实验"""
     conn.executescript(SAAS_CENTER_DDL)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(external_saas_tools)").fetchall()}
+    if "cover_image" not in cols:
+        conn.execute("ALTER TABLE external_saas_tools ADD COLUMN cover_image TEXT NOT NULL DEFAULT ''")
     for t in EXTERNAL_SAAS_TOOLS:
+        cover_path = SAAS_COVER_IMAGES.get(t["tool_key"], t.get("cover_image", ""))
         conn.execute(
             """INSERT INTO external_saas_tools (
-                tool_key, tool_name, category_key, category_name, vendor_url, theme_color,
+                tool_key, tool_name, category_key, category_name, vendor_url, cover_image, theme_color,
                 access_mode, access_mode_label, billing_model, base_fee_desc,
                 base_monthly_yuan, per_seat_yearly_yuan, active_seats,
                 usage_fee_desc, monthly_usage_yuan, projected_100_yearly_yuan,
                 renewal_date, use_case_summary, intervention_rule, api_risk_note,
                 pros_json, cons_json, status, assigned_staff, ops_note, sort_order
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(tool_key) DO UPDATE SET
                 tool_name = excluded.tool_name,
                 category_key = excluded.category_key,
                 category_name = excluded.category_name,
                 vendor_url = excluded.vendor_url,
+                cover_image = CASE
+                    WHEN COALESCE(external_saas_tools.cover_image, '') = ''
+                    THEN excluded.cover_image
+                    ELSE external_saas_tools.cover_image
+                END,
                 theme_color = excluded.theme_color,
                 access_mode = excluded.access_mode,
                 access_mode_label = excluded.access_mode_label,
@@ -821,7 +850,7 @@ def ensure_saas_center_seeded(conn: sqlite3.Connection) -> None:
                 sort_order = excluded.sort_order""",
             (
                 t["tool_key"], t["tool_name"], t["category_key"], t["category_name"],
-                t["vendor_url"], t["theme_color"], t["access_mode"], t["access_mode_label"],
+                t["vendor_url"], cover_path, t["theme_color"], t["access_mode"], t["access_mode_label"],
                 t["billing_model"], t["base_fee_desc"], t["base_monthly_yuan"],
                 t["per_seat_yearly_yuan"], t["active_seats"], t["usage_fee_desc"],
                 t["monthly_usage_yuan"], t["projected_100_yearly_yuan"], t["renewal_date"],
@@ -953,6 +982,7 @@ def build_saas_center_payload(conn: sqlite3.Connection, viewer_role: str = "boss
             "category_key": r["category_key"],
             "category_name": r["category_name"],
             "vendor_url": r["vendor_url"],
+            "cover_image": (r["cover_image"] if "cover_image" in r.keys() else "") or SAAS_COVER_IMAGES.get(r["tool_key"], ""),
             "theme_color": r["theme_color"],
             "access_mode": r["access_mode"],
             "access_mode_label": r["access_mode_label"],

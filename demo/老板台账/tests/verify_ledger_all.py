@@ -1485,6 +1485,14 @@ def main() -> None:
         sc_exps = {e["id"]: e for e in (sc.get("experiments") or [])}
         assert len(sc_tools) == 16, f"Expected 16 SaaS tools, got {len(sc_tools)}"
         assert len(sc_exps) == 3, f"Expected 3 A/B experiments, got {len(sc_exps)}"
+        saas_cover_cnt = 0
+        for tk_s, tv_s in sc_tools.items():
+            ci_s = (tv_s.get("cover_image") or "").lstrip("/")
+            if ci_s:
+                ci_abs = os.path.join(web_dir, ci_s)
+                assert ci_s.endswith(".webp") and os.path.isfile(ci_abs) and os.path.getsize(ci_abs) > 5000, f"Invalid SaaS cover for {tk_s}: {ci_abs}"
+                saas_cover_cnt += 1
+        assert saas_cover_cnt >= 14, f"Expected >=14 verified SaaS covers, got {saas_cover_cnt}"
         assert len(sc.get("copy_intervention_steps") or []) == 4
         assert len(sc.get("governance_rules") or []) == 4
         assert sc_tools["agiso_saas"]["base_monthly_yuan"] > 0 and sc_tools["agiso_saas"]["monthly_usage_yuan"] > 0, "Agiso must track base+usage fees"

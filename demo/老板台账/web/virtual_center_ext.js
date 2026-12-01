@@ -1,4 +1,4 @@
-/* 老板全量台账 · 虚拟产品中心（国内虚拟生态统筹 · 无自然曝光须外部引流 · 阿奇索×91卡券×卡盟×自建站） */
+/* 老板全量台账 · 虚拟产品中心（极简留白视觉画廊 · 阿奇索为主 · 其余为辅 · 0自然曝光 · 强制折叠规范） */
 (function () {
   "use strict";
   const B = () => window.LedgerBridge;
@@ -11,17 +11,16 @@
     tab: "overview", // "overview" | "videos"
     videoIdx: 0,
   };
-  let openMenuKey = null;
 
   const ROLE_ASSET_META = {
     fulfillment_hub: { cls: "badge-green", label: "🟢 自动发货总控" },
     kameng_pool: { cls: "badge-amber", label: "🟡 卡盟供货池" },
-    checkout_site: { cls: "badge-blue", label: "🔵 私域发卡收银台" },
+    checkout_site: { cls: "badge-blue", label: "🔵 私域收银站" },
   };
 
   const RISK_BADGE = {
     safe: `<span class="badge badge-green">🟢 合规稳健</span>`,
-    caution: `<span class="badge badge-amber">🟡 限额防跑路</span>`,
+    caution: `<span class="badge badge-amber">🟡 限额 ≤¥500</span>`,
   };
 
   const CHANNEL_TAG = {
@@ -54,6 +53,28 @@
     return st.viewerRole === "boss" || (st.viewerRole === "supervisor" && (!st.viewerStaff || st.viewerStaff === "周安"));
   }
 
+  function shortCountHint(p) {
+    if (p.platform_key === "agiso_open") return "热备 1 个号";
+    if (p.tier === "primary") return "全司 1 套主控";
+    if (p.risk_grade === "caution") return "辅用 1~2 池";
+    return "按需开 1 站";
+  }
+
+  function shortSettleHint(p) {
+    if (p.risk_grade === "caution") return "限存 ≤ ¥500";
+    const s = String(p.settlement_cycle || "");
+    if (/调度|不参与|不碰资金|技术层/i.test(s)) return "仅调度 · 不碰款";
+    if (/T\+1/i.test(s)) return "T+1 提现";
+    if (/原路|店铺|直收|0\s*压钱/i.test(s)) return "原路直收";
+    if (/即时|当场/i.test(s)) return "即时结算";
+    return s.slice(0, 8) || "-";
+  }
+
+  function platformMonoMark(p) {
+    const clean = String(p.platform_name || "站").replace(/[·/（(].*$/, "").trim();
+    return clean.slice(0, 2);
+  }
+
   function filterPlatforms(list) {
     const { getViewDim } = B();
     const dim = getViewDim("virtual_center");
@@ -78,7 +99,6 @@
         p.fee_summary,
         p.settlement_cycle,
         p.ops_note,
-        ...(p.arch_badges || []),
       ].join(" ").toLowerCase();
       return hay.includes(needle);
     });
@@ -100,74 +120,77 @@
 
   function renderCoverSlot(p) {
     const { esc } = B();
+    const isPrimary = p.tier === "primary";
     const isCaution = p.risk_grade === "caution";
-    const topLeft = `<span class="vc-shot-pill">${esc(p.category_name)}</span>`;
-    const topRight = `<span class="vc-reality-pill ${isCaution ? "is-amber" : ""}">${esc(p.traffic_reality || "无自然曝光")}</span>`;
+    const catPill = `<span class="badge badge-gray">${esc(p.category_name)}</span>`;
+    let statusPill = "";
+    if (isPrimary) statusPill = `<span class="badge badge-green">⭐ 主用</span>`;
+    else if (isCaution) statusPill = `<span class="badge badge-amber">🟡 ≤¥500</span>`;
 
     if (p.cover_mode === "official_web" && p.cover_image) {
       return `
-        <div class="vc-card-cover is-photo" data-vc-open-plat="${esc(p.platform_key)}">
+        <div class="vc-clean-cover is-photo" data-vc-open-plat="${esc(p.platform_key)}">
           <img src="${esc(p.cover_image)}" alt="${esc(p.platform_name)}" loading="lazy" />
-          <div class="vc-cover-top">${topLeft}${topRight}</div>
-          <div class="vc-cover-bottom-tag">📸 官网实景快照</div>
+          <div class="oc-cover-scrim"></div>
+          <div class="vc-cover-top">${catPill}${statusPill}</div>
         </div>
       `;
     }
 
-    const badgesHtml = (p.arch_badges || [])
-      .slice(0, 3)
-      .map((b) => `<span class="vc-arch-chip">${esc(b)}</span>`)
-      .join("");
-    const safeBg = p.theme_color || "#2563EB";
+    const accent = p.theme_color || "#2563EB";
+    const shortTitle = String(p.platform_name || "").replace(/[（(].*?[）)]/g, "").trim();
     return `
-      <div class="vc-card-cover is-arch" style="--vc-accent:${esc(safeBg)}" data-vc-open-plat="${esc(p.platform_key)}">
-        <div class="vc-cover-top">${topLeft}${topRight}</div>
-        <div class="vc-arch-body">
-          <div class="vc-arch-kicker"><span class="vc-dot ${isCaution ? "vc-dot-amb" : "vc-dot-grn"}"></span>${esc(isCaution ? "小额控额货源" : "国内虚拟交付通道")}</div>
-          <div class="vc-arch-title">${esc(p.platform_name)}</div>
-          <div class="vc-arch-chips">${badgesHtml}</div>
+      <div class="vc-clean-cover vc-mono-cover" style="--vc-accent:${esc(accent)}" data-vc-open-plat="${esc(p.platform_key)}">
+        <div class="vc-cover-top">${catPill}${statusPill}</div>
+        <div class="vc-mono-center">
+          <div class="vc-mono-emblem">${esc(platformMonoMark(p))}</div>
+          <div class="vc-mono-name">${esc(shortTitle)}</div>
+          <div class="vc-mono-sub">${esc(p.traffic_reality || "0 自然曝光 · 按需辅站")}</div>
         </div>
       </div>
     `;
   }
 
   function renderCardItem(p) {
-    const { esc } = B();
+    const { esc, renderRowActions } = B();
     const isPrimary = p.tier === "primary";
     const isCaution = p.risk_grade === "caution";
-    const isMenuOpen = openMenuKey === p.platform_key;
-    const tierPill = isPrimary
-      ? `<span class="badge badge-blue">⭐ 核心主用</span>`
-      : `<span class="badge badge-gray">${isCaution ? "辅助·限额 ≤¥500" : "辅助补充"}</span>`;
+    const vidsCount = (p.tutorial_videos || []).length;
+    const statusDot = isPrimary ? "vc-dot-grn" : isCaution ? "vc-dot-amb" : "";
+    const statusWord = isPrimary ? "主用" : isCaution ? "控额" : "辅站";
+
     return `
       <article class="vc-card ${isPrimary ? "is-primary-tier" : ""}">
         ${renderCoverSlot(p)}
         <div class="vc-card-body">
           <div class="vc-card-title-row">
             <h3 class="vc-card-title" title="${esc(p.platform_name)}">${esc(p.platform_name)}</h3>
-            ${tierPill}
+            <span class="vc-mini-status">
+              ${statusDot ? `<i class="vc-dot ${statusDot}"></i>` : ""}
+              ${esc(statusWord)}
+            </span>
           </div>
-          <div class="vc-count-rule"><strong>建议开几个：</strong>${esc(p.account_count_rule)}</div>
-          <p class="vc-card-desc">${esc(p.traffic_source_guide || p.ops_note || "")}</p>
-          <div class="vc-meta-pair">
-            <div class="vc-meta-cell"><span>费用模式</span><strong>${esc(p.fee_summary || "-")}</strong></div>
-            <div class="vc-meta-cell"><span>资金结算</span><strong>${esc(p.settlement_cycle || "-")}</strong></div>
+          <div class="vc-mini-metrics">
+            <div class="vc-mini-metric">
+              <span>建议开</span>
+              <strong>${esc(shortCountHint(p))}</strong>
+            </div>
+            <div class="vc-mini-metric ${isCaution ? "is-amber" : ""}">
+              <span>结算/限额</span>
+              <strong>${esc(shortSettleHint(p))}</strong>
+            </div>
           </div>
         </div>
         <div class="vc-card-foot">
-          <button type="button" class="btn btn-primary vc-foot-cta" data-vc-open-plat="${esc(p.platform_key)}">点开看开通步骤</button>
-          <div class="vc-more-wrap">
-            <button type="button" class="btn vc-more-btn" title="更多操作" data-vc-menu-toggle="${esc(p.platform_key)}">⋯</button>
-            ${
-              isMenuOpen
-                ? `<div class="vc-more-pop">
-                    ${p.official_url ? `<a href="${esc(p.official_url)}" target="_blank" rel="noopener">↗ 打开平台官网</a>` : ""}
-                    ${p.open_doc_url ? `<a href="${esc(p.open_doc_url)}" target="_blank" rel="noopener">📘 官方图文教程</a>` : ""}
-                    <button type="button" data-vc-open-plat="${esc(p.platform_key)}" data-vc-open-tab="videos">🎬 看实操视频 (${(p.tutorial_videos || []).length})</button>
-                  </div>`
-                : ""
-            }
-          </div>
+          <span class="cell-sub">${vidsCount ? `🎬 ${vidsCount} 视频` : "📘 图文指南"}</span>
+          ${renderRowActions(
+            `<button type="button" class="btn btn-primary btn-xs" data-vc-open-plat="${esc(p.platform_key)}">看开通步骤</button>`,
+            [
+              p.official_url ? `<a class="row-menu-link" href="${esc(p.official_url)}" target="_blank" rel="noopener noreferrer">↗ 打开平台官网</a>` : "",
+              p.open_doc_url ? `<a class="row-menu-link" href="${esc(p.open_doc_url)}" target="_blank" rel="noopener noreferrer">📘 官方图文教程</a>` : "",
+              `<button type="button" data-vc-open-plat="${esc(p.platform_key)}" data-vc-open-tab="videos">🎬 看实操视频 (${vidsCount})</button>`,
+            ]
+          )}
         </div>
       </article>
     `;
@@ -175,37 +198,27 @@
 
   function renderGalleryGrid(platforms) {
     if (!platforms.length) {
-      return `<div class="empty-state">没有匹配的国内虚拟平台或工具，试试清空筛选或搜索关键词。</div>`;
+      return `<div class="empty-state">没有匹配的国内虚拟平台，点全部筛选或换个关键词试试。</div>`;
     }
     const pri = platforms.filter((p) => p.tier === "primary");
     const aux = platforms.filter((p) => p.tier !== "primary");
     const blocks = [];
     if (pri.length) {
       blocks.push(`
-        <section class="vc-tier-block is-primary">
-          <div class="vc-tier-hdr">
-            <div>
-              <strong>⭐ 主用核心 · 阿奇索自动发货体系（全公司虚拟交付主干）</strong>
-              <span class="vc-muted">全司公域店铺成交主力全部汇入此体系</span>
-            </div>
-            <span class="badge badge-blue">全司 90%+ 公域单走这里</span>
-          </div>
-          <div class="vc-cards-grid">${pri.map(renderCardItem).join("")}</div>
-        </section>
+        <div class="vc-group-bar">
+          <strong>⭐ 主用核心 · 阿奇索自动发货体系</strong>
+          <span class="badge badge-green">承接全司 90%+ 公域虚拟单 · ${pri.length} 项</span>
+        </div>
+        <div class="vc-cards-grid">${pri.map(renderCardItem).join("")}</div>
       `);
     }
     if (aux.length) {
       blocks.push(`
-        <section class="vc-tier-block is-aux">
-          <div class="vc-tier-hdr">
-            <div>
-              <strong>🔧 辅助与补充站点（上游卡盟 / 商业发卡 / 自建独立站 / 创作收银 · 按需为辅）</strong>
-              <span class="vc-muted">无自然曝光，仅承接上游补货与私域补充</span>
-            </div>
-            <span class="badge badge-gray">按需补充 · 禁止多开</span>
-          </div>
-          <div class="vc-cards-grid">${aux.map(renderCardItem).join("")}</div>
-        </section>
+        <div class="vc-group-bar" style="${pri.length ? "margin-top:26px;" : ""}">
+          <strong>🔧 辅助补充站点（上游卡盟 / 商业发卡 / 自建与创作收银）</strong>
+          <span class="badge badge-gray">按需补货与私域收银 · ${aux.length} 项</span>
+        </div>
+        <div class="vc-cards-grid">${aux.map(renderCardItem).join("")}</div>
       `);
     }
     return blocks.join("");
@@ -220,7 +233,7 @@
             <div class="vc-stage-no">第 ${s.step_no} 步 · ${esc(s.actor)}</div>
             <div class="vc-stage-title">${esc(s.title)}</div>
             <div class="vc-stage-desc">${esc(s.summary)}</div>
-            <div class="vc-stage-rule">统筹铁律：${esc(s.rule)}</div>
+            <div class="vc-stage-rule">铁律：${esc(s.rule)}</div>
           </div>
           ${idx < vc.flowStages.length - 1 ? `<div class="vc-stage-arrow">➜</div>` : ""}
         `
@@ -228,55 +241,59 @@
       .join("");
 
     const renderRouteCard = (r) => {
-        const isBackup = r.active_source === "backup";
-        const roleMeta = ROLE_ASSET_META[r.asset_role] || ROLE_ASSET_META.fulfillment_hub;
-        const pct = r.prepaid_cap_yuan > 0 ? Math.min(100, Math.round((r.prepaid_balance_yuan / r.prepaid_cap_yuan) * 100)) : 0;
-        return `
-          <div class="vc-route-card ${isBackup ? "is-switched" : ""}">
-            <div class="vc-route-head">
-              <div>
-                <div class="vc-route-title">
-                  <span class="badge ${roleMeta.cls}" style="margin-right:6px;">${roleMeta.label}</span>
-                  ${esc(r.route_name)}
-                </div>
-                <div class="vc-route-sub">承接类目：${esc(r.sku_category)} · 流量入口：${esc(r.sales_channels)} · 负责人：${esc(r.assigned_staff)}</div>
+      const isBackup = r.active_source === "backup";
+      const roleMeta = ROLE_ASSET_META[r.asset_role] || ROLE_ASSET_META.fulfillment_hub;
+      const pct = r.prepaid_cap_yuan > 0 ? Math.min(100, Math.round((r.prepaid_balance_yuan / r.prepaid_cap_yuan) * 100)) : 0;
+      return `
+        <div class="vc-route-card ${isBackup ? "is-switched" : ""}">
+          <div class="vc-route-head">
+            <div>
+              <div class="vc-route-title">
+                <span class="badge ${roleMeta.cls}" style="margin-right:6px;">${roleMeta.label}</span>
+                ${esc(r.route_name)}
               </div>
-              <span class="badge ${isBackup ? "badge-amber" : "badge-green"}">
-                ${isBackup ? "🟡 已切换至备选源" : "🟢 主链路在线"}
-              </span>
+              <div class="vc-route-sub">${esc(r.sku_category)} · 入口：${esc(r.sales_channels)} · 负责：${esc(r.assigned_staff)}</div>
             </div>
-            <div class="vc-route-chain">
-              <span class="vc-node-pill is-engine" data-vc-open-plat="${esc(r.delivery_engine_key)}">交付引擎：${esc(r.delivery_engine_name)}</span>
-              <span>➔</span>
-              <span class="vc-node-pill is-mid">${esc(r.warehouse_middleware)}</span>
-              <span>➔</span>
-              <span class="vc-node-pill ${!isBackup ? "is-active" : "is-muted"}" data-vc-open-plat="${esc(r.upstream_source_key)}">主源：${esc(r.upstream_source_name)}</span>
+            <span class="badge ${isBackup ? "badge-amber" : "badge-green"}">
+              ${isBackup ? "🟡 已切备选源" : "🟢 主链路在线"}
+            </span>
+          </div>
+          <div class="vc-route-chain">
+            <span class="vc-node-pill is-engine" data-vc-open-plat="${esc(r.delivery_engine_key)}">交付：${esc(r.delivery_engine_name)}</span>
+            <span>➔</span>
+            <span class="vc-node-pill is-mid">${esc(r.warehouse_middleware)}</span>
+            <span>➔</span>
+            <span class="vc-node-pill ${!isBackup ? "is-active" : "is-muted"}" data-vc-open-plat="${esc(r.upstream_source_key)}">主源：${esc(r.upstream_source_name)}</span>
+            ${
+              r.backup_source_key
+                ? `<span>⇄</span><span class="vc-node-pill ${isBackup ? "is-active" : "is-muted"}" data-vc-open-plat="${esc(r.backup_source_key)}">备选：${esc(r.backup_source_name)}</span>`
+                : ""
+            }
+          </div>
+          <div class="vc-route-foot">
+            <div class="vc-route-budget">
               ${
-                r.backup_source_key
-                  ? `<span>⇄</span><span class="vc-node-pill ${isBackup ? "is-active" : "is-muted"}" data-vc-open-plat="${esc(r.backup_source_key)}">备选：${esc(r.backup_source_name)}</span>`
-                  : ""
+                r.prepaid_cap_yuan > 0
+                  ? `<span>卡盟预存：<b>¥${r.prepaid_balance_yuan}</b> / ¥${r.prepaid_cap_yuan}（${pct}%）${r.is_small_kameng ? " · <em class='vc-red-txt'>上限 ≤ ¥500</em>" : ""}</span>`
+                  : `<span>原路收款（0 上游压钱）</span>`
               }
             </div>
-            <div class="vc-route-foot">
-              <div class="vc-route-budget">
-                ${
-                  r.prepaid_cap_yuan > 0
-                    ? `<span>卡盟预存余额：<b>¥${r.prepaid_balance_yuan}</b> / 上限 ¥${r.prepaid_cap_yuan}（${pct}%）${r.is_small_kameng ? " · <em class='vc-red-txt'>中小卡盟硬锁 ≤ ¥500</em>" : ""}</span>`
-                    : `<span>平台/直签商户原路收款（0 上游预存压钱）</span>`
-                }
-                <div class="vc-route-note">${esc(r.notes || "")}</div>
-              </div>
-              <div class="vc-route-actions">
-                ${
-                  r.backup_source_key
-                    ? `<button type="button" class="btn btn-primary" data-vc-failover="${esc(r.id)}">${isBackup ? "切回主供货源" : "一键切备选源"}</button>`
-                    : `<span class="vc-muted">无备选源</span>`
-                }
-              </div>
+            <div class="vc-route-actions">
+              ${
+                r.backup_source_key
+                  ? `<button type="button" class="btn btn-primary btn-xs" data-vc-failover="${esc(r.id)}">${isBackup ? "切回主源" : "一键切备选"}</button>`
+                  : `<span class="cell-sub">无备选源</span>`
+              }
             </div>
           </div>
-        `;
-      };
+          ${
+            r.notes
+              ? `<details class="vc-mini-fold"><summary>📝 备注与引流说明 ▸</summary><div class="vc-mini-fold-body">${esc(r.notes)}</div></details>`
+              : ""
+          }
+        </div>
+      `;
+    };
 
     const routes = vc.routes || [];
     const mainHubs = routes.filter((r) => r.asset_role === "fulfillment_hub");
@@ -284,19 +301,20 @@
 
     return `
       <div class="vc-pipeline-wrap">
-        <div class="vc-panel-hdr">
-          <div>
-            <h3>国内虚拟生态统筹流：阿奇索为主干 · 其余辅站按需承接</h3>
-            <p class="vc-muted">发卡网和卡盟自己没有曝光，不靠多开拼流量；把所有公域成交汇聚至阿奇索+91卡券主仓，私域与补货走辅助渠道。</p>
-          </div>
-        </div>
-        <div class="vc-stages-row">${stagesHtml}</div>
-        <div class="vc-tier-subhdr" style="margin-top:20px;">
-          <span>⭐ 主线：阿奇索 + 91卡券主力总控（${mainHubs.length} 项）</span>
+        <details class="oc-prereq-fold" style="margin-bottom:16px;">
+          <summary>🧭 展开看：国内虚拟 3 步统筹流（公域引流 → 阿奇索自动发 → 上游备货）▸</summary>
+          <div class="vc-stages-row" style="margin-top:12px;">${stagesHtml}</div>
+        </details>
+
+        <div class="vc-group-bar">
+          <strong>⭐ 主线：阿奇索 + 91卡券主力总控</strong>
+          <span class="badge badge-green">${mainHubs.length} 项</span>
         </div>
         <div class="vc-routes-list">${mainHubs.map(renderRouteCard).join("")}</div>
-        <div class="vc-tier-subhdr" style="margin-top:18px;">
-          <span>🔧 辅线：卡盟补货池 & 私域辅助收银站（${auxAssets.length} 项）</span>
+
+        <div class="vc-group-bar" style="margin-top:20px;">
+          <strong>🔧 辅线：卡盟补货池与私域收银</strong>
+          <span class="badge badge-gray">${auxAssets.length} 项</span>
         </div>
         <div class="vc-routes-list">${auxAssets.map(renderRouteCard).join("")}</div>
       </div>
@@ -324,12 +342,10 @@
             <td>
               <button type="button" class="vc-plat-link" data-vc-open-plat="${esc(p.platform_key)}"><strong>${esc(p.platform_name)}</strong></button>
             </td>
-            <td><span class="badge ${p.tier === "primary" ? "badge-blue" : "badge-gray"}">${p.tier === "primary" ? "⭐ 核心主用" : "辅助补充"}</span></td>
+            <td><span class="badge ${p.tier === "primary" ? "badge-green" : "badge-gray"}">${p.tier === "primary" ? "⭐ 主用" : "辅站"}</span></td>
             <td>${esc(p.category_name)}</td>
-            <td><span class="badge ${p.risk_grade === "caution" ? "badge-amber" : "badge-green"}">${esc(p.traffic_reality)}</span></td>
-            <td>${esc(p.account_count_rule)}</td>
-            <td class="vc-muted">${esc(p.traffic_source_guide)}</td>
-            <td>${esc(p.settlement_cycle)}</td>
+            <td>${esc(shortCountHint(p))}</td>
+            <td>${esc(shortSettleHint(p))}</td>
           </tr>
         `
       )
@@ -337,27 +353,25 @@
 
     return `
       <div class="vc-matrix-wrap">
-        <div class="vc-section-box">
-          <h3>开店中心（公域电商） vs 虚拟中心（阿奇索为主 · 其余站为辅）口径核心差异</h3>
-          <div class="table-wrap">
+        <details class="oc-prereq-fold" style="margin-bottom:16px;">
+          <summary>⚖️ 展开对照：开店中心（公域电商） vs 虚拟中心（阿奇索主控）4 项口径差异 ▸</summary>
+          <div class="table-wrap" style="margin-top:12px;">
             <table class="data-table">
               <thead>
-                <tr><th>对比维度</th><th>开店中心（淘宝/闲鱼/小红书等 10 大电商）</th><th>虚拟中心（阿奇索为主 · 其余 9 站为辅）</th></tr>
+                <tr><th>对比维度</th><th>开店中心（10 大公域电商）</th><th>虚拟中心（阿奇索为主 · 辅站为辅）</th></tr>
               </thead>
               <tbody>${diffRows}</tbody>
             </table>
           </div>
-        </div>
-        <div class="vc-section-box" style="margin-top:18px;">
-          <h3>国内 12 大平台主辅定位、数量策略与引流要求总表</h3>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr><th>平台 / 工具</th><th>主/辅定位</th><th>角色分类</th><th>曝光真相</th><th>公司建议开几个</th><th>流量靠哪里来</th><th>资金结算口径</th></tr>
-              </thead>
-              <tbody>${platRows}</tbody>
-            </table>
-          </div>
+        </details>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>平台 / 工具（点名称看明细）</th><th>主/辅定位</th><th>分类</th><th>建议开几个</th><th>结算与限额</th></tr>
+            </thead>
+            <tbody>${platRows}</tbody>
+          </table>
         </div>
       </div>
     `;
@@ -372,7 +386,6 @@
 
     const videos = p.tutorial_videos || [];
     const curVid = videos[modalState.videoIdx] || videos[0] || null;
-    const isCaution = p.risk_grade === "caution";
     const editable = canEditMeta();
 
     let tabBody = "";
@@ -384,13 +397,13 @@
             const frame = curVid.embed_url
               ? `<iframe class="vc-video-frame" src="${esc(curVid.embed_url)}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
               : `<div class="vc-video-fallback">
-                   <p>本条为官方图文实操文档：<strong>${esc(curVid.title)}</strong></p>
-                   <a class="btn btn-primary" href="${esc(curVid.raw_url)}" target="_blank" rel="noopener">↗ 打开官方实操指南</a>
+                   <p>本条为官方图文指南：<strong>${esc(curVid.title)}</strong></p>
+                   <a class="btn btn-primary" href="${esc(curVid.raw_url)}" target="_blank" rel="noopener">↗ 打开官方教程</a>
                  </div>`;
             return `
               ${
                 isUnreviewed
-                  ? `<div class="oc-unreviewed-banner">⚠️ <strong>此内容未经过审查</strong>（B站第三方 UP 主搭建或实操演示，仅作步骤参考，严禁下载来历不明源码或泄露我司商户秘钥）</div>`
+                  ? `<div class="oc-unreviewed-banner">⚠️ <strong>此内容未经过审查</strong>（B站第三方演示仅供参考，严禁下载不明源码或泄露秘钥）</div>`
                   : ""
               }
               <div class="vc-video-switch">
@@ -403,12 +416,12 @@
               </div>
               ${frame}
               <div class="vc-video-meta">
-                <span><span class="oc-ch-tag ${ch.cls}">${ch.label}</span> 作者：${esc(curVid.author || "-")} · 适用范围：${esc(curVid.scope || "-")} · 核验记录：${esc(curVid.verify_record || "-")}</span>
+                <span><span class="oc-ch-tag ${ch.cls}">${ch.label}</span> 作者：${esc(curVid.author || "-")} · 适用：${esc(curVid.scope || "-")}</span>
                 ${curVid.raw_url ? `<a href="${esc(curVid.raw_url)}" target="_blank" rel="noopener">↗ 原站打开</a>` : ""}
               </div>
             `;
           })()
-        : `<div class="empty-state">本平台目前以官方后台图文指引为主，暂无收录视频；可直接点击右上角「官方图文教程」或在下方补充 B 站/官方链接。</div>`;
+        : `<div class="empty-state">本平台以官方后台图文指引为主，点击右上角「官方教程」或下方补录链接。</div>`;
 
       const addVideoBox = editable
         ? `
@@ -451,35 +464,45 @@
         .join("");
       const pitfalls = (p.pitfalls || []).map((x) => `<li>⚠️ ${esc(x)}</li>`).join("");
 
+      const thumbHtml = p.cover_image
+        ? `<img src="${esc(p.cover_image)}" alt="${esc(p.platform_name)}" class="vc-modal-thumb" />`
+        : "";
+
       const noteSection = editable
         ? `
-          <form id="vc-note-form" class="vc-note-form">
-            <label class="vc-form-block">
-              <span><strong>老板 / 主管统筹批注</strong>（保存后全员只读同步）</span>
-              <textarea name="ops_note" rows="2">${esc(p.ops_note || "")}</textarea>
-            </label>
-            <div class="vc-modal-actions">
-              <button type="submit" class="btn btn-primary btn-sm">保存统筹批注</button>
-            </div>
-          </form>
+          <details class="vc-mini-fold" style="margin-top:14px;">
+            <summary>✏️ 修改老板 / 主管统筹批注${p.ops_note ? `（当前：${esc(p.ops_note.slice(0, 26))}…）` : ""} ▸</summary>
+            <form id="vc-note-form" class="vc-note-form">
+              <label class="vc-form-block">
+                <span>统筹批注（保存后全员只读同步）</span>
+                <textarea name="ops_note" rows="2">${esc(p.ops_note || "")}</textarea>
+              </label>
+              <div class="vc-modal-actions">
+                <button type="submit" class="btn btn-primary btn-sm">保存统筹批注</button>
+              </div>
+            </form>
+          </details>
         `
-        : `<div class="vc-boss-note ${isCaution ? "is-amber" : ""}"><strong>统筹批注：</strong>${esc(p.ops_note || "")}</div>`;
+        : (p.ops_note ? `<div class="vc-mini-fold-body" style="margin-top:12px;"><strong>统筹批注：</strong>${esc(p.ops_note)}</div>` : "");
 
       tabBody = `
-        <div class="vc-traffic-callout">
-          <div><strong>为什么不需要像电商一样开很多店：</strong>${esc(p.account_count_rule)}</div>
-          <div style="margin-top:4px;"><strong>真实流量靠什么进来：</strong>${esc(p.traffic_source_guide)}</div>
-          <div style="margin-top:4px;"><strong>资质与结算要求：</strong>${esc(p.entity_requirement)} ｜ ${esc(p.settlement_cycle)}</div>
+        <div class="vc-modal-summary-strip">
+          ${thumbHtml}
+          <div class="vc-modal-facts">
+            <div><span>为什么只开这么多：</span><strong>${esc(p.account_count_rule)}</strong></div>
+            <div><span>流量怎么进来：</span>${esc(p.traffic_source_guide)}</div>
+            <div><span>资质与结算：</span>${esc(p.entity_requirement)} ｜ ${esc(p.settlement_cycle)}</div>
+          </div>
         </div>
         <div class="vc-detail-cols">
           <div class="vc-detail-block">
-            <h4>开通前置条件</h4>
+            <h4>前置准备</h4>
             <ul class="vc-list">${prereqs}</ul>
-            <h4 style="margin-top:14px;">避坑与防呆边界</h4>
+            <h4 style="margin-top:14px;">防呆避坑</h4>
             <ul class="vc-list">${pitfalls}</ul>
           </div>
           <div class="vc-detail-block">
-            <h4>手把手开通与接入步骤（按顺序做）</h4>
+            <h4>按顺序操作</h4>
             <div class="vc-steps-list">${steps}</div>
             ${noteSection}
           </div>
@@ -496,20 +519,20 @@
             <div class="vc-modal-badges">
               <span class="badge badge-gray">${esc(p.category_name)}</span>
               ${RISK_BADGE[p.risk_grade] || RISK_BADGE.safe}
-              <span class="badge badge-blue">${esc(p.traffic_reality)}</span>
+              <span class="badge badge-gray">${esc(p.traffic_reality)}</span>
             </div>
             <h2>${esc(p.platform_name)}</h2>
-            <div class="vc-muted">${esc(p.fee_summary)} · ${esc(p.settlement_cycle)}</div>
+            <div class="cell-sub">${esc(p.fee_summary)} · ${esc(p.settlement_cycle)}</div>
           </div>
           <div class="vc-modal-head-right">
-            ${p.official_url ? `<a class="btn" href="${esc(p.official_url)}" target="_blank" rel="noopener">↗ 平台官网</a>` : ""}
-            ${p.open_doc_url ? `<a class="btn" href="${esc(p.open_doc_url)}" target="_blank" rel="noopener">📘 官方教程</a>` : ""}
-            <button type="button" class="btn" data-vc-close-modal="1">✕ 关闭</button>
+            ${p.official_url ? `<a class="btn btn-outline btn-xs" href="${esc(p.official_url)}" target="_blank" rel="noopener">↗ 官网</a>` : ""}
+            ${p.open_doc_url ? `<a class="btn btn-outline btn-xs" href="${esc(p.open_doc_url)}" target="_blank" rel="noopener">📘 官方教程</a>` : ""}
+            <button type="button" class="btn btn-outline btn-xs" data-vc-close-modal="1">✕</button>
           </div>
         </div>
         <div class="vc-modal-tabs">
-          <button type="button" class="btn ${modalState.tab === "overview" ? "btn-primary" : ""}" data-vc-modal-tab="overview">📋 开通步骤与引流避坑</button>
-          <button type="button" class="btn ${modalState.tab === "videos" ? "btn-primary" : ""}" data-vc-modal-tab="videos">🎬 官方直链与视频教程（${videos.length}）</button>
+          <button type="button" class="btn btn-sm ${modalState.tab === "overview" ? "btn-primary" : "btn-outline"}" data-vc-modal-tab="overview">📋 开通步骤与防呆</button>
+          <button type="button" class="btn btn-sm ${modalState.tab === "videos" ? "btn-primary" : "btn-outline"}" data-vc-modal-tab="videos">🎬 官方直链与视频（${videos.length}）</button>
         </div>
         <div class="vc-modal-body">${tabBody}</div>
       </div>
@@ -594,11 +617,11 @@
       <div class="vc-modal-shell vc-route-modal">
         <div class="vc-modal-head">
           <div>
-            <h2>+ 登记公司虚拟账号 / 自建发卡站 / 卡盟统筹项</h2>
-            <div class="vc-muted">硬规则防呆：中小卡盟（亿乐/彩虹协议）单仓预存余额或上限超过 ¥500 时，提交自动拦截。</div>
+            <h2>+ 登记站点 / 账号 / 供货链</h2>
+            <div class="cell-sub">中小卡盟（亿乐/彩虹协议）单仓预存上限严控 ≤ ¥500</div>
           </div>
           <div class="vc-modal-head-right">
-            <button type="button" class="btn" data-vc-close-route="1">✕ 关闭</button>
+            <button type="button" class="btn btn-outline btn-xs" data-vc-close-route="1">✕</button>
           </div>
         </div>
         <form id="vc-new-route-form" class="vc-route-form">
@@ -620,11 +643,11 @@
               <input name="sku_category" required placeholder="例如：餐饮代金券 / 游戏点卡 / 工具激活码" />
             </label>
             <label class="vc-form-block">
-              <span>外部流量入口（谁导流给它）*</span>
+              <span>外部流量入口 *</span>
               <input name="sales_channels" value="淘宝 · 拼多多 · 闲鱼 · 小红书导流" />
             </label>
             <label class="vc-form-block">
-              <span>发卡/建站底座</span>
+              <span>发卡 / 建站底座</span>
               <select name="delivery_engine_key">${platOptions}</select>
             </label>
             <label class="vc-form-block">
@@ -636,7 +659,7 @@
               <select name="upstream_source_key">${platOptions}</select>
             </label>
             <label class="vc-form-block">
-              <span>备选热切源（Backup）</span>
+              <span>备选热切源</span>
               <select name="backup_source_key">${backupOptions}</select>
             </label>
             <label class="vc-form-block">
@@ -649,12 +672,12 @@
             </label>
           </div>
           <label class="vc-form-block">
-            <span>统筹负责人与防跑路/导流备注</span>
-            <textarea name="notes" rows="2" placeholder="说明日常清账频率或哪几个前端账号负责给本站点引流..."></textarea>
+            <span>负责人与防跑路 / 导流备注</span>
+            <textarea name="notes" rows="2" placeholder="说明清账频率或哪几个前端账号引流..."></textarea>
           </label>
           <div class="vc-modal-actions">
-            <button type="button" class="btn" data-vc-close-route="1">取消</button>
-            <button type="submit" class="btn btn-primary">登记并校验统筹项</button>
+            <button type="button" class="btn btn-outline" data-vc-close-route="1">取消</button>
+            <button type="submit" class="btn btn-primary">登记并校验</button>
           </div>
         </form>
       </div>
@@ -728,11 +751,11 @@
         ${renderLedgerDimBar("virtual_center", {
           dim,
           supportsGallery: true,
-          searchPlaceholder: "搜国内平台 / 阿奇索 / 91卡券 / 亿乐卡盟 / 异次元 / 爱发电...",
+          searchPlaceholder: "搜平台 / 阿奇索 / 91卡券 / 亿乐 / 异次元...",
           chips: [
             { value: "ALL", label: "全部平台", count: vc.platforms.length },
             { value: "tier_primary", label: "⭐ 主用：阿奇索体系", count: vc.summary.primary_count || 3, dot: "grn" },
-            { value: "tier_aux", label: "🔧 辅助站点", count: vc.summary.auxiliary_count || 9 },
+            { value: "tier_aux", label: "🔧 辅助补充站", count: vc.summary.auxiliary_count || 9 },
             { value: "kameng_supply", label: "上游卡盟", count: countsByCat.kameng_supply || 0, dot: "amb" },
             { value: "domestic_saas", label: "商业发卡", count: countsByCat.domestic_saas || 0 },
             { value: "open_source", label: "开源自建", count: countsByCat.open_source || 0 },
@@ -752,23 +775,22 @@
         <header class="vi-head">
           <div class="vi-title-row">
             <h2>虚拟中心 ${qTip("virtual_center_rules")}</h2>
-            <span class="sub">以阿奇索 + 91卡券为主干 · 卡盟/发卡网/自建站/创作平台为辅 · 平台零自然曝光须自带引流</span>
           </div>
           <div class="vi-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-vc-new-route="1">+ 登记账号/站点/供货链</button>
+            <button type="button" class="btn btn-primary btn-sm" data-vc-new-route="1">+ 登记站点/供货链</button>
           </div>
         </header>
 
         <details class="oc-strategy-pill">
-          <summary>💡 核心架构：<b>阿奇索 + 91卡券为主</b>（承接全司公域店铺自动发货），其余卡盟/商业发卡/自建站/爱发电/面包多均为辅（按需补货或私域承接）；平台 <b>0 自然曝光</b>，中小卡盟单仓死锁 <b>≤ ¥500</b> · 点开看 4 条完整规则 ▸</summary>
+          <summary>💡 阿奇索 + 91卡券为主 · 其余 9 站为辅 · 全平台 0 自然曝光 · 小卡盟 ≤ ¥500 · 点开看 4 条铁律 ▸</summary>
           <div class="vc-risk-grid">${ruleRows}</div>
         </details>
 
         <nav class="vi-subnav">
           <div class="subnav-tabs">
-            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-vc-tab="gallery"><span>1. 阿奇索主控与辅助站</span><em>${vc.summary.platform_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-vc-tab="gallery"><span>1. 阿奇索主控与辅站</span><em>${vc.summary.platform_count}</em></button>
             <button type="button" class="sn-tab ${activeTab === "pipeline" ? "on" : ""}" data-vc-tab="pipeline"><span>2. 账号与链路统筹</span><em>${vc.summary.route_count}</em></button>
-            <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-vc-tab="matrix"><span>3. 实体 vs 虚拟口径对照</span><em>${vc.summary.platform_count}</em></button>
+            <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-vc-tab="matrix"><span>3. 实体 vs 虚拟对照</span><em>${vc.summary.platform_count}</em></button>
           </div>
         </nav>
 
@@ -788,22 +810,9 @@
       }
     });
     document.addEventListener("click", async (e) => {
-      if (!e.target.closest(".vc-more-wrap") && openMenuKey) {
-        openMenuKey = null;
-        if (B().state.view === "virtual_center") B().renderCurrentView();
-      }
       const tabBtn = e.target.closest("[data-vc-tab]");
       if (tabBtn) {
         activeTab = tabBtn.getAttribute("data-vc-tab") || "gallery";
-        openMenuKey = null;
-        B().renderCurrentView();
-        return;
-      }
-      const menuBtn = e.target.closest("[data-vc-menu-toggle]");
-      if (menuBtn) {
-        e.stopPropagation();
-        const k = menuBtn.getAttribute("data-vc-menu-toggle");
-        openMenuKey = openMenuKey === k ? null : k;
         B().renderCurrentView();
         return;
       }
@@ -812,7 +821,6 @@
         modalState.platformKey = openBtn.getAttribute("data-vc-open-plat");
         modalState.tab = openBtn.getAttribute("data-vc-open-tab") || "overview";
         modalState.videoIdx = 0;
-        openMenuKey = null;
         renderPlatformModal();
         return;
       }
@@ -827,7 +835,7 @@
         try {
           const res = await B().apiCall("/api/virtual-center/routes/failover", { route_id: rid });
           B().toast(
-            res.active_source === "backup" ? "已切换至备选源（Ready → Switched）" : "已切回主供货源",
+            res.active_source === "backup" ? "已切换至备选源" : "已切回主供货源",
             "success"
           );
           await B().reloadData();

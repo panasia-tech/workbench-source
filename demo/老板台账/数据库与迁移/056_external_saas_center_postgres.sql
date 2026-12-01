@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS external_saas_tools (
     category_key TEXT NOT NULL CHECK (category_key IN ('copy_listing', 'xianyu_ecom', 'social_rpa', 'live_media', 'spy_research', 'infra_ai')),
     category_name TEXT NOT NULL DEFAULT '',
     vendor_url TEXT NOT NULL DEFAULT '',
+    cover_image TEXT NOT NULL DEFAULT '',
     theme_color TEXT NOT NULL DEFAULT '#2563EB',
     access_mode TEXT NOT NULL DEFAULT 'desktop_client' CHECK (access_mode IN ('api', 'rpa_local', 'desktop_client', 'hybrid_ab')),
     access_mode_label TEXT NOT NULL DEFAULT '',
