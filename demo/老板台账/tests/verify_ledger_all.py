@@ -5,6 +5,7 @@
 """
 
 from __future__ import annotations
+import datetime
 import json
 import os
 import shutil
@@ -1386,7 +1387,47 @@ def main() -> None:
         code, gm_oc = req_json(base, "/api/bootstrap?role=gm_office")
         assert code == 200 and gm_oc["data"].get("opening_center") == {}, "gm_office must receive empty opening_center"
         assert gm_oc["data"].get("virtual_center") == {}, "gm_office must receive empty virtual_center"
-        print("[PASS] Case 24: 开店中心(10大平台限额/B站+YT+抖音视频与官方直链/未审查标注/微信前置/税收首选与5步任务) 全绿通过")
+
+        # 24d. 同手机/同法人·单平台每天限注册1号（无论个体/个人/有限公司，跨10平台日开10店不拦截）
+        today_str = oc["today_str"]
+        tomorrow_str = (datetime.date.fromisoformat(today_str) + datetime.timedelta(days=1)).isoformat()
+
+        code, wx_day2_blk = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "wechat_shop", "legal_person_id": "lp-ljg", "business_entity_id": "ent-ljg-02",
+            "entity_type": "llc", "phone_device_id": "dev-ph-01", "reg_date": today_str,
+            "store_name": "当天微信小店第2家违规测试", "assigned_staff": "陈晓雯",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and wx_day2_blk.get("rule_blocked"), f"Same legal person 2nd same-day wechat_shop must be blocked even with llc: {wx_day2_blk}"
+
+        code, tb_ok = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "taobao", "legal_person_id": "lp-ljg", "business_entity_id": "ent-ljg-01",
+            "entity_type": "individual", "phone_device_id": "dev-ph-01", "reg_date": today_str,
+            "store_name": "同手机当天淘宝第1店", "assigned_staff": "陈晓雯",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and tb_ok.get("ok"), f"Different platform same day on dev-ph-01 should pass: {tb_ok}"
+
+        code, tb_pers_blk = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "taobao", "legal_person_id": "lp-ljg",
+            "entity_type": "personal", "phone_device_id": "dev-ph-01", "reg_date": today_str,
+            "store_name": "同手机当天再改个人开淘宝测试", "assigned_staff": "陈晓雯",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and tb_pers_blk.get("rule_blocked"), f"2nd taobao same day (individual + personal) must be blocked: {tb_pers_blk}"
+
+        code, xhs_ok = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "xiaohongshu", "legal_person_id": "lp-ljg", "business_entity_id": "ent-ljg-01",
+            "entity_type": "individual", "phone_device_id": "dev-ph-01", "reg_date": today_str,
+            "store_name": "同手机当天小红书第1店", "assigned_staff": "林婷",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and xhs_ok.get("ok"), f"Same phone 10-platform cross-opening should pass: {xhs_ok}"
+
+        code, tb_tmrw_ok = req_json(base, "/api/opening-center/tasks", "POST", {
+            "platform_key": "taobao", "legal_person_id": "lp-ljg", "business_entity_id": "ent-ljg-01",
+            "entity_type": "individual", "phone_device_id": "dev-ph-01", "reg_date": tomorrow_str,
+            "store_name": "次日继续开淘宝第2店", "assigned_staff": "陈晓雯",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and tb_tmrw_ok.get("ok"), f"Next day same platform should pass: {tb_tmrw_ok}"
+
+        print("[PASS] Case 24: 开店中心(10大平台限额/单平台日开1号红线/B站+YT+抖音视频/未审查标注/税收首选与5步任务) 全绿通过")
 
         # ── Case 25: 虚拟中心（阿奇索为主·其余为辅 · 国内12大平台 · 0曝光引流 · 7实景图 · 5统筹项 · 卡盟<=500熔断）──
         code, vc_boot = req_json(base, "/api/bootstrap?role=boss")

@@ -2501,7 +2501,7 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
 
             if path == "/api/opening-center/tasks":
                 try:
-                    pkey, etype = validate_opening_task_payload(conn, body)
+                    pkey, etype, phone_device_id, reg_date = validate_opening_task_payload(conn, body)
                 except ValueError as ve:
                     raise BusinessRuleError(str(ve)) from ve
                 g_row = conn.execute("SELECT prereqs_json, fast_steps_json FROM platform_opening_guides WHERE platform_key = ?", (pkey,)).fetchone()
@@ -2510,13 +2510,15 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 task_id = f"pot-{uuid.uuid4().hex[:8]}"
                 conn.execute(
                     """INSERT INTO platform_opening_tasks (
-                        id, platform_key, legal_person_id, business_entity_id, entity_type,
-                        store_name, assigned_staff, prereq_done_json, steps_done_json, status, notes
-                    ) VALUES (?,?,?,?,?,?,?,?,?,'in_progress',?)""",
+                        id, platform_key, legal_person_id, business_entity_id, phone_device_id, reg_date,
+                        entity_type, store_name, assigned_staff, prereq_done_json, steps_done_json, status, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?, 'in_progress',?)""",
                     (
                         task_id, pkey,
                         body.get("legal_person_id") or None,
                         body.get("business_entity_id") or None,
+                        phone_device_id,
+                        reg_date,
                         etype,
                         (body.get("store_name") or "").strip(),
                         (body.get("assigned_staff") or "陈晓雯").strip(),
@@ -2526,7 +2528,10 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                     ),
                 )
                 conn.commit()
-                self._send_json({"ok": True, "id": task_id, "platform_key": pkey, "entity_type": etype})
+                self._send_json({
+                    "ok": True, "id": task_id, "platform_key": pkey,
+                    "entity_type": etype, "phone_device_id": phone_device_id, "reg_date": reg_date,
+                })
                 return
 
             if path == "/api/opening-center/tasks/toggle":

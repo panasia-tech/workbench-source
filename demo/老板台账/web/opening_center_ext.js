@@ -50,6 +50,8 @@
     const oc = (B().state.boot && B().state.boot.opening_center) || {};
     return {
       strategy: oc.entity_tax_strategy || "",
+      dailyPacingRule: oc.daily_pacing_rule || "",
+      todayStr: oc.today_str || "",
       mobileAntiRiskRules: Array.isArray(oc.mobile_anti_risk_rules) ? oc.mobile_anti_risk_rules : [],
       guides: Array.isArray(oc.guides) ? oc.guides : [],
       tasks: Array.isArray(oc.tasks) ? oc.tasks : [],
@@ -149,6 +151,8 @@
     const oc = getOC();
     const lps = state.boot.legal_persons || [];
     const ents = state.boot.business_entities || [];
+    const phones = (state.boot.physical_devices || []).filter((d) => d.device_kind !== "adspower_pc_host");
+    const todayVal = oc.todayStr || new Date().toISOString().slice(0, 10);
     const staffRoster = (state.boot.meta && state.boot.meta.staff_roster) || ["陈晓雯", "赵宇", "林婷", "李航"];
     const curGuide = oc.guides.find((x) => x.platform_key === defaultPlatformKey) || oc.guides[0] || {};
     const defEntityType = curGuide.preferred_entity === "llc" ? "llc" : "individual";
@@ -157,7 +161,7 @@
       <div id="oc-launch-err" class="form-error-box hidden"></div>
       <div class="panel-card" style="background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.28);margin-bottom:14px;">
         <div class="panel-body" style="font-size:12.5px;line-height:1.6;">
-          <strong>🏛 主体策略提醒：</strong>我司优先用<strong>个体工商户</strong>（享小规模按季 30 万起征点及个体经营所得优惠）；仅<strong>天猫</strong>强限有限公司（选个体会拦截），<strong>微信小店/抖店</strong>禁止无照个人。
+          <strong>🛡️ 节奏与主体红线：</strong>单平台每天限注册 <b>1 号</b>（无论个体工商户 / 个人 / 有限公司），1 台手机跨 10 平台每日可稳开 <b>10 店</b>；首选<strong>个体工商户</strong>，仅<strong>天猫</strong>强限有限公司。
         </div>
       </div>
       <form id="oc-launch-form" class="form-grid">
@@ -174,6 +178,17 @@
             <option value="llc" ${defEntityType === "llc" ? "selected" : ""}>有限公司（企业执照 · 天猫等刚需启用）</option>
             <option value="personal">个人身份（仅部分平台可开 · 有限流/亮照限制）</option>
           </select>
+        </div>
+        <div class="form-field">
+          <label>执行注册手机 *</label>
+          <select name="phone_device_id" class="select-control">
+            ${phones.map((ph) => `<option value="${esc(ph.id)}">${esc(ph.device_code || ph.id)} · ${esc(String(ph.brand_model || "").split("(")[0].trim())}</option>`).join("")}
+            <option value="">-- 暂未绑定物理手机 --</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>计划注册日期 *</label>
+          <input name="reg_date" type="date" class="input-control" value="${esc(todayVal)}" required />
         </div>
         <div class="form-field">
           <label>签约委托客户</label>
@@ -1120,7 +1135,7 @@
                 <img src="${esc(t.logo_file || "/assets/brands/plat_wechat_shop.svg")}" alt="${esc(t.platform_name)}" style="width:28px;height:28px;border-radius:7px;" />
                 <div>
                   <strong>${esc(t.store_name)}</strong>
-                  <span class="cell-sub">${esc(t.platform_name)} · ${esc(ENTITY_TYPE_LABELS[t.entity_type] || t.entity_type)} · 主体：${esc(t.entity_name)} · 负责：${esc(t.assigned_staff)}</span>
+                  <span class="cell-sub">${esc(t.platform_name)} · ${esc(ENTITY_TYPE_LABELS[t.entity_type] || t.entity_type)} · 主体：${esc(t.entity_name)} · 📱 ${esc(t.phone_device_label || "-")} · 📅 ${esc(t.reg_date || "-")} · 负责：${esc(t.assigned_staff)}</span>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
@@ -1277,8 +1292,11 @@
       </header>
 
       <details class="oc-strategy-pill">
-        <summary>🏛 主体策略：9/10 平台默认优先「个体工商户」（小规模按季30万起征点 + 税优）+ 9 平台首选手机真机注册防风控 · 点击看依据 ▸</summary>
-        <div class="oc-strategy-body">${esc(oc.strategy)}</div>
+        <summary>🏛 主体与开店节奏：9/10 平台首选个体户 · 单手机同平台每天限注册 1 号（跨 10 平台日开 10 店已足够）· 点开看依据 ▸</summary>
+        <div class="oc-strategy-body">
+          <div>${esc(oc.strategy)}</div>
+          ${oc.dailyPacingRule ? `<div style="margin-top:6px;"><strong>🛡️ 节奏防风控：</strong>${esc(oc.dailyPacingRule)}</div>` : ""}
+        </div>
       </details>
 
       <nav class="vi-subnav">

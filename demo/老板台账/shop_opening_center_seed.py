@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS platform_opening_tasks (
     platform_key TEXT NOT NULL REFERENCES platform_opening_guides(platform_key) ON DELETE CASCADE,
     legal_person_id TEXT REFERENCES legal_persons(id) ON DELETE SET NULL,
     business_entity_id TEXT REFERENCES business_entities(id) ON DELETE SET NULL,
+    phone_device_id TEXT NOT NULL DEFAULT '',
+    reg_date TEXT NOT NULL DEFAULT '',
     entity_type TEXT NOT NULL DEFAULT 'individual' CHECK (entity_type IN ('personal', 'individual', 'llc')),
     store_name TEXT NOT NULL,
     assigned_staff TEXT NOT NULL DEFAULT '陈晓雯',
@@ -1813,11 +1815,23 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                 vals.append(pkey)
                 conn.execute(f"UPDATE platform_opening_guides SET {', '.join(updates)} WHERE platform_key = ?", vals)
 
+    t_cols = {r[1] for r in conn.execute("PRAGMA table_info(platform_opening_tasks)").fetchall()}
+    for col_name, ddl_def in (
+        ("phone_device_id", "TEXT NOT NULL DEFAULT ''"),
+        ("reg_date", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if col_name not in t_cols:
+            conn.execute(f"ALTER TABLE platform_opening_tasks ADD COLUMN {col_name} {ddl_def}")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_opening_tasks_daily_pace ON platform_opening_tasks(platform_key, reg_date, phone_device_id, legal_person_id)"
+    )
+
+    two_days_ago = conn.execute("SELECT date('now', 'localtime', '-2 days')").fetchone()[0]
     task_cnt = conn.execute("SELECT COUNT(*) FROM platform_opening_tasks").fetchone()[0]
     if task_cnt == 0:
         seed_tasks = [
             (
-                "pot-wx-01", "wechat_shop", "lp-ljg", "ent-ljg-01", "individual",
+                "pot-wx-01", "wechat_shop", "lp-ljg", "ent-ljg-01", "dev-ph-01", two_days_ago, "individual",
                 "青川餐饮卡券微信小店1店", "陈晓雯",
                 json.dumps([True, True, True, False, False]),
                 json.dumps([True, True, False, False, False]),
@@ -1825,7 +1839,7 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                 "前置重点：已完成独立手机号注册微信与实名养号，正等待超管独立微信号就位后提交 store.weixin.qq.com。",
             ),
             (
-                "pot-dy-01", "douyin", "lp-wyq", "ent-wyq-01", "individual",
+                "pot-dy-01", "douyin", "lp-wyq", "ent-wyq-01", "dev-ph-02", two_days_ago, "individual",
                 "山屿3C配件抖店1号主店", "赵宇",
                 json.dumps([True, True, True, True]),
                 json.dumps([True, True, True, True, False]),
@@ -1835,15 +1849,27 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
         ]
         conn.executemany(
             """INSERT INTO platform_opening_tasks (
-                id, platform_key, legal_person_id, business_entity_id, entity_type,
+                id, platform_key, legal_person_id, business_entity_id, phone_device_id, reg_date, entity_type,
                 store_name, assigned_staff, prereq_done_json, steps_done_json, status, notes
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             seed_tasks,
+        )
+    else:
+        conn.execute(
+            "UPDATE platform_opening_tasks SET reg_date = ?, phone_device_id = COALESCE(NULLIF(phone_device_id, ''), 'dev-ph-01') WHERE id = 'pot-wx-01' AND reg_date = ''",
+            (two_days_ago,),
+        )
+        conn.execute(
+            "UPDATE platform_opening_tasks SET reg_date = ?, phone_device_id = COALESCE(NULLIF(phone_device_id, ''), 'dev-ph-02') WHERE id = 'pot-dy-01' AND reg_date = ''",
+            (two_days_ago,),
+        )
+        conn.execute(
+            "UPDATE platform_opening_tasks SET reg_date = substr(created_at, 1, 10) WHERE reg_date = ''"
         )
     conn.commit()
 
 
-def validate_opening_task_payload(conn: sqlite3.Connection, data: dict) -> tuple[str, str]:
+def validate_opening_task_payload(conn: sqlite3.Connection, data: dict) -> tuple[str, str, str, str]:
     ensure_opening_center_seeded(conn)
     pkey = (data.get("platform_key") or "").strip()
     etype = (data.get("entity_type") or "individual").strip()
@@ -1861,7 +1887,33 @@ def validate_opening_task_payload(conn: sqlite3.Connection, data: dict) -> tuple
         raise ValueError("主体准入硬阻断：微信小店已关闭纯个人无执照开店通道，请改选「个体工商户（首选）」或有限公司！")
     if pkey == "douyin" and etype == "personal":
         raise ValueError("主体准入硬阻断：抖音电商（抖店）已全面收紧无执照个人开店，请改选「个体工商户（1主+2分最多3家）」或有限公司！")
-    return pkey, etype
+
+    today = conn.execute("SELECT date('now', 'localtime')").fetchone()[0]
+    reg_date = (data.get("reg_date") or "").strip() or today
+    if len(reg_date) != 10 or reg_date[4] != "-" or reg_date[7] != "-":
+        raise ValueError("注册日期格式须为 YYYY-MM-DD")
+    phone_device_id = (data.get("phone_device_id") or "").strip()
+    legal_person_id = (data.get("legal_person_id") or "").strip()
+
+    if phone_device_id or legal_person_id:
+        hit = conn.execute(
+            """SELECT id, store_name, entity_type FROM platform_opening_tasks
+               WHERE platform_key = ?
+                 AND COALESCE(NULLIF(reg_date, ''), substr(created_at, 1, 10)) = ?
+                 AND (
+                   (? != '' AND phone_device_id = ?)
+                   OR (? != '' AND legal_person_id = ?)
+                 )
+               LIMIT 1""",
+            (pkey, reg_date, phone_device_id, phone_device_id, legal_person_id, legal_person_id),
+        ).fetchone()
+        if hit:
+            et_lbl = {"personal": "个人身份", "individual": "个体工商户", "llc": "有限公司"}.get(hit["entity_type"], hit["entity_type"])
+            raise ValueError(
+                f"防风控频率红线阻断：同手机/同法人在【{g['platform_name']}】于 {reg_date} 当天已发起「{hit['store_name']}」（{et_lbl}）！"
+                "不管以个体工商户、个人还是有限公司名义，同一平台每天最多注册 1 个账号（1 台手机覆盖 10 大平台每天各开 1 个已够 10 店），请改选其他平台或明天再开同平台！"
+            )
+    return pkey, etype, phone_device_id, reg_date
 
 
 def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "boss") -> dict:
@@ -1872,9 +1924,17 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
     t_rows = conn.execute("SELECT * FROM platform_opening_tasks ORDER BY created_at DESC, id DESC").fetchall()
     ent_rows = conn.execute("SELECT id, entity_name, entity_type FROM business_entities").fetchall()
     lp_rows = conn.execute("SELECT id, name FROM legal_persons").fetchall()
+    dev_map: dict[str, str] = {}
+    try:
+        for dr in conn.execute("SELECT id, device_code, brand_model FROM physical_devices").fetchall():
+            short_bm = str(dr["brand_model"] or "").split("(")[0].strip()
+            dev_map[dr["id"]] = f"{dr['device_code']} · {short_bm}" if short_bm else dr["device_code"]
+    except sqlite3.OperationalError:
+        pass
     ent_map = {r["id"]: dict(r) for r in ent_rows}
     lp_map = {r["id"]: r["name"] for r in lp_rows}
     guide_map = {r["platform_key"]: dict(r) for r in g_rows}
+    today = conn.execute("SELECT date('now', 'localtime')").fetchone()[0]
 
     guides = []
     for r in g_rows:
@@ -1903,6 +1963,9 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         d["logo_file"] = g.get("logo_file", "")
         d["legal_person_name"] = lp_map.get(d.get("legal_person_id"), "-")
         d["entity_name"] = ent_map.get(d.get("business_entity_id"), {}).get("entity_name", "-")
+        d["phone_device_id"] = d.get("phone_device_id") or ""
+        d["phone_device_label"] = dev_map.get(d["phone_device_id"], d["phone_device_id"] or "未绑手机")
+        d["reg_date"] = (d.get("reg_date") or "") or str(d.get("created_at") or "")[:10]
         d["prereqs"] = pr_list
         d["fast_steps"] = st_list
         d["prereq_done"] = pr_done
@@ -1919,6 +1982,8 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
             "我司各平台统一优先采用「个体工商户」开店：享小规模纳税人按季 30 万元增值税起征点优惠与个体工商户经营所得普惠减半政策，"
             "且无需强绑有限公司高额公账与财税成本；有限公司无个体户层面税收优惠，仅在天猫、京东POP官旗、拼多多企业矩阵或微信官旗等刚需门槛场景按需启用。"
         ),
+        "daily_pacing_rule": "同手机/同法人在同一个平台每天限注册 1 个账号（个体工商户、个人、有限公司合并计数）；1 台手机跨 10 大平台每日开 10 店已足够。",
+        "today_str": today,
         "guides": guides,
         "tasks": tasks,
         "mobile_anti_risk_rules": MOBILE_ANTI_RISK_RULES,
@@ -1933,5 +1998,6 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
             "total_official_link_count": sum(len(x.get("official_links") or []) for x in guides),
             "active_tasks_count": sum(1 for x in tasks if x["status"] == "in_progress"),
             "completed_tasks_count": sum(1 for x in tasks if x["status"] == "completed"),
+            "today_registered_count": sum(1 for x in tasks if x["reg_date"] == today),
         },
     }

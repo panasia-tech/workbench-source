@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS platform_opening_tasks (
     platform_key TEXT NOT NULL REFERENCES platform_opening_guides(platform_key) ON DELETE CASCADE,
     legal_person_id TEXT REFERENCES legal_persons(id) ON DELETE SET NULL,
     business_entity_id TEXT REFERENCES business_entities(id) ON DELETE SET NULL,
+    phone_device_id TEXT NOT NULL DEFAULT '',
+    reg_date TEXT NOT NULL DEFAULT '',
     entity_type TEXT NOT NULL DEFAULT 'individual' CHECK (entity_type IN ('personal', 'individual', 'llc')),
     store_name TEXT NOT NULL,
     assigned_staff TEXT NOT NULL DEFAULT '陈晓雯',
@@ -54,3 +56,4 @@ CREATE TABLE IF NOT EXISTS platform_opening_tasks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_opening_tasks_platform ON platform_opening_tasks(platform_key, status);
+CREATE INDEX IF NOT EXISTS idx_opening_tasks_daily_pace ON platform_opening_tasks(platform_key, reg_date, phone_device_id, legal_person_id);
