@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS platform_opening_guides (
     visual_steps_json TEXT NOT NULL DEFAULT '[]',
     official_links_json TEXT NOT NULL DEFAULT '[]',
     tutorial_videos_json TEXT NOT NULL DEFAULT '[]',
+    mobile_guide_json TEXT NOT NULL DEFAULT '{}',
     last_verified_at TEXT NOT NULL DEFAULT '2026-11-30',
     sort_order INTEGER NOT NULL DEFAULT 10,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

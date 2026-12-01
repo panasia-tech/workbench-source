@@ -1275,6 +1275,8 @@ def main() -> None:
         code, oc_boot = req_json(base, "/api/bootstrap?role=boss")
         assert code == 200 and oc_boot.get("ok")
         oc = oc_boot["data"].get("opening_center", {})
+        assert len(oc.get("mobile_anti_risk_rules") or []) == 5, f"expected 5 mobile_anti_risk_rules: {oc.get('mobile_anti_risk_rules')}"
+        assert (oc.get("summary") or {}).get("mobile_first_count") == 9, f"expected 9 mobile_first platforms: {oc.get('summary')}"
         guides = {g["platform_key"]: g for g in oc.get("guides", [])}
         expected_plats = {"taobao", "tmall", "jd", "pinduoduo", "douyin", "kuaishou", "xiaohongshu", "zhuanzhuan", "wechat_shop", "xianyu"}
         assert set(guides.keys()) == expected_plats, f"Missing platforms: {expected_plats - set(guides.keys())}"
@@ -1282,6 +1284,17 @@ def main() -> None:
             assert len(g_p.get("sources", [])) >= 3, f"{k_p} missing multi-source reviews"
             assert len(g_p.get("prereqs", [])) >= 3, f"{k_p} missing prereqs"
             assert len(g_p.get("fast_steps", [])) == 5, f"{k_p} must be <=5 fast steps"
+            mg = g_p.get("mobile_guide") or {}
+            expected_dev = "pc_plus_mobile" if k_p == "tmall" else "mobile_first"
+            assert mg.get("recommended_device") == expected_dev, f"{k_p} invalid recommended_device: {mg.get('recommended_device')}"
+            assert mg.get("app_name") and mg.get("network_rule") and mg.get("risk_comparison"), f"{k_p} incomplete mobile_guide metadata: {mg}"
+            msteps = mg.get("steps") or []
+            assert len(msteps) >= 4, f"{k_p} mobile_guide must have >=4 steps, got {len(msteps)}"
+            for ms in msteps:
+                ps = ms.get("phone_screen") or {}
+                items = ps.get("items") or []
+                assert ms.get("tap_target") and ms.get("do_now") and ms.get("pitfall"), f"{k_p} mobile step incomplete: {ms}"
+                assert ps.get("screen_title") and any(it.get("is_target") for it in items), f"{k_p} mobile step missing phone_screen target: {ms}"
             hero_rel = (g_p.get("hero_image") or "").lstrip("/")
             assert hero_rel.endswith(".webp"), f"{k_p} hero_image must be webp: {hero_rel}"
             hero_abs = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", hero_rel)

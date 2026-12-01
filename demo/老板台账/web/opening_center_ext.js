@@ -3,12 +3,13 @@
   "use strict";
   const B = () => window.LedgerBridge;
 
-  let activeTab = "gallery"; // "gallery" | "matrix" | "tasks"
+  let activeTab = "gallery"; // "gallery" | "mobile" | "matrix" | "tasks"
   let modalEl = null;
   let lightboxEl = null;
   let modalState = {
     platformKey: null,
     mode: "steps", // "steps" | "videos" | "side_hustle" | "quotas"
+    deviceMode: "mobile", // "mobile" | "pc"
     stepIdx: 0,
     videoIdx: 0,
     videoFilter: "ALL",
@@ -49,6 +50,7 @@
     const oc = (B().state.boot && B().state.boot.opening_center) || {};
     return {
       strategy: oc.entity_tax_strategy || "",
+      mobileAntiRiskRules: Array.isArray(oc.mobile_anti_risk_rules) ? oc.mobile_anti_risk_rules : [],
       guides: Array.isArray(oc.guides) ? oc.guides : [],
       tasks: Array.isArray(oc.tasks) ? oc.tasks : [],
       summary: oc.summary || {
@@ -57,6 +59,7 @@
         llc_only_count: 1,
         side_hustle_xianyu_like_count: 4,
         side_hustle_affiliate_count: 5,
+        mobile_first_count: 9,
         active_tasks_count: 0,
       },
     };
@@ -235,16 +238,197 @@
     };
   }
 
-  function renderWalkthroughStepsBody(g, stepIdx) {
+  function getActiveStepsList(g, deviceMode) {
+    const mg = g && g.mobile_guide;
+    if (deviceMode === "mobile" && mg && Array.isArray(mg.steps) && mg.steps.length) {
+      return mg.steps;
+    }
+    return Array.isArray(g && g.visual_steps) ? g.visual_steps : [];
+  }
+
+  function renderPhoneMockup(g, cur, safeIdx, totalSteps) {
     const { esc } = B();
-    const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+    const mg = g.mobile_guide || {};
+    const ps = cur.phone_screen || {};
+    const items = Array.isArray(ps.items) ? ps.items : [];
+    const tabs = Array.isArray(ps.bottom_tabs) && ps.bottom_tabs.length ? ps.bottom_tabs : ["首页", "工具/入驻", "消息", "我的"];
+    const activeTabIdx = Number(ps.active_tab || 0);
+    const hasNext = safeIdx < totalSteps - 1;
+
+    return `
+      <div class="oc-phone-stage-wrap">
+        <div class="oc-phone-frame">
+          <div class="oc-phone-notch">
+            <span class="oc-phone-speaker"></span>
+            <span class="oc-phone-cam"></span>
+          </div>
+          <div class="oc-phone-status">
+            <span>09:26</span>
+            <span class="oc-phone-signal">5G 独立流量 · 关Wi-Fi</span>
+          </div>
+          <div class="oc-phone-appbar">
+            <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" class="oc-phone-logo" />
+            <div class="oc-phone-app-ttl">
+              <strong>${esc(ps.app_bar || mg.app_name || g.platform_name)}</strong>
+              <span>${esc(ps.status_badge || "真机防风控")}</span>
+            </div>
+            <span class="oc-phone-step-tag">${safeIdx + 1}/${totalSteps || 4}</span>
+          </div>
+          <div class="oc-phone-screen">
+            <div class="oc-phone-screen-hd">
+              <div class="oc-phone-screen-title">${esc(ps.screen_title || cur.short_title || "")}</div>
+              ${ps.subtitle ? `<div class="oc-phone-screen-sub">${esc(ps.subtitle)}</div>` : ""}
+            </div>
+            <div class="oc-phone-items">
+              ${items.map((it) => `
+                <div class="oc-phone-item ${it.is_target ? "is-target" : ""}" ${it.is_target && hasNext ? `data-wt-phone-next="1" title="点击高亮项进入下一步"` : ""}>
+                  <span class="oc-phone-it-ico">${esc(it.icon || "📱")}</span>
+                  <div class="oc-phone-it-txt">
+                    <strong>${esc(it.title || "")}</strong>
+                    ${it.sub ? `<span>${esc(it.sub)}</span>` : ""}
+                  </div>
+                  ${it.is_target
+                    ? `<span class="oc-phone-tap-pill">👆 ${esc(it.tap_label || "点这里")}</span>`
+                    : (it.badge ? `<span class="oc-phone-it-badge">${esc(it.badge)}</span>` : `<span class="oc-phone-it-arr">›</span>`)}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="oc-phone-dock">
+            ${tabs.map((tb, i) => `
+              <span class="oc-phone-dock-item ${i === activeTabIdx ? "is-on" : ""}">${esc(tb)}</span>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="oc-phone-side-note">
+          <div class="oc-phone-note-card">
+            <div class="oc-wt-box-lbl">📱 用哪个官方 App</div>
+            <div class="oc-phone-note-val"><strong>${esc(mg.app_name || g.platform_name)}</strong></div>
+            <div class="cell-sub">${esc(mg.app_store_hint || "")}</div>
+          </div>
+          <div class="oc-phone-note-card is-signal">
+            <div class="oc-wt-box-lbl">📡 防风控网络与设备要求</div>
+            <div class="oc-phone-note-val">${esc(mg.network_rule || "全程关 Wi-Fi 用 4G/5G 流量，1 机 1 卡 1 店")}</div>
+          </div>
+          <div class="oc-phone-note-card is-compare">
+            <div class="oc-wt-box-lbl">🆚 为什么别在电脑注册</div>
+            <div class="oc-phone-note-val">${esc(mg.risk_comparison || "")}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWalkthroughStepsBody(g, stepIdx, deviceMode = "mobile") {
+    const { esc } = B();
+    const oc = getOC();
+    const mg = g.mobile_guide || {};
+    const hasMobile = Array.isArray(mg.steps) && mg.steps.length > 0;
+    const activeDevice = (deviceMode === "mobile" && hasMobile) ? "mobile" : "pc";
+    const steps = getActiveStepsList(g, activeDevice);
     const safeIdx = Math.max(0, Math.min(stepIdx, Math.max(0, steps.length - 1)));
     const cur = steps[safeIdx] || {};
+    const isPcPlusMobile = mg.recommended_device === "pc_plus_mobile";
+
+    const switchBarHtml = `
+      <div class="oc-device-switch-bar">
+        <div class="oc-device-switch-btns">
+          <button type="button" class="oc-dev-btn ${activeDevice === "mobile" ? "on" : ""}" data-wt-device="mobile" ${hasMobile ? "" : "disabled"}>
+            📱 手机真机版（${isPcPlusMobile ? "辅助领牌/扫脸" : "低风控首选"}）
+          </button>
+          <button type="button" class="oc-dev-btn ${activeDevice === "pc" ? "on" : ""}" data-wt-device="pc">
+            💻 电脑网页版（${isPcPlusMobile ? "主入口传长资料" : "过审后再上电脑"}）
+          </button>
+        </div>
+        <span class="oc-device-risk-hint">
+          ${activeDevice === "mobile"
+            ? "🛡️ 手机 5G 真机开店：关 Wi-Fi · 禁模拟器 · 现拍执照"
+            : "🖥️ 电脑网页对照：适合核对后台类目或过审后在 1 家宽窗口运营"}
+        </span>
+      </div>
+    `;
+
+    if (activeDevice === "mobile") {
+      return `
+        ${switchBarHtml}
+
+        <div class="oc-wt-stepper">
+          ${steps.map((st, idx) => `
+            <button type="button" class="oc-wt-step-pill ${idx === safeIdx ? "is-active" : idx < safeIdx ? "is-done" : ""}" data-wt-step="${idx}">
+              <span class="oc-wt-snum">${idx + 1}</span>
+              <span class="oc-wt-sttl">${esc(st.short_title || `步骤${idx + 1}`)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="oc-wt-stage is-mobile-stage">
+          <div class="oc-wt-canvas-col">
+            ${renderPhoneMockup(g, cur, safeIdx, steps.length)}
+            <div class="oc-uipath-strip">
+              <span class="oc-uipath-lbl">手机点击路径</span>
+              ${(cur.ui_path || []).map((seg, i) => `
+                ${i > 0 ? `<span class="oc-uipath-arr">→</span>` : ""}
+                <span class="oc-uipath-chip">${esc(seg)}</span>
+              `).join("")}
+            </div>
+          </div>
+
+          <aside class="oc-wt-action-col">
+            <div class="oc-wt-action-head">
+              <span class="badge badge-green">📱 手机第 ${safeIdx + 1} / ${steps.length || 4} 步</span>
+              <h3>${esc(cur.short_title || "")}</h3>
+            </div>
+
+            <div class="oc-wt-click-box">
+              <div class="oc-wt-box-lbl">👆 手机点哪里</div>
+              <div class="oc-wt-click-txt">${esc(cur.tap_target || "")}</div>
+            </div>
+
+            <div class="oc-wt-do-box">
+              <div class="oc-wt-box-lbl">✅ 顺手做这几件</div>
+              <ul class="oc-wt-do-list">
+                ${(cur.do_now || []).map((d) => `<li>${esc(d)}</li>`).join("")}
+              </ul>
+            </div>
+
+            <div class="oc-wt-pitfall-box">
+              <strong>⚠️ 防风控避坑：</strong>${esc(cur.pitfall || "")}
+            </div>
+
+            <div class="oc-wt-nav-foot">
+              <button type="button" class="btn btn-outline btn-sm" id="oc-wt-prev" ${safeIdx === 0 ? "disabled" : ""}>← 上一步</button>
+              <button type="button" class="btn btn-outline btn-sm" data-wt-mode="videos">🎬 看视频与官方直链</button>
+              ${safeIdx < steps.length - 1
+                ? `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-next">下一步（${safeIdx + 2}/${steps.length}）→</button>`
+                : `<button type="button" class="btn btn-primary btn-sm" id="oc-wt-done-launch">⚡ 手机过审后发起台账</button>`}
+            </div>
+          </aside>
+        </div>
+
+        <details class="oc-prereq-fold">
+          <summary>🛡️ 手机真机防风控 5 条铁律（全程关 Wi-Fi · 一机一卡 · 禁模拟器）· 展开看明细 ▸</summary>
+          <ol class="oc-num-list" style="margin-top:10px;">
+            ${oc.mobileAntiRiskRules.map((r) => `<li><strong>${esc(r.title)}：</strong>${esc(r.detail)}</li>`).join("")}
+          </ol>
+        </details>
+
+        <details class="oc-prereq-fold">
+          <summary>🧰 开店前顺手查一下前置准备（共 ${g.prereqs.length} 项）· 展开看明细 ▸</summary>
+          <ol class="oc-num-list" style="margin-top:10px;">
+            ${g.prereqs.map((p) => `<li>${esc(p)}</li>`).join("")}
+          </ol>
+        </details>
+      `;
+    }
+
     const imgSrc = cur.screenshot || g.hero_image || "/assets/opening_portals/wechat_shop_1.webp";
     const isDirectWeb = cur.screenshot_kind !== "official_plus_path";
     const displayUrl = (cur.portal_url || g.official_portal_url || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
 
     return `
+      ${switchBarHtml}
+
       <div class="oc-wt-stepper">
         ${steps.map((st, idx) => `
           <button type="button" class="oc-wt-step-pill ${idx === safeIdx ? "is-active" : idx < safeIdx ? "is-done" : ""}" data-wt-step="${idx}">
@@ -280,7 +464,7 @@
 
         <aside class="oc-wt-action-col">
           <div class="oc-wt-action-head">
-            <span class="badge badge-blue">第 ${safeIdx + 1} / ${steps.length || 5} 步</span>
+            <span class="badge badge-blue">💻 电脑第 ${safeIdx + 1} / ${steps.length || 5} 步</span>
             <h3>${esc(cur.short_title || "")}</h3>
           </div>
 
@@ -613,7 +797,7 @@
     } else if (modalState.mode === "quotas") {
       bodyHtml = renderWalkthroughQuotasBody(g, canEdit);
     } else {
-      bodyHtml = renderWalkthroughStepsBody(g, modalState.stepIdx);
+      bodyHtml = renderWalkthroughStepsBody(g, modalState.stepIdx, modalState.deviceMode);
     }
 
     modalEl.innerHTML = `
@@ -700,6 +884,25 @@
       };
     }
 
+    modalEl.querySelectorAll("[data-wt-device]").forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.disabled) return;
+        modalState.deviceMode = btn.dataset.wtDevice || "mobile";
+        modalState.stepIdx = 0;
+        renderWalkthroughModalContent();
+      };
+    });
+
+    modalEl.querySelectorAll("[data-wt-phone-next]").forEach((el) => {
+      el.onclick = () => {
+        const steps = getActiveStepsList(g, modalState.deviceMode);
+        if (modalState.stepIdx < steps.length - 1) {
+          modalState.stepIdx += 1;
+          renderWalkthroughModalContent();
+        }
+      };
+    });
+
     modalEl.querySelectorAll("[data-wt-step]").forEach((btn) => {
       btn.onclick = () => {
         modalState.stepIdx = Number(btn.dataset.wtStep || 0);
@@ -719,7 +922,7 @@
     const nextBtn = modalEl.querySelector("#oc-wt-next");
     if (nextBtn) {
       nextBtn.onclick = () => {
-        const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+        const steps = getActiveStepsList(g, modalState.deviceMode);
         if (modalState.stepIdx < steps.length - 1) {
           modalState.stepIdx += 1;
           renderWalkthroughModalContent();
@@ -766,11 +969,16 @@
     }
   }
 
-  function openPlatformWalkthroughModal(platformKey, mode = "steps", stepIdx = 0) {
+  function openPlatformWalkthroughModal(platformKey, mode = "steps", stepIdx = 0, forcedDevice = "") {
     const idxNum = Number(stepIdx || 0);
+    const guide = getOC().guides.find((x) => x.platform_key === platformKey);
+    const defaultDevice = (guide && guide.mobile_guide && guide.mobile_guide.recommended_device === "pc_plus_mobile")
+      ? "pc"
+      : "mobile";
     modalState = {
       platformKey,
       mode: mode || "steps",
+      deviceMode: forcedDevice || defaultDevice,
       stepIdx: mode === "videos" ? 0 : idxNum,
       videoIdx: mode === "videos" ? idxNum : 0,
       videoFilter: "ALL",
@@ -793,6 +1001,8 @@
       <div class="oc-grid">
         ${guides.map((g) => {
           const sh = g.side_hustle || {};
+          const mg = g.mobile_guide || {};
+          const isPcMain = mg.recommended_device === "pc_plus_mobile";
           const shTone = SIDE_HUSTLE_TONE[sh.has_feature] || SIDE_HUSTLE_TONE.none;
           return `
             <article class="oc-card ${g.preferred_entity === "llc" ? "is-llc" : ""}">
@@ -823,10 +1033,12 @@
                 </div>
 
                 <div class="oc-card-foot">
-                  <span class="cell-sub">📸 ${(g.visual_steps || []).length || 5} 步看图 · 🎬 ${(g.tutorial_videos || []).length} 视频</span>
+                  <span class="cell-sub">${isPcMain ? "💻 网页传证 + 📱 手机领牌" : "📱 手机优先防风控"} · 🎬 ${(g.tutorial_videos || []).length} 视频</span>
                   ${renderRowActions(
                     `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps">看图开店</button>`,
                     [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps" data-oc-device="mobile">📱 看手机真机版（低风控首选）</button>`,
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps" data-oc-device="pc">💻 看电脑网页版开店</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="videos">🎬 看B站/YT/抖音视频与官方直链</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="side_hustle">🌱 看闲鱼式副业与入口</button>`,
                       `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="quotas">📊 看三主体限额与口径</button>`,
@@ -945,6 +1157,80 @@
     `;
   }
 
+  function renderMobileGuideTab(oc, guides) {
+    const { esc, renderRowActions } = B();
+    const rules = Array.isArray(oc.mobileAntiRiskRules) ? oc.mobileAntiRiskRules : [];
+    const ordered = [...guides].sort((a, b) => {
+      const am = (a.mobile_guide || {}).recommended_device === "pc_plus_mobile" ? 1 : 0;
+      const bm = (b.mobile_guide || {}).recommended_device === "pc_plus_mobile" ? 1 : 0;
+      return am - bm;
+    });
+
+    return `
+      <div class="oc-mobile-wrap">
+        <details class="oc-mobile-rules-box" open>
+          <summary>🛡️ 手机真机防风控 5 条铁律（1 机 1 卡 1 店 · 关 Wi-Fi 用 5G · 禁模拟器，点击收起/展开 ▾）</summary>
+          <div class="oc-mobile-rules-grid">
+            ${rules.map((r) => `
+              <div class="oc-mobile-rule-card">
+                <strong>${esc(r.no || "")}. ${esc(r.title || "")}</strong>
+                <p>${esc(r.detail || "")}</p>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+
+        <div class="oc-mobile-grid">
+          ${ordered.map((g) => {
+            const mg = g.mobile_guide || {};
+            const steps = Array.isArray(mg.steps) ? mg.steps : [];
+            const isPcMain = mg.recommended_device === "pc_plus_mobile";
+            return `
+              <article class="oc-mobile-plat-card">
+                <div class="oc-mobile-plat-head">
+                  <div class="oc-mobile-plat-id">
+                    <img src="${esc(g.logo_file)}" alt="${esc(g.platform_name)}" class="oc-plat-logo" />
+                    <div>
+                      <strong style="font-size:15px;">${esc(g.platform_name)}</strong>
+                      <div class="cell-sub">${esc(mg.app_name || g.platform_name)}</div>
+                    </div>
+                  </div>
+                  <span class="badge ${isPcMain ? "badge-amber" : "badge-green"}">
+                    ${isPcMain ? "💻 网页传证 + 📱 手机领牌" : "📱 手机优先 · 低风控"}
+                  </span>
+                </div>
+
+                <div class="cell-sub" style="line-height:1.55;">
+                  <strong>网络要求：</strong>${esc(mg.network_rule || "全程关 Wi-Fi 用 4G/5G 流量")}
+                </div>
+
+                <div class="oc-mobile-step-pills">
+                  ${steps.map((st, idx) => `
+                    <div class="oc-mobile-step-mini" title="${esc(st.tap_target || "")}">
+                      <strong>${idx + 1}.</strong> ${esc(st.short_title || "")}
+                    </div>
+                  `).join("")}
+                </div>
+
+                <div class="oc-mobile-plat-foot">
+                  <span class="cell-sub">手机 ${steps.length} 步防关联流程</span>
+                  ${renderRowActions(
+                    `<button type="button" class="btn btn-primary btn-xs" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps" data-oc-device="mobile">📱 手机真机演示</button>`,
+                    [
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="steps" data-oc-device="pc">💻 对照电脑网页版</button>`,
+                      `<button type="button" data-oc-open="${esc(g.platform_key)}" data-oc-mode="videos">🎬 看视频与官方直链</button>`,
+                      `<button type="button" data-oc-launch="${esc(g.platform_key)}">⚡ 发起开店台账</button>`,
+                    ]
+                  )}
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function renderOpeningCenterView() {
     const { esc, qTip, getViewDim, renderLedgerDimBar, renderGroupedOrPagedRows } = B();
     const oc = getOC();
@@ -952,7 +1238,9 @@
     const guides = filteredGuides(oc.guides);
 
     let bodyHtml = "";
-    if (activeTab === "matrix") {
+    if (activeTab === "mobile") {
+      bodyHtml = renderMobileGuideTab(oc, guides);
+    } else if (activeTab === "matrix") {
       bodyHtml = renderMatrixTable(guides);
     } else if (activeTab === "tasks") {
       bodyHtml = renderTasksList(oc.tasks);
@@ -989,15 +1277,16 @@
       </header>
 
       <details class="oc-strategy-pill">
-        <summary>🏛 主体策略：9/10 平台默认优先「个体工商户」（小规模按季30万起征点 + 税优），仅天猫强限有限公司 · 点击看依据 ▸</summary>
+        <summary>🏛 主体策略：9/10 平台默认优先「个体工商户」（小规模按季30万起征点 + 税优）+ 9 平台首选手机真机注册防风控 · 点击看依据 ▸</summary>
         <div class="oc-strategy-body">${esc(oc.strategy)}</div>
       </details>
 
       <nav class="vi-subnav">
         <div class="subnav-tabs">
           <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-oc-tab="gallery"><span>1. 10大平台画廊</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>2. 限额与副业总表</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>3. 开店任务进度</span><em>${oc.tasks.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "mobile" ? "on" : ""}" data-oc-tab="mobile"><span>2. 📱 手机防风控开店指南</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>3. 限额与副业总表</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>4. 开店任务进度</span><em>${oc.tasks.length}</em></button>
         </div>
       </nav>
 
@@ -1023,7 +1312,8 @@
         openPlatformWalkthroughModal(
           openBtn.dataset.ocOpen,
           openBtn.dataset.ocMode || "steps",
-          Number(openBtn.dataset.ocStep || 0)
+          Number(openBtn.dataset.ocStep || 0),
+          openBtn.dataset.ocDevice || ""
         );
         return;
       }

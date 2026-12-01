@@ -14,6 +14,8 @@ import sqlite3
 import urllib.parse
 import uuid
 
+from shop_opening_mobile_catalog import MOBILE_ANTI_RISK_RULES, MOBILE_OPENING_GUIDES
+
 
 OPENING_CENTER_DDL = """
 CREATE TABLE IF NOT EXISTS platform_opening_guides (
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS platform_opening_guides (
     visual_steps_json TEXT NOT NULL DEFAULT '[]',
     official_links_json TEXT NOT NULL DEFAULT '[]',
     tutorial_videos_json TEXT NOT NULL DEFAULT '[]',
+    mobile_guide_json TEXT NOT NULL DEFAULT '{}',
     last_verified_at TEXT NOT NULL DEFAULT '2026-11-30',
     sort_order INTEGER NOT NULL DEFAULT 10,
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -1602,6 +1605,7 @@ PLATFORM_VIDEO_LINK_CATALOG = {
         "tutorial_videos": [
             _v_bili("wx-b1", "BV1mzf8B5Erp", "微信小店 2026 新手开店操作指南（个体户入驻实操）", "UP主：奶爸小店运营", "09:44", "个体户营业执照开微信小店全流程"),
             _v_bili("wx-b2", "BV1N87Z6SExv", "微信小店新手开店三个步骤（2026 最新学习教程）", "UP主：陈奶爸V", "04:16", "微信小店3步开店速览"),
+            _v_bili("wx-b3", "BV1pVh1zFEY1", "开通微信小店很简单，只需要这两样东西（手机端直办速览）", "UP主：电商小亮", "01:21", "手机微信内准备材料直接开通"),
             _v_yt("wx-y1", "shoLkv65PB4", "微信小店入驻全流程详解：注册、后台功能、上架与视频号关联", "创业都知道", "注册至视频号挂载完整演示"),
             _v_dy("wx-d1", "https://www.douyin.com/search/%E5%BE%AE%E4%BF%A1%E5%B0%8F%E5%BA%97%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 微信小店个体户开店与实名养号避坑合集", "抖音电商创作者", "实名微信号+个体照实操视频"),
         ],
@@ -1637,6 +1641,7 @@ PLATFORM_VIDEO_LINK_CATALOG = {
         ],
         "tutorial_videos": [
             _v_bili("jd-b1", "BV1as4y1d7Am", "【京东开店】京东开店与后台运营全套实操课程", "UP主：实战王网络科技", "合集全课", "京东入驻到京麦工作台演示"),
+            _v_bili("jd-b2", "BV1rG3kzeE37", "不要乱开京东店铺，手机+京麦入驻核心流程提示", "UP主：汤圆电商", "00:12", "避坑选京东小店入驻路径"),
             _v_yt("jd-y1", "lM_2Tlyxsm4", "京东 C 店 / 京小店开店与商品上货数量指南", "山林小胖哥", "自然人/个体京小店上货限额"),
             _v_dy("jd-d1", "https://www.douyin.com/search/%E4%BA%AC%E4%B8%9C%E5%B0%8F%E5%BA%97%E5%BC%80%E5%BA%97%E6%95%99%E7%A8%8B?type=video", "抖音 · 京小店个体户开店与人脸核验实操合集", "抖音电商创作者", "京小店 5 分钟极速入驻视频"),
         ],
@@ -1709,7 +1714,8 @@ PLATFORM_VIDEO_LINK_CATALOG = {
         ],
         "tutorial_videos": [
             _v_bili("xy-b1", "BV1Qb8yzKERs", "如何快速开通闲鱼店铺 / 鱼小铺入门实操", "UP主：小秦地盘889", "01:42", "鱼小铺开通门槛与基础发品"),
-            _v_bili("xy-b2", "BV1Q3q8YqET1", "闲鱼管家 0 成本开通鱼小铺提高曝光实操", "UP主：小郑ZK156666", "53:13", "多商品上架、防关联与鱼小铺养号"),
+            _v_bili("xy-b2", "BV1axexzcErh", "新手做闲鱼手机开通鱼小铺的方法有哪些？", "UP主：闲鱼运营优化师", "07:24", "手机闲鱼App内开通鱼小铺流程"),
+            _v_bili("xy-b3", "BV1Q3q8YqET1", "闲鱼管家 0 成本开通鱼小铺提高曝光实操", "UP主：小郑ZK156666", "53:13", "多商品上架、防关联与鱼小铺养号"),
             _v_yt("xy-y1", "UZepLQldoxU", "闲鱼秘籍：详细全面的鱼小铺开通方法操作指南", "無名分享", "App【我的】自助触发鱼小铺邀请"),
             _v_yt("xy-y2", "y6O46IFQhXU", "闲鱼免费开通鱼小铺步骤与新手防骗拆解", "Venor Kearm", "避开付费代开骗局自助养出权限"),
             _v_dy("xy-d1", "https://www.douyin.com/search/%E9%97%B2%E9%B1%BC%E9%B1%BC%E5%B0%8F%E9%93%BA%E5%BC%80%E9%80%9A%E6%95%99%E7%A8%8B?type=video", "抖音 · 闲鱼鱼小铺开通与闲鱼简历接单实操合集", "抖音创作者", "个体企支鱼小铺与1:1家宽风控"),
@@ -1721,6 +1727,7 @@ for _guide in DEFAULT_PLATFORM_GUIDES:
     _extra = PLATFORM_VIDEO_LINK_CATALOG.get(_guide["platform_key"], {})
     _guide["official_links"] = _extra.get("official_links", [])
     _guide["tutorial_videos"] = _extra.get("tutorial_videos", [])
+    _guide["mobile_guide"] = MOBILE_OPENING_GUIDES.get(_guide["platform_key"], {})
 
 
 def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
@@ -1732,6 +1739,7 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
         ("visual_steps_json", "TEXT NOT NULL DEFAULT '[]'"),
         ("official_links_json", "TEXT NOT NULL DEFAULT '[]'"),
         ("tutorial_videos_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("mobile_guide_json", "TEXT NOT NULL DEFAULT '{}'"),
     ):
         if col_name not in cols:
             conn.execute(f"ALTER TABLE platform_opening_guides ADD COLUMN {col_name} {ddl_def}")
@@ -1750,9 +1758,9 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                     llc_quota, llc_max_num, preferred_entity, entity_strategy_note,
                     rule_change_alert, rule_before_vs_now, prereqs_json, fast_steps_json,
                     sources_json, official_portal_url, hero_image, side_hustle_json,
-                    visual_steps_json, official_links_json, tutorial_videos_json,
+                    visual_steps_json, official_links_json, tutorial_videos_json, mobile_guide_json,
                     last_verified_at, sort_order
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     g["platform_key"], g["platform_name"], g["platform_group"], g["logo_file"], g["theme_color"],
                     g["personal_quota"], g["personal_max_num"], g["individual_quota"], g["individual_max_num"],
@@ -1767,6 +1775,7 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
                     json.dumps(g["visual_steps"], ensure_ascii=False),
                     json.dumps(g["official_links"], ensure_ascii=False),
                     json.dumps(g["tutorial_videos"], ensure_ascii=False),
+                    json.dumps(g["mobile_guide"], ensure_ascii=False),
                     g["last_verified_at"], g["sort_order"],
                 ),
             )
@@ -1789,6 +1798,9 @@ def ensure_opening_center_seeded(conn: sqlite3.Connection) -> None:
             if (cur.get("tutorial_videos_json") or "").strip() in ("", "[]"):
                 updates.append("tutorial_videos_json = ?")
                 vals.append(json.dumps(g["tutorial_videos"], ensure_ascii=False))
+            if (cur.get("mobile_guide_json") or "").strip() in ("", "{}"):
+                updates.append("mobile_guide_json = ?")
+                vals.append(json.dumps(g["mobile_guide"], ensure_ascii=False))
             # 清理旧版 fast_steps 前缀并修正淘宝官方落地页链接
             if pkey == "taobao" and "myseller.taobao.com" in (cur.get("official_portal_url") or ""):
                 updates.append("official_portal_url = ?")
@@ -1874,6 +1886,7 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         d["visual_steps"] = json.loads(d.pop("visual_steps_json", "[]") or "[]")
         d["official_links"] = json.loads(d.pop("official_links_json", "[]") or "[]")
         d["tutorial_videos"] = json.loads(d.pop("tutorial_videos_json", "[]") or "[]")
+        d["mobile_guide"] = json.loads(d.pop("mobile_guide_json", "{}") or "{}")
         guides.append(d)
 
     tasks = []
@@ -1908,10 +1921,12 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         ),
         "guides": guides,
         "tasks": tasks,
+        "mobile_anti_risk_rules": MOBILE_ANTI_RISK_RULES,
         "summary": {
             "platform_count": len(guides),
             "individual_preferred_count": sum(1 for x in guides if x["preferred_entity"] == "individual"),
             "llc_only_count": sum(1 for x in guides if x["preferred_entity"] == "llc"),
+            "mobile_first_count": sum(1 for x in guides if (x.get("mobile_guide") or {}).get("recommended_device") == "mobile_first"),
             "side_hustle_xianyu_like_count": xianyu_like_cnt,
             "side_hustle_affiliate_count": affiliate_cnt,
             "total_video_count": sum(len(x.get("tutorial_videos") or []) for x in guides),
