@@ -1253,7 +1253,12 @@
     const guides = filteredGuides(oc.guides);
 
     let bodyHtml = "";
-    if (activeTab === "mobile") {
+    const L = window.LedgerOpeningLifecycle;
+    if (activeTab === "apk_adb" && L) {
+      bodyHtml = L.renderApkAdbTab(oc);
+    } else if (activeTab === "rpa_register" && L) {
+      bodyHtml = L.renderRpaRegisterTab(oc);
+    } else if (activeTab === "mobile") {
       bodyHtml = renderMobileGuideTab(oc, guides);
     } else if (activeTab === "matrix") {
       bodyHtml = renderMatrixTable(guides);
@@ -1301,10 +1306,12 @@
 
       <nav class="vi-subnav">
         <div class="subnav-tabs">
-          <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-oc-tab="gallery"><span>1. 10大平台画廊</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "mobile" ? "on" : ""}" data-oc-tab="mobile"><span>2. 📱 手机防风控开店指南</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>3. 限额与副业总表</span><em>${oc.guides.length}</em></button>
-          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>4. 开店任务进度</span><em>${oc.tasks.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "gallery" ? "on" : ""}" data-oc-tab="gallery"><span>1. 平台画廊</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "apk_adb" ? "on" : ""}" data-oc-tab="apk_adb"><span>2. 📦 APK与ADB</span><em>${((oc.lifecycle || {}).summary || {}).apk_count || 20}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "rpa_register" ? "on" : ""}" data-oc-tab="rpa_register"><span>3. 🤖 RPA注册</span><em>${((oc.lifecycle || {}).summary || {}).rpa_run_count || 2}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "mobile" ? "on" : ""}" data-oc-tab="mobile"><span>4. 📱 手机防风控</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "matrix" ? "on" : ""}" data-oc-tab="matrix"><span>5. 限额与副业</span><em>${oc.guides.length}</em></button>
+          <button type="button" class="sn-tab ${activeTab === "tasks" ? "on" : ""}" data-oc-tab="tasks"><span>6. 开店任务</span><em>${oc.tasks.length}</em></button>
         </div>
       </nav>
 

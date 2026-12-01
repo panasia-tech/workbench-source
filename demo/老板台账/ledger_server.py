@@ -84,6 +84,12 @@ from shop_opening_center_seed import (
     parse_video_embed_url,
     validate_opening_task_payload,
 )
+from opening_lifecycle_seed import (
+    RPA_REGISTRATION_TEMPLATES,
+    ensure_opening_lifecycle_seeded,
+    validate_new_adb_batch,
+    validate_new_rpa_run,
+)
 from virtual_product_center_seed import (
     build_virtual_center_payload,
     ensure_virtual_center_seeded,
@@ -2562,6 +2568,152 @@ class LedgerHTTPHandler(BaseHTTPRequestHandler):
                 )
                 conn.commit()
                 self._send_json({"ok": True, "id": tid, "status": new_status, "prereq_done": pr_done, "steps_done": st_done})
+                return
+
+            if path == "/api/opening-center/adb/batch-install":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可发起批量 USB 装机"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    batch = validate_new_adb_batch(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                bid = f"adb-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO opening_adb_batches (
+                        id, batch_name, brand_scope, device_ids_json, apk_keys_json,
+                        apk_count, device_count, saved_wifi_mb, saved_minutes, adb_script,
+                        status, assigned_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?, 'queued', ?,?)""",
+                    (
+                        bid, batch["batch_name"], batch["brand_scope"],
+                        json.dumps(batch["device_ids"], ensure_ascii=False),
+                        json.dumps(batch["apk_keys"], ensure_ascii=False),
+                        batch["apk_count"], batch["device_count"],
+                        batch["saved_wifi_mb"], batch["saved_minutes"],
+                        batch["adb_script"], batch["assigned_staff"], batch["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({
+                    "ok": True, "id": bid, "saved_wifi_mb": batch["saved_wifi_mb"],
+                    "device_count": batch["device_count"], "apk_count": batch["apk_count"],
+                    "status": "queued",
+                })
+                return
+
+            if path == "/api/opening-center/adb/batch-status":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可推进装机进度"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_opening_lifecycle_seeded(conn)
+                bid = (body.get("batch_id") or "").strip()
+                row = conn.execute("SELECT * FROM opening_adb_batches WHERE id = ?", (bid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("ADB 装机批次不存在")
+                cycle = ["queued", "installing", "completed"]
+                target_st = (body.get("status") or "").strip()
+                if target_st not in cycle:
+                    idx = cycle.index(row["status"]) if row["status"] in cycle else 0
+                    target_st = cycle[min(len(cycle) - 1, idx + 1)]
+                conn.execute(
+                    "UPDATE opening_adb_batches SET status = ?, updated_at = datetime('now','localtime') WHERE id = ?",
+                    (target_st, bid),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "id": bid, "status": target_st})
+                return
+
+            if path == "/api/opening-center/rpa/launch":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可启动真机 RPA 自动注册"}, HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    run = validate_new_rpa_run(conn, body)
+                except ValueError as ve:
+                    raise BusinessRuleError(str(ve)) from ve
+                rid = f"rpa-{uuid.uuid4().hex[:8]}"
+                conn.execute(
+                    """INSERT INTO opening_rpa_runs (
+                        id, run_title, phone_device_id, brand, legal_person_id, entity_type, reg_date,
+                        platform_keys_json, current_idx, current_platform, status, human_prompt,
+                        saved_minutes, assigned_staff, notes
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        rid, run["run_title"], run["phone_device_id"], run["brand"],
+                        run["legal_person_id"], run["entity_type"], run["reg_date"],
+                        json.dumps(run["platform_keys"], ensure_ascii=False),
+                        run["current_idx"], run["current_platform"], run["status"],
+                        run["human_prompt"], run["saved_minutes"], run["assigned_staff"], run["notes"],
+                    ),
+                )
+                conn.commit()
+                self._send_json({
+                    "ok": True, "id": rid, "status": run["status"],
+                    "platform_keys": run["platform_keys"], "saved_minutes": run["saved_minutes"],
+                })
+                return
+
+            if path == "/api/opening-center/rpa/advance":
+                role_hdr = self.headers.get("X-Ledger-Role", "boss")
+                staff_hdr = urllib.parse.unquote(self.headers.get("X-Ledger-Staff", ""))
+                if not (role_hdr == "boss" or (role_hdr == "supervisor" and staff_hdr in ("", "周安"))):
+                    self._send_json({"ok": False, "error": "权限隔离：仅老板或开店主管可推进 RPA 注册状态"}, HTTPStatus.FORBIDDEN)
+                    return
+                ensure_opening_lifecycle_seeded(conn)
+                rid = (body.get("run_id") or "").strip()
+                row = conn.execute("SELECT * FROM opening_rpa_runs WHERE id = ?", (rid,)).fetchone()
+                if not row:
+                    raise BusinessRuleError("RPA 注册队列不存在")
+                pkeys = json.loads(row["platform_keys_json"] or "[]")
+                tpl_map = {t["platform_key"]: t for t in RPA_REGISTRATION_TEMPLATES}
+                cur_idx = int(row["current_idx"] or 0)
+                cur_status = row["status"]
+
+                if cur_status == "running_autofill" and cur_idx < len(pkeys):
+                    pk = pkeys[cur_idx]
+                    tpl = tpl_map.get(pk, {})
+                    new_idx = cur_idx
+                    new_pk = pk
+                    new_status = "waiting_human_face"
+                    prompt = f"前序填表接码已完成，停在【{tpl.get('platform_name', pk)}】：{tpl.get('human_checkpoint', '请人工完成扫脸确认')}"
+                elif cur_status == "waiting_human_face":
+                    next_idx = cur_idx + 1
+                    if next_idx >= len(pkeys):
+                        new_idx = len(pkeys)
+                        new_pk = pkeys[-1] if pkeys else row["current_platform"]
+                        new_status = "completed"
+                        prompt = f"本批 {len(pkeys)} 个平台已全部完成 RPA 填表与人工扫脸！"
+                    else:
+                        new_idx = next_idx
+                        new_pk = pkeys[next_idx]
+                        tpl = tpl_map.get(new_pk, {})
+                        new_status = "running_autofill"
+                        prompt = f"正在自动运行第 {next_idx + 1}/{len(pkeys)} 家【{tpl.get('platform_name', new_pk)}】前序填表；{tpl.get('human_checkpoint', '')}"
+                else:
+                    new_idx = len(pkeys)
+                    new_pk = pkeys[-1] if pkeys else row["current_platform"]
+                    new_status = "completed"
+                    prompt = "已完成全部排队平台注册。"
+
+                conn.execute(
+                    """UPDATE opening_rpa_runs
+                       SET current_idx = ?, current_platform = ?, status = ?, human_prompt = ?,
+                           updated_at = datetime('now','localtime')
+                       WHERE id = ?""",
+                    (new_idx, new_pk, new_status, prompt, rid),
+                )
+                conn.commit()
+                self._send_json({
+                    "ok": True, "id": rid, "status": new_status,
+                    "current_idx": new_idx, "current_platform": new_pk, "human_prompt": prompt,
+                })
                 return
 
             if path == "/api/virtual-center/routes":

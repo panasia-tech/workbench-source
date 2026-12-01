@@ -316,8 +316,8 @@
       title: "10 大平台手机防风控 · 单平台日开1号 · 个体户首选策略",
       def: "统一纳管淘宝、天猫、京东、拼多多、抖音电商、快手电商、小红书、转转、微信小店、闲鱼 10 大电商平台手机真机开店教程与最新主体开店上限。",
       logic: [
-        "单平台每天限注册 1 号（防风控铁律）：无论以个体工商户、法人个人还是有限公司名义，同一手机/同一法人在同一个平台每天最多注册 1 个账号；1 台手机覆盖 10 大不同平台每天各开 1 个已够 10 店；",
-        "为什么默认优先个体工商户：个体户享受小规模按季 30 万增值税起征点优惠与个体经营所得普惠减半政策；有限公司仅在天猫等品牌官旗刚需时使用。"
+        "双端离线装包：公司端先缓存 10 大平台客户+商家 20 款最新 APK（单套约 3.8GB），通过小米/华为开启 USB 调试（小米开3开关/华为关监控ADB）批量线刷，百台省约 380GB 流量且零Wi-Fi同IP污染；",
+        "真机 RPA + 单平台每日 1 号：本机 ADB/无障碍自动填表接码，遇扫脸/滑块自动停下交人工接管；无论个体/个人/有限公司，同手机同平台每天限注册 1 号（10 平台日开 10 店）。"
       ],
       guard: "发起天猫若未选有限公司、微信/抖店误选无照个人、或同手机/同法人当天同平台发第 2 单，后台自动拦截；全部沿用「一主4副只充主号」。"
     },
@@ -6721,6 +6721,9 @@
   }
   if (window.LedgerTutorials) {
     window.LedgerTutorials.bindTutorialLedgerEvents();
+  }
+  if (window.LedgerOpeningLifecycle) {
+    window.LedgerOpeningLifecycle.bindOpeningLifecycleEvents();
   }
   if (window.LedgerOpeningCenter) {
     window.LedgerOpeningCenter.bindOpeningCenterEvents();

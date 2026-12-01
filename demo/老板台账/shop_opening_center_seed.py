@@ -15,6 +15,7 @@ import urllib.parse
 import uuid
 
 from shop_opening_mobile_catalog import MOBILE_ANTI_RISK_RULES, MOBILE_OPENING_GUIDES
+from opening_lifecycle_seed import build_opening_lifecycle_payload
 
 
 OPENING_CENTER_DDL = """
@@ -1987,6 +1988,7 @@ def build_opening_center_payload(conn: sqlite3.Connection, viewer_role: str = "b
         "guides": guides,
         "tasks": tasks,
         "mobile_anti_risk_rules": MOBILE_ANTI_RISK_RULES,
+        "lifecycle": build_opening_lifecycle_payload(conn, viewer_role=viewer_role),
         "summary": {
             "platform_count": len(guides),
             "individual_preferred_count": sum(1 for x in guides if x["preferred_entity"] == "individual"),

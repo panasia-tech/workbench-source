@@ -1691,7 +1691,81 @@ def main() -> None:
         assert code == 200 and gm_mp["data"].get("mcn_private") == {}, "gm_office must receive empty mcn_private"
         print("[PASS] Case 28: MCN私域(Twitter油条三层矩阵/物理隔离拦截/禁API/4私域池/商单净分账与隔离) 全绿通过")
 
-        print("\nALL 28 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
+        # ── Case 29: 开店全生命周期（10平台20款双端APK + 小米/华为USB开发者授权 + ADB离线批装 + 真机RPA自动注册）──
+        code, oc29_boot = req_json(base, "/api/bootstrap?role=boss")
+        oc29 = oc29_boot["data"].get("opening_center") or {}
+        lc = oc29.get("lifecycle") or {}
+        assert (lc.get("summary") or {}).get("apk_count") == 20, f"Expected 20 dual APKs: {lc.get('summary')}"
+        assert (lc.get("summary") or {}).get("platform_pair_count") == 10
+        assert (lc.get("summary") or {}).get("saved_wifi_100_gb", 0) > 300
+        usb_guides = lc.get("usb_guides") or {}
+        assert {"xiaomi", "huawei"}.issubset(set(usb_guides.keys()))
+        assert len(usb_guides["xiaomi"]["steps"]) == 4 and len(usb_guides["huawei"]["steps"]) == 4
+        assert any("USB安装" in s for s in usb_guides["xiaomi"]["key_switches"])
+        assert any("监控ADB" in s for s in usb_guides["huawei"]["key_switches"])
+        assert len(lc.get("rpa_templates") or []) == 10 and len(lc.get("rpa_runs") or []) == 2
+
+        # 29a. ADB Wi-Fi 下包硬阻断 + 合法 USB 离线装机批次创建及状态推进
+        code, wifi_blk = req_json(base, "/api/opening-center/adb/batch-install", "POST", {
+            "batch_name": "违规Wi-Fi下载测试", "device_ids": ["dev-ph-05"], "via_office_wifi": True,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and wifi_blk.get("rule_blocked"), f"ADB over office Wi-Fi must be blocked: {wifi_blk}"
+
+        code, adb_ok = req_json(base, "/api/opening-center/adb/batch-install", "POST", {
+            "batch_name": "测试小米3机离线全量推送", "brand_scope": "xiaomi",
+            "device_ids": ["dev-ph-05", "dev-ph-06", "dev-ph-07"],
+        }, extra_headers=boss_hdr)
+        assert code == 200 and adb_ok.get("ok") and adb_ok["apk_count"] == 20 and adb_ok["device_count"] == 3
+        code, adb_st = req_json(base, "/api/opening-center/adb/batch-status", "POST", {
+            "batch_id": adb_ok["id"], "status": "completed",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and adb_st["status"] == "completed"
+
+        # 29b. 真机 RPA 硬拦截（禁 API / 禁绕过验证码 / 单平台日限 1 号）+ 合法启动与人工扫脸接管推进
+        code, rpa_api_blk = req_json(base, "/api/opening-center/rpa/launch", "POST", {
+            "phone_device_id": "dev-ph-05", "platform_keys": ["douyin"], "execution_mode": "api",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and rpa_api_blk.get("rule_blocked"), f"RPA API mode must be blocked: {rpa_api_blk}"
+
+        code, rpa_cap_blk = req_json(base, "/api/opening-center/rpa/launch", "POST", {
+            "phone_device_id": "dev-ph-05", "platform_keys": ["douyin"], "bypass_captcha": True,
+        }, extra_headers=boss_hdr)
+        assert code == 400 and rpa_cap_blk.get("rule_blocked"), f"RPA bypass_captcha must be blocked: {rpa_cap_blk}"
+
+        code, rpa_ok = req_json(base, "/api/opening-center/rpa/launch", "POST", {
+            "run_title": "小米05机测试抖快日开队列", "phone_device_id": "dev-ph-05", "brand": "xiaomi",
+            "legal_person_id": "lp-zyl", "entity_type": "individual", "reg_date": today_str,
+            "platform_keys": ["douyin", "kuaishou"], "execution_mode": "local_adb_rpa",
+        }, extra_headers=boss_hdr)
+        assert code == 200 and rpa_ok.get("ok") and rpa_ok["status"] == "running_autofill"
+        rpa_id = rpa_ok["id"]
+
+        # 同机同平台同天第 2 次排入 RPA 必须被拦截
+        code, rpa_dup_blk = req_json(base, "/api/opening-center/rpa/launch", "POST", {
+            "phone_device_id": "dev-ph-05", "legal_person_id": "lp-zyl",
+            "entity_type": "individual", "reg_date": today_str,
+            "platform_keys": ["douyin"], "execution_mode": "local_adb_rpa",
+        }, extra_headers=boss_hdr)
+        assert code == 400 and rpa_dup_blk.get("rule_blocked"), f"Same-day same-platform RPA must be blocked: {rpa_dup_blk}"
+
+        # 推进状态：autofill -> waiting_human_face -> running next -> waiting -> completed
+        code, adv1 = req_json(base, "/api/opening-center/rpa/advance", "POST", {"run_id": rpa_id}, extra_headers=boss_hdr)
+        assert code == 200 and adv1["status"] == "waiting_human_face"
+        code, adv2 = req_json(base, "/api/opening-center/rpa/advance", "POST", {"run_id": rpa_id}, extra_headers=boss_hdr)
+        assert code == 200 and adv2["status"] == "running_autofill" and adv2["current_idx"] == 1
+        code, adv3 = req_json(base, "/api/opening-center/rpa/advance", "POST", {"run_id": rpa_id}, extra_headers=boss_hdr)
+        assert code == 200 and adv3["status"] == "waiting_human_face"
+        code, adv4 = req_json(base, "/api/opening-center/rpa/advance", "POST", {"run_id": rpa_id}, extra_headers=boss_hdr)
+        assert code == 200 and adv4["status"] == "completed"
+
+        # 员工 403 权限隔离 & 总经办隔离
+        code, lc_emp_blk = req_json(base, "/api/opening-center/adb/batch-install", "POST", {
+            "batch_name": "越权测试", "device_ids": ["dev-ph-05"],
+        }, extra_headers={"X-Ledger-Role": "employee"})
+        assert code == 403, f"Employee must not trigger ADB batch install: {code} {lc_emp_blk}"
+        print("[PASS] Case 29: 开店全生命周期(20款双端APK/小米华为USB授权/ADB离线防Wi-Fi/真机RPA防绕过与日限1号) 全绿通过")
+
+        print("\nALL 29 VERIFICATION SUITES PASSED WITH ZERO FAILURES.")
     finally:
         proc.terminate()
         proc.wait(timeout=5)
